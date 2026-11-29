@@ -4459,8 +4459,14 @@ body.in-portal .muted-small{color:var(--q-mut)}
 body.in-portal .pv-card{animation:qsFade .45s ease both}
 @media(prefers-reduced-motion:reduce){body.in-portal .pv-card{animation:none}}
 
-#ntf-banner{top:auto!important;bottom:24px!important;right:24px!important;left:auto!important;max-width:min(92vw,420px)!important}
-@media(max-width:860px){#ntf-banner{bottom:150px!important;right:12px!important;left:12px!important;max-width:none!important}}
+#ntf-banner{top:auto!important;bottom:96px!important;right:24px!important;left:auto!important;max-width:min(92vw,420px)!important;z-index:9980!important}
+@media(max-width:860px){#ntf-banner{bottom:172px!important;right:12px!important;left:12px!important;max-width:none!important}}
+body.in-portal .modal-content{position:relative}
+body.in-portal .close-modal{position:absolute!important;z-index:50!important;top:12px!important;inset-inline-end:14px!important;cursor:pointer!important;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(6,78,59,.08);color:var(--q-em)!important;font-size:1.5rem;line-height:1;pointer-events:auto!important}
+body.in-portal .close-modal:hover{background:rgba(184,144,58,.2)}
+body.in-portal .modal-content h3,body.in-portal .modal-content h4{position:relative;z-index:1}
+@media(max-width:860px){body.in-portal.qu-hasnav main{padding-bottom:calc(190px + env(safe-area-inset-bottom))!important;min-height:100%}body.in-portal.qu-hasnav #admin-dashboard,body.in-portal.qu-hasnav #student-dashboard{min-height:calc(100vh - 60px)}}
+@media(max-width:860px){.sb-chip{padding:6px 12px}.sb-chip i{padding:4px 8px;font-size:1.1rem;line-height:1}}
 </style>
 <style id="qu-ext16-css">
 #qu-ack{margin:0 0 12px}
@@ -7920,7 +7926,7 @@ body.in-portal .pv-card{animation:qsFade .45s ease both}
     function lc(s) { return String(s || '').trim().toLowerCase(); }
     function isOwnerNow() { try { return !!currentUser && lc(currentUser.email) === lc(appData.adminEmail); } catch (e) { return false; } }
     function newTok() { var a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(20)); return Array.from(r, function (x) { return a[x % a.length]; }).join(''); }
-    function people() { return (appData.students || []).concat(appData.users || []).filter(function (x) { return x && x.email && !x.noQr && lc(x.email) !== lc(appData.adminEmail); }); }
+    function people() { var all = (appData.students || []).concat(appData.users || []); return all.filter(function (x, i) { return x && x.email && !x.noQr && lc(x.email) !== lc(appData.adminEmail) && all.findIndex(function (y) { return y && lc(y.email) === lc(x.email); }) === i; }); }
     function ensureQr(email) { email = lc(email); if (!appData.qr) appData.qr = {}; if (!appData.qr[email] || !appData.qr[email].k) { appData.qr[email] = { k: newTok(), t: Date.now() }; return true; } return false; }
     function b64u(t) { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
     function unb64u(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; return decodeURIComponent(escape(atob(t))); }
@@ -10385,6 +10391,30 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         Object.keys(nodes).forEach(function (id) { if (id.indexOf('L|') === 0) visit(id); });
         return found ? 'هذا الشرط يسبب تضارباً (دورة مغلقة): ' + found + '. عدّل الشروط حتى لا تعود المراتب تتطلب بعضها بشكل دائري.' : null;
     };
+})();
+</script>
+<script id="qu-ext19">
+
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    window.quDedupe = function () {
+        var ch = false;
+        ['students', 'users'].forEach(function (k) {
+            var arr = appData[k] || []; var seen = {};
+            arr.forEach(function (x) { if (!x || !x.email) return; var e = lc(x.email); (seen[e] = seen[e] || []).push(x); });
+            Object.keys(seen).forEach(function (e) {
+                var g = seen[e]; if (g.length < 2) return;
+                var keep = g.filter(function (x) { return x.id; })[0] || g[0];
+                g.forEach(function (x) { if (x === keep) return; Object.keys(x).forEach(function (f) { if (keep[f] === undefined || keep[f] === '' || keep[f] === null) keep[f] = x[f]; }); });
+                appData[k] = arr.filter(function (x) { return !x || lc(x.email) !== e || x === keep; });
+                arr = appData[k]; ch = true;
+            });
+        });
+        if (ch) saveData();
+        return ch;
+    };
+    try { if (window.quDedupe()) { } } catch (e) { }
+    setInterval(function () { try { if (typeof currentUser !== 'undefined' && currentUser) quDedupe(); } catch (e) { } }, 3000);
 })();
 </script>
 </body>
