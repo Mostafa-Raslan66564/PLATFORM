@@ -7920,7 +7920,7 @@ body.in-portal .pv-card{animation:qsFade .45s ease both}
     function lc(s) { return String(s || '').trim().toLowerCase(); }
     function isOwnerNow() { try { return !!currentUser && lc(currentUser.email) === lc(appData.adminEmail); } catch (e) { return false; } }
     function newTok() { var a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(20)); return Array.from(r, function (x) { return a[x % a.length]; }).join(''); }
-    function people() { return (appData.students || []).concat(appData.users || []).filter(function (x) { return x && x.email && lc(x.email) !== lc(appData.adminEmail); }); }
+    function people() { return (appData.students || []).concat(appData.users || []).filter(function (x) { return x && x.email && !x.noQr && lc(x.email) !== lc(appData.adminEmail); }); }
     function ensureQr(email) { email = lc(email); if (!appData.qr) appData.qr = {}; if (!appData.qr[email] || !appData.qr[email].k) { appData.qr[email] = { k: newTok(), t: Date.now() }; return true; } return false; }
     function b64u(t) { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
     function unb64u(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; return decodeURIComponent(escape(atob(t))); }
@@ -10320,9 +10320,10 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         var list = allPeople().filter(function (p) { return lc(p.email) === e; });
         if (!list.length) return;
         if (!confirm('إزالة ' + (list[0].name || e) + ' من كل المسؤوليات نهائياً (الصلاحيات، الدور، ومناصب التنسيق)؟ يبقى حسابه كطالب إن كان طالباً.')) return;
-        list.forEach(function (p) { delete p.perms; delete p.title; delete p.staffTitle; if (/مفوض|منسق|معلم|مشرف|مراقب/.test(p.role || '')) p.role = 'طالب'; });
+        list.forEach(function (p) { p.noQr = true; delete p.perms; delete p.title; delete p.staffTitle; if (/مفوض|منسق|معلم|مشرف|مراقب/.test(p.role || '')) p.role = 'طالب'; });
         (appData.subjects || []).forEach(function (s) { s.coordinators = (s.coordinators || []).filter(function (c) { return lc(c) !== e; }); });
-        saveData(); T('تمت الإزالة الكاملة'); try { pvShow('roles'); } catch (x) { }
+        if (appData.qr) delete appData.qr[e];
+        saveData(); T('تمت الإزالة الكاملة وأُلغي رمز QR'); try { pvShow('roles'); } catch (x) { }
     };
     /* تنظيف دائم: أي منسّق لم يعد مسؤولاً يُحذف من المواد تلقائياً */
     function cleanAll() {
