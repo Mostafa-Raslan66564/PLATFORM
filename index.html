@@ -9769,7 +9769,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         classes: function () { return ok('classes', 'view'); }, students: function () { return ok('students', 'view'); }, cert: function () { return ok('students', 'view'); }, frame: function () { return ok('students', 'view'); },
         intake: function () { return ok('importexport', 'view'); }, roles: function () { return ok('staff', 'view'); }, trash: function () { return ok('trash', 'view'); },
         scan: function () { return ok('grades', 'edit'); }, bulk: function () { return ok('students', 'edit'); },
-        subjects: function () { return ok('subjects', 'view') || coordAny(); }, reset: isOwn, qr: isOwn, outbox: isStaff, tickets: function () { return true; }
+        subjects: function () { return ok('subjects', 'view') || coordAny(); }, reset: isOwn, qr: isOwn, outbox: isStaff, tickets: function () { return true; }, plan: function () { return !!currentUser && (appData.students || []).some(function (x) { return x.email && x.email.toLowerCase() === currentUser.email.toLowerCase(); }); }, results: function () { return isOwn() || ok('grades', 'edit'); }
     };
     function allowed(v) { if (!currentUser || !NAV[v]) return true; try { return !!NAV[v](); } catch (e) { return false; } }
     function applyNav() {
