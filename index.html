@@ -9889,38 +9889,60 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
 
 </script>
 <script id="qu-ext14">
-/* ===== خطة الدورات للإدارة + تسميات واضحة (خطة الدورات / رصد العلامات) ===== */
+/* ===== صفحة واحدة للإدارة: الخريطة + خطة المواد والدورات + الحلقات حسب المعلم ===== */
 (function () {
     function lc(s) { return String(s || '').trim().toLowerCase(); }
     function X(s) { return esc(s); }
     function isStaffNow() { try { return !!currentUser && (isOwner() || hasStaffAccess(currentUser)); } catch (e) { return false; } }
     window.isStaffNow = isStaffNow;
     function today() { return new Date().toLocaleDateString('en-CA'); }
+    function kind(c) { return window.kindOf ? window.kindOf(c) : (c.end ? 'course' : 'class'); }
     function status(c) { var t = today(); if (c.end && t > c.end) return ['انتهت', '#64748b']; if (c.start && t < c.start) return ['لم تبدأ', '#b45309']; return ['جارية', '#15803d']; }
     function count(c) { return (appData.students || []).filter(function (s) { return s.className === c.name && isStudentX(s); }).length; }
     function coordNames(sub) { return (sub.coordinators || []).map(function (e) { var p = (appData.students || []).concat(appData.users || []).find(function (x) { return lc(x.email) === lc(e); }); return p ? p.name : (lc(e) === lc(appData.adminEmail) ? 'المؤسس' : e); }).join('، ') || 'غير معيَّن'; }
-    function staffPlan() {
-        var b = document.getElementById('pv-plan'); if (!b) return;
+    function subjectsBlock() {
         var subs = appData.subjects || [], cls = appData.classes || [];
-        if (!subs.length) { b.innerHTML = '<div class="pv-card"><h3>🗺️ خطة الدورات</h3><p class="muted-small">لا توجد مواد بعد. أضف المواد من «المواد والمنسّقون».</p></div>'; return; }
-        var h = '<div class="pv-card"><h3>🗺️ خطة الدورات</h3><p class="muted-small">لكل مادة مراتبها بالترتيب، ولكل مرتبة الدورات المفتوحة فيها مع أستاذها ومواعيدها وعدد طلابها واختباراتها. رصد العلامات يتم من قسم «رصد العلامات» من قبل المسؤولين والمنسّقين.</p></div>';
-        subs.forEach(function (sub) {
-            h += '<div class="pv-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h3>' + X(sub.name) + '</h3><small class="muted-small">المنسّقون: ' + X(coordNames(sub)) + '</small></div>';
+        if (!subs.length) return '<p class="muted-small">لا توجد مواد بعد. أضفها من «المواد والمنسّقون».</p>';
+        return subs.map(function (sub) {
+            var h = '<div style="margin:10px 0 14px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h4 style="margin:0">📘 ' + X(sub.name) + '</h4><small class="muted-small">المنسّقون: ' + X(coordNames(sub)) + '</small></div>';
             (sub.levels || []).forEach(function (lv, k) {
                 var list = cls.filter(function (c) { return c.subject === sub.id && c.levelIdx === k; });
                 h += '<div style="border:1px solid #e2e8f0;border-radius:14px;padding:10px;margin:8px 0"><div style="font-weight:800;color:#064e3b;margin-bottom:6px">' + (k + 1) + '. ' + X(lv.name) + '</div>';
                 h += list.map(function (c) { var st = status(c); return '<div style="background:#f8fafc;border-radius:12px;padding:10px;margin:6px 0"><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><b>' + X(c.name) + '</b><span style="color:' + st[1] + ';font-weight:700;font-size:.82rem">' + st[0] + '</span></div><small class="muted-small">الأستاذ: ' + X(c.teacher || '—') + ' · ' + X(c.schedule || '—') + ' · ' + X(c.start || '—') + ' ← ' + X(c.end || '—') + '</small><div style="font-size:.82rem;margin-top:4px">الطلاب: <b>' + count(c) + '</b></div>' + ((c.exams || []).length ? '<div style="font-size:.82rem;margin-top:2px">الاختبارات: ' + c.exams.map(function (e) { return X(e.name) + ' ' + (+e.weight) + '%'; }).join(' · ') + '</div>' : '') + '</div>'; }).join('') || '<small class="muted-small">لا توجد دورة لهذه المرتبة بعد.</small>';
                 h += '</div>';
             });
-            h += '</div>';
-        });
-        b.innerHTML = h;
+            return h + '</div>';
+        }).join('');
     }
-    var _ps = window.pvShow; window.pvShow = function (v) { var r = _ps.apply(this, arguments); try { if (v === 'plan' && isStaffNow()) staffPlan(); } catch (e) { console.error(e); } return r; };
+    function halqatBlock() {
+        var list = (appData.classes || []).filter(function (c) { return kind(c) === 'class'; });
+        if (!list.length) return '<p class="muted-small">لا توجد صفوف أو حلقات مستمرة بعد.</p>';
+        var byT = {}; list.forEach(function (c) { var t = (c.teacher || '').trim() || 'بدون معلم'; (byT[t] = byT[t] || []).push(c); });
+        return Object.keys(byT).sort(function (a, b) { return a.localeCompare(b, 'ar'); }).map(function (t) {
+            var arr = byT[t].slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar', { numeric: true }); });
+            return '<div style="border:1px solid #e2e8f0;border-radius:14px;padding:10px;margin:8px 0"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><b>👳 المعلم: ' + X(t) + '</b><small class="muted-small">عدد الحلقات: ' + arr.length + '</small></div>'
+                + arr.map(function (c, i) { return '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#f8fafc;border-radius:10px;padding:8px 10px;margin-top:6px"><span><b>حلقة ' + (i + 1) + '</b> — ' + X(c.name) + '</span><small class="muted-small">' + X(c.schedule || '—') + ' · الطلاب: ' + count(c) + '</small></div>'; }).join('') + '</div>';
+        }).join('');
+    }
+    function structHtml() {
+        return '<div id="qu-struct"><div class="pv-card" style="margin-top:12px"><h3>📚 المواد والمراتب والدورات</h3><p class="muted-small">كل مرتبة تعرض الدورات المفتوحة فيها، حتى لو لم تُحدَّد لها أيام بعد.</p>' + subjectsBlock() + '</div>'
+            + '<div class="pv-card" style="margin-top:12px"><h3>🕌 الصفوف والحلقات حسب المعلم</h3><p class="muted-small">الصفوف المستمرة تُرتَّب حسب المعلم، ويُرقَّم كل صف حلقةً لذلك المعلم (حلقة 1، حلقة 2…). المعلم الواحد يمكن أن يدرّس أكثر من حلقة.</p>' + halqatBlock() + '</div></div></div>';
+    }
+    var _ps = window.pvShow, inner = false;
+    window.pvShow = function (v) {
+        if ((v === 'plan' || v === 'map') && isStaffNow() && !inner) {
+            inner = true; var r;
+            try { r = _ps.call(this, 'map'); } finally { inner = false; }
+            try { var m = document.getElementById('pv-map'); if (m) { m.querySelectorAll('#qu-struct').forEach(function (n) { n.remove(); }); m.insertAdjacentHTML('beforeend', structHtml()); } } catch (e) { console.error(e); }
+            return r;
+        }
+        return _ps.apply(this, arguments);
+    };
     function relabel() {
         var st = isStaffNow();
-        var it = document.querySelector('#pv-side .pv-it[data-id="plan"]');
-        if (it) { var want = st ? 'خطة الدورات' : 'خطتي الدراسية'; var tn = Array.prototype.filter.call(it.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn && tn.textContent.trim() !== want) tn.textContent = want; }
+        var plan = document.querySelector('#pv-side .pv-it[data-id="plan"]');
+        if (plan) { var want = st ? 'خطة الدورات والخريطة' : 'خطتي الدراسية'; var tn = Array.prototype.filter.call(plan.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn && tn.textContent.trim() !== want) tn.textContent = want; }
+        var mp = document.querySelector('#pv-side .pv-it[data-id="map"]'); if (mp) { var d = st ? 'none' : ''; if (mp.style.display !== d) mp.style.display = d; }
         var rs = document.querySelector('#pv-side .pv-it[data-id="results"]'); if (rs) { var rn = Array.prototype.filter.call(rs.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (rn && rn.textContent.trim() !== 'رصد العلامات') rn.textContent = 'رصد العلامات'; }
     }
     setInterval(relabel, 500);
