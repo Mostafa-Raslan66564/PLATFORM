@@ -9710,7 +9710,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     function T(m) { showToast(m); }
     function owner() { try { return isOwner(); } catch (e) { return false; } }
     function canManage() { return owner() || (typeof can === 'function' && can('subjects', 'edit')); }
-    function validCoord(e) { e = lc(e); if (e === lc(appData.adminEmail)) return true; var p = (appData.students || []).concat(appData.users || []).find(function (x) { return lc(x.email) === e; }); return !!p && (!!p.perms || /مفوض|المؤسس/.test(p.role || '')); }
+    function validCoord(e) { e = lc(e); if (e === lc(appData.adminEmail)) return true; var p = (appData.students || []).concat(appData.users || []).find(function (x) { return lc(x.email) === e; }); return !!p && !!p.perms && Object.keys(p.perms).some(function (k) { return p.perms[k] === 'view' || p.perms[k] === 'edit'; }); }
     function cleanCoords() { var ch = false; (appData.subjects || []).forEach(function (s) { var n = (s.coordinators || []).filter(validCoord); if (n.length !== (s.coordinators || []).length) { s.coordinators = n; ch = true; } }); return ch; }
     window.quCleanCoords = cleanCoords;
     function staff() { try { return !!currentUser && (isOwner() || hasStaffAccess(currentUser)); } catch (e) { return false; } }
@@ -9756,7 +9756,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     function reqBox(l, k) {
         var ED0 = ED; var cur = ED0 ? ED0.id : null; var box = '<div class="req-box" style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"><small style="font-weight:700;color:#64748b">يتطلب أيضاً من مواد أخرى:</small>';
         (appData.subjects || []).forEach(function (sb) { (sb.levels || []).forEach(function (lv, j) {
-            if (sb.id === cur && j === k) return; if (sb.id === cur && j === k - 1) return;
+            if (sb.id === cur) return;
             var on = (l.req || []).indexOf(sb.id + '|' + j) >= 0;
             box += '<label class="qc-opt"><input type="checkbox" class="reqcb" data-sid="' + X(sb.id) + '" data-k="' + j + '"' + (on ? ' checked' : '') + '> ' + X(sb.name) + ' — ' + X(lv.name) + '</label>';
         }); });
@@ -9783,6 +9783,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         readEd(); var s = subs().find(function (x) { return x.id === ED.id; }); if (!s || !canEdit(s)) { T('غير مسموح'); return; }
         var ex = ED.exams.filter(function (e) { return e.name.trim(); }).map(function (e) { return { id: e.id, name: e.name.trim(), weight: +e.weight, optional: !!e.optional }; }), lv = ED.levels.filter(function (l) { return l.name.trim(); }).map(function (l) { return { id: l.id, name: l.name.trim(), req: l.req || [] }; });
         var t = ex.reduce(function (a, e) { return a + e.weight; }, 0); if (ex.length && Math.abs(t - 100) > .01) { T('مجموع النسب لازم يساوي 100% (الآن ' + t + '%)'); return; } if (!lv.length) { T('أضف مستوى واحداً على الأقل'); return; }
+        var cyc = window.quCycleErr ? quCycleErr(s.id, lv) : null; if (cyc) { T(cyc); return; }
         s.exams = ex; s.levels = lv; s.editedBy = lc(currentUser.email); s.editedAt = Date.now(); saveData(); ED = null; T('تم حفظ هيكل المادة. التغيير يسري على الدورات الجديدة.'); render();
     };
     window.sbAdd = function () { if (!canManage()) return; var n = ($('sb-new').value || '').trim(); if (!n) { T('اكتب اسم المادة'); return; } if (subs().some(function (s) { return s.name === n; })) { T('المادة موجودة'); return; } subs().push({ id: rid(), name: n, coordinators: [], exams: [], levels: [] }); saveData(); render(); };
@@ -10301,6 +10302,90 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
                 .catch(() => { });
         } catch (e) { console.warn('Firebase init failed', e); }
     </script>
+<script id="qu-ext17">
+/* ===== المسؤولون: لائحة كاملة + إزالة كاملة فورية من كل الأماكن ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function X(s) { return esc(s); }
+    function T(m) { try { showToast(m); } catch (e) { alert(m); } }
+    function isOwnerEmail(e) { return lc(e) === lc(appData.adminEmail); }
+    function hasPerm(p) { return !!p && !!p.perms && Object.keys(p.perms).some(function (k) { return p.perms[k] === 'view' || p.perms[k] === 'edit'; }); }
+    function allPeople() { return (appData.students || []).concat(appData.users || []).filter(function (x) { return x && x.email; }); }
+    /* مسؤول = له صلاحية فعلية أو عنوان/دور إداري صريح */
+    function isStaffRec(p) { return hasPerm(p) || !!p.title || /مفوض|منسق|معلم|مشرف|مراقب/.test(p.role || ''); }
+    window.quStaffList = function () { return allPeople().filter(function (p) { return !isOwnerEmail(p.email) && isStaffRec(p); }); };
+    /* الإزالة الكاملة: الدور والصلاحيات والعنوان وكل المناصب (منسّق مادة) */
+    window.quPurge = function (email) {
+        var e = lc(email); if (isOwnerEmail(e)) { T('لا يمكن إزالة حساب المؤسس'); return; }
+        var list = allPeople().filter(function (p) { return lc(p.email) === e; });
+        if (!list.length) return;
+        if (!confirm('إزالة ' + (list[0].name || e) + ' من كل المسؤوليات نهائياً (الصلاحيات، الدور، ومناصب التنسيق)؟ يبقى حسابه كطالب إن كان طالباً.')) return;
+        list.forEach(function (p) { delete p.perms; delete p.title; delete p.staffTitle; if (/مفوض|منسق|معلم|مشرف|مراقب/.test(p.role || '')) p.role = 'طالب'; });
+        (appData.subjects || []).forEach(function (s) { s.coordinators = (s.coordinators || []).filter(function (c) { return lc(c) !== e; }); });
+        saveData(); T('تمت الإزالة الكاملة'); try { pvShow('roles'); } catch (x) { }
+    };
+    /* تنظيف دائم: أي منسّق لم يعد مسؤولاً يُحذف من المواد تلقائياً */
+    function cleanAll() {
+        var ch = false, ok = {}; quStaffList().forEach(function (p) { ok[lc(p.email)] = 1; }); ok[lc(appData.adminEmail)] = 1;
+        (appData.subjects || []).forEach(function (s) { var n = (s.coordinators || []).filter(function (c) { return ok[lc(c)]; }); if (n.length !== (s.coordinators || []).length) { s.coordinators = n; ch = true; } });
+        return ch;
+    }
+    setInterval(function () { try { if (currentUser && (isOwner()) && cleanAll()) saveData(); } catch (e) { } }, 1500);
+    /* لائحة المسؤولين في أعلى صفحة الأدوار */
+    var _ps = window.pvShow;
+    window.pvShow = function (v) {
+        var r = _ps.apply(this, arguments);
+        try {
+            if (v === 'roles' && isOwner()) {
+                var box = document.getElementById('pv-roles'); if (!box) return r;
+                var old = document.getElementById('qu-staffbox'); if (old) old.remove();
+                var list = quStaffList();
+                var html = '<div class="pv-card" id="qu-staffbox"><h3>👥 لائحة المسؤولين (' + list.length + ')</h3><p class="muted-small">كل من له صلاحية أو منصب إداري. الإزالة الكاملة تمسح دوره وصلاحياته ومناصبه فوراً (منها منصب منسّق المادة).</p>'
+                    + (list.map(function (p) { var pr = Object.keys(p.perms || {}).filter(function (k) { return p.perms[k] !== 'none'; }).length; return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #eee"><div><b>' + X(p.name) + '</b><div class="muted-small">' + X(p.title || p.role || '') + ' · صلاحيات: ' + pr + '</div></div><button class="btn-action" style="background:#b91c1c;color:#fff!important" onclick="quPurge(\'' + X(lc(p.email)).replace(/'/g, '') + '\')">إزالة كاملة</button></div>'; }).join('') || '<p class="muted-small">لا يوجد مسؤولون حالياً.</p>') + '</div>';
+                box.insertAdjacentHTML('afterbegin', html);
+            }
+        } catch (e) { console.error(e); }
+        return r;
+    };
+})();
+
+</script>
+
+<script id="qu-ext18">
+
+(function () {
+    window.quCycleErr = function (sid, lv) {
+        var subs = appData.subjects || [], nodes = {}, name = {};
+        subs.forEach(function (sb) {
+            var levels = sb.id === sid ? lv : (sb.levels || []);
+            levels.forEach(function (l, k) { var id = 'L|' + sb.id + '|' + k; name[id] = sb.name + ' — ' + (l.name || (k + 1)); nodes[id] = { deps: k > 0 ? ['L|' + sb.id + '|' + (k - 1)] : [] }; });
+            levels.forEach(function (l, k) {
+                (l.req || []).forEach(function (q) {
+                    var pr = String(q).split('|');
+                    if (pr.length !== 2) return;
+                    if (pr[0] === sb.id) { nodes['__bad'] = 1; }
+                    var dep = 'L|' + pr[0] + '|' + pr[1];
+                    if (nodes['L|' + sb.id + '|' + k] && nodes[dep]) nodes['L|' + sb.id + '|' + k].deps.push(dep);
+                });
+            });
+        });
+        var bad = null;
+        subs.forEach(function (sb) { var levels = sb.id === sid ? lv : (sb.levels || []); levels.forEach(function (l) { (l.req || []).forEach(function (q) { if (String(q).split('|')[0] === sb.id && !bad) bad = sb.name + ' لا يمكن أن تتطلب مرتبة من نفس المادة. الترتيب داخل المادة تلقائي.'; }); }); });
+        if (bad) return bad;
+        var state = {}, stack = [], found = null;
+        function visit(id) {
+            if (found) return;
+            if (state[id] === 2) return;
+            if (state[id] === 1) { var i = stack.indexOf(id); var cyc = stack.slice(i).concat([id]); found = cyc.map(function (x) { return name[x] || x; }).join(' ← '); return; }
+            state[id] = 1; stack.push(id);
+            (nodes[id] ? nodes[id].deps : []).forEach(visit);
+            stack.pop(); state[id] = 2;
+        }
+        Object.keys(nodes).forEach(function (id) { if (id.indexOf('L|') === 0) visit(id); });
+        return found ? 'هذا الشرط يسبب تضارباً (دورة مغلقة): ' + found + '. عدّل الشروط حتى لا تعود المراتب تتطلب بعضها بشكل دائري.' : null;
+    };
+})();
+</script>
 </body>
 
 </html>
