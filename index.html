@@ -4462,6 +4462,19 @@ body.in-portal .pv-card{animation:qsFade .45s ease both}
 #ntf-banner{top:auto!important;bottom:24px!important;right:24px!important;left:auto!important;max-width:min(92vw,420px)!important}
 @media(max-width:860px){#ntf-banner{bottom:150px!important;right:12px!important;left:12px!important;max-width:none!important}}
 </style>
+<style id="qu-ext16-css">
+#qu-ack{margin:0 0 12px}
+.qa-need{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff7ed;border:1.5px solid #f59e0b;color:#7c2d12;border-radius:16px;padding:10px 14px;font-weight:700}
+.qa-need button{background:linear-gradient(135deg,#b45309,#d97706);color:#fff;border:0;border-radius:12px;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer}
+.qa-ok{background:#ecfdf5;border:1.5px solid #16a34a;color:#065f46;border-radius:16px;padding:10px 14px;font-weight:700}
+@media(max-width:860px){
+ .pv-li{flex-wrap:wrap!important}
+ .pv-li > button.btn-action{width:100%}
+ #pv-outbox .pv-li,#pv-tickets .pv-card table{font-size:.9rem}
+ #pv-outbox .pv-li > div{min-width:0;flex:1 1 60%}
+}
+
+</style>
 </head>
 
 <body data-theme="light">
@@ -9654,10 +9667,11 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         var side = $('pv-side'), html = '<div class="qm-bg"></div><div class="qm-sheet"><div class="qm-grab"></div>', grid = false;
         Array.prototype.forEach.call(side.children, function (c) {
             if (c.style.display === 'none') return;
+            if (c.classList.contains('pv-it') && TABS[role()].some(function (t) { return t[0] === c.dataset.id; })) return;
             if (c.classList.contains('pv-grp')) { if (grid) html += '</div>'; html += '<div class="qm-g">' + (GRP[c.textContent.trim()] || c.textContent.trim()) + '</div><div class="qm-grid">'; grid = true; }
             else if (c.classList.contains('pv-it')) { var id = c.dataset.id, bd = c.querySelector('b,span'), n = bd && /\d/.test(bd.textContent) ? bd.textContent.trim() : ''; html += '<button type="button" class="qm-t' + (id === 'out' ? ' out' : '') + '" data-id="' + id + '"><i>' + (EMO[id] || '•') + '</i>' + label(c) + (n ? '<b>' + n + '</b>' : '') + '</button>'; }
         });
-        if (grid) html += '</div>'; html += '</div>'; m.innerHTML = html;
+        if (grid) html += '</div>'; html += '</div>'; m.innerHTML = html; Array.prototype.forEach.call(m.querySelectorAll('.qm-grid'), function (g) { if (!g.children.length) { var hd = g.previousElementSibling; if (hd && hd.classList.contains('qm-g')) hd.remove(); g.remove(); } });
         m.querySelector('.qm-bg').onclick = closeMore;
         Array.prototype.forEach.call(m.querySelectorAll('.qm-t'), function (b) { b.onclick = function () { var it = item(b.dataset.id); closeMore(); if (it) setTimeout(function () { it.click(); }, 120); }; });
         var sh = m.querySelector('.qm-sheet'), y0 = null; sh.addEventListener('touchstart', function (e) { y0 = sh.scrollTop === 0 ? e.touches[0].clientY : null; }, { passive: true }); sh.addEventListener('touchend', function (e) { if (y0 != null && e.changedTouches[0].clientY - y0 > 70) closeMore(); y0 = null; }, { passive: true });
@@ -10012,8 +10026,8 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         }
 
     function structHtml() {
-        return '<div class="pv-card" id="qu-struct" style="margin-top:12px"><h3>📚 المواد والمراتب والدورات</h3><p class="muted-small">كل مرتبة تعرض الدورات المفتوحة فيها، حتى لو لم تُحدَّد لها أيام بعد.</p>' + subjectsBlock() + '</div>'
-            + '<div class="pv-card" style="margin-top:12px"><h3>🕌 الصفوف والحلقات حسب المعلم</h3><p class="muted-small">الصفوف المستمرة تُرتَّب حسب المعلم، ويُرقَّم كل صف حلقةً لذلك المعلم (حلقة 1، حلقة 2…). المعلم الواحد يمكن أن يدرّس أكثر من حلقة.</p>' + halqatBlock() + '</div>';
+        return chainCard() + '<div id="qu-struct"><div class="pv-card" style="margin-top:12px"><h3>📚 المواد والمراتب والدورات</h3><p class="muted-small">كل مرتبة تعرض الدورات المفتوحة فيها، حتى لو لم تُحدَّد لها أيام بعد.</p>' + subjectsBlock() + '</div>'
+            + '<div class="pv-card" style="margin-top:12px"><h3>🕌 الصفوف والحلقات حسب المعلم</h3><p class="muted-small">الصفوف المستمرة تُرتَّب حسب المعلم، ويُرقَّم كل صف حلقةً لذلك المعلم (حلقة 1، حلقة 2…). المعلم الواحد يمكن أن يدرّس أكثر من حلقة.</p>' + halqatBlock() + '</div></div>';
     }
     var _ps = window.pvShow, inner = false;
     window.pvShow = function (v) {
@@ -10033,6 +10047,40 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         var rs = document.querySelector('#pv-side .pv-it[data-id="results"]'); if (rs) { var rn = Array.prototype.filter.call(rs.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (rn && rn.textContent.trim() !== 'رصد العلامات') rn.textContent = 'رصد العلامات'; }
     }
     setInterval(relabel, 500);
+
+    /* ---------- حذف الرسائل والطلبات (للإدارة) ---------- */
+    window.obWipe = function () { if (!isStaffNow()) return; if (!confirm('حذف كل الرسائل الصادرة نهائياً؟')) return; appData.outbox = []; saveData(); try { pvShow('outbox'); } catch (e) { } };
+    window.tkWipe = function () { if (!isStaffNow()) return; if (!confirm('حذف كل الطلبات والعرائض نهائياً؟')) return; appData.tickets = []; saveData(); try { pvShow('tickets'); } catch (e) { } };
+    /* زر الحذف يُضاف لعناوين الصفحات بعد رسمها */
+    var _ps2 = window.pvShow;
+    window.pvShow = function (v) {
+        var r = _ps2.apply(this, arguments);
+        try {
+            if (v === 'outbox' && isStaffNow()) { var h = document.querySelector('#pv-outbox .pv-card h3'); if (h && !h.querySelector('.qu-wipe')) h.insertAdjacentHTML('beforeend', ' <button class="btn-action qu-wipe" style="background:#b91c1c;color:#fff!important;float:left" onclick="obWipe()">حذف الكل</button>'); }
+            if (v === 'tickets' && isStaffNow()) { var h2 = document.querySelector('#pv-tickets .pv-card h3'); if (h2 && !h2.querySelector('.qu-wipe')) h2.insertAdjacentHTML('beforeend', ' <button class="btn-action qu-wipe" style="background:#b91c1c;color:#fff!important;float:left" onclick="tkWipe()">حذف كل الطلبات</button>'); }
+        } catch (e) { console.error(e); }
+        return r;
+    };
+
+    /* ---------- بوابة الصف للطالب: لا يخرج قبل الاطلاع على الساحة ---------- */
+    function ackKey() { try { var c = crClass(); return c && currentUser ? lc(currentUser.email) + '|' + c.id : null; } catch (e) { return null; } }
+    function acked() { var k = ackKey(); return !!k && !!(appData.seen && appData.seen[k] === today()); }
+    window.quAcked = acked;
+    var _closeOrig = window.closeClassroom;
+    window.closeClassroom = function () {
+        if (typeof _roomStudent !== 'undefined' && _roomStudent && !acked()) { try { showToast('يجب الاطلاع على الساحة قبل الخروج من الصف. اضغط «تم الاطلاع على الساحة».'); } catch (e) { } return; }
+        return _closeOrig.apply(this, arguments);
+    };
+    function ackBar() {
+        var cr = document.getElementById('classroom-page'), body = document.getElementById('cr-body');
+        if (!cr || !body || !cr.classList.contains('open') || typeof _roomStudent === 'undefined' || !_roomStudent) { var old = document.getElementById('qu-ack'); if (old) old.remove(); return; }
+        var bar = document.getElementById('qu-ack');
+        if (!bar) { bar = document.createElement('div'); bar.id = 'qu-ack'; body.parentNode.insertBefore(bar, body); }
+        if (acked()) { bar.innerHTML = '<div class="qa-ok">✔ تم الاطلاع على الساحة لهذا اليوم. يمكنك الخروج.</div>'; }
+        else { bar.innerHTML = '<div class="qa-need"><span>يجب الاطلاع على الساحة قبل الخروج من الصف</span><button type="button" onclick="quAck()">تم الاطلاع على الساحة</button></div>'; }
+    }
+    window.quAck = function () { var k = ackKey(); if (!k) return; appData.seen = appData.seen || {}; appData.seen[k] = today(); saveData(); ackBar(); try { showToast('تم تسجيل الاطلاع. يمكنك الخروج.'); } catch (e) { } };
+    setInterval(ackBar, 400);
 })();
 
 </script>
