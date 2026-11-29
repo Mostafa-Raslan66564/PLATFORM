@@ -7559,11 +7559,11 @@ body[data-view=plan] #pv-plan,body[data-view=results] #pv-results{display:block}
             function sideItems() {
                 const adm = isAdm(); const I = (id, icn, t, fn) => `<button class="pv-it" data-id="${id}" onclick="${fn}">${ic(icn)}${t}${id === 'notif' ? '<b id="pv-nbadge" style="display:none"></b>' : ''}</button>`;
                 let h = `<div class="pv-brand"><img src="شعار.png" onerror="this.onerror=null;this.src=FALLBACK_AVATAR"><div>بالقرآن نحيا<small>النظام الجامعي</small></div></div><div class="pv-grp">OVERVIEW</div>` + I('home', '🏠', 'الرئيسية', "pvShow('home')");
-                if (adm) { h += `<div class="pv-grp">ACADEMICS</div>` + I('classes', 'fa-layer-group', 'الصفوف والحلقات', "pvShow('classes')") + I('subjects', 'fa-book-open', 'المواد والمنسّقون', "pvShow('subjects')") + I('plan', 'fa-route', 'خطتي الدراسية', "pvShow('plan')") + I('results', 'fa-square-check', 'نتائج المراتب', "pvShow('results')") + I('map', 'fa-diagram-project', 'خريطة الدورات', "pvShow('map')") + I('students', 'fa-users', 'الطلاب', "pvShow('students')") + I('cert', '🎓', 'الشهادات والوثائق', "pvShow('cert')") + I('frame', 'fa-image', 'إطار الصور', "pvShow('frame')") + I('intake', 'fa-file-arrow-up', 'رفع الملفات', "pvShow('intake')") + `<div class="pv-grp">MANAGEMENT</div>` + I('roles', '🛡️', 'الأدوار والصلاحيات', "openStaff()") + I('trash', 'fa-trash-can', 'سلة المحذوفات', "openModal('trash-modal')") + I('outbox', 'fa-paper-plane', 'الرسائل الصادرة', "pvShow('outbox')") + I('tickets', 'fa-ticket', 'الطلبات الواردة', "pvShow('tickets')") + I('scan', 'fa-camera', 'ماسح الحضور والرموز', "pvShow('scan')") + I('bulk', 'fa-table-list', 'إضافة أسماء دفعة واحدة', "pvShow('bulk')") + (isOwner() ? I('reset', 'fa-key', 'إعادة تعيين كلمات المرور', "pvShow('reset')") + I('qr', 'fa-qrcode', 'رموز QR', "pvShow('qr')") : ''); }
+                if (adm) { h += `<div class="pv-grp">ACADEMICS</div>` + I('classes', 'fa-layer-group', 'الصفوف والحلقات', "pvShow('classes')") + I('subjects', 'fa-book-open', 'المواد والمنسّقون', "pvShow('subjects')") + I('plan', 'fa-route', 'خطتي الدراسية', "pvShow('plan')") + I('results', 'fa-square-check', 'رصد العلامات', "pvShow('results')") + I('map', 'fa-diagram-project', 'خريطة الدورات', "pvShow('map')") + I('students', 'fa-users', 'الطلاب', "pvShow('students')") + I('cert', '🎓', 'الشهادات والوثائق', "pvShow('cert')") + I('frame', 'fa-image', 'إطار الصور', "pvShow('frame')") + I('intake', 'fa-file-arrow-up', 'رفع الملفات', "pvShow('intake')") + `<div class="pv-grp">MANAGEMENT</div>` + I('roles', '🛡️', 'الأدوار والصلاحيات', "openStaff()") + I('trash', 'fa-trash-can', 'سلة المحذوفات', "openModal('trash-modal')") + I('outbox', 'fa-paper-plane', 'الرسائل الصادرة', "pvShow('outbox')") + I('tickets', 'fa-ticket', 'الطلبات الواردة', "pvShow('tickets')") + I('scan', 'fa-camera', 'ماسح الحضور والرموز', "pvShow('scan')") + I('bulk', 'fa-table-list', 'إضافة أسماء دفعة واحدة', "pvShow('bulk')") + (isOwner() ? I('reset', 'fa-key', 'إعادة تعيين كلمات المرور', "pvShow('reset')") + I('qr', 'fa-qrcode', 'رموز QR', "pvShow('qr')") : ''); }
                 else h += `<div class="pv-grp">ACADEMICS</div>` + I('myclass', 'fa-chalkboard-user', 'صفّي', "pvMyClass()") + I('account', '🪪', 'حسابي', "pvShow('account')") + I('map', 'fa-diagram-project', 'خريطة الدورات', "pvShow('map')") + I('tickets', 'fa-ticket', 'طلباتي', "pvShow('tickets')");
                 h += `<div class="pv-grp">MY ACCOUNT</div>` + I('notif', 'fa-bell', 'الإشعارات', "openNotifCenter()") + I('editinfo', 'fa-user-pen', 'تعديل بياناتي', "openModal('edit-my-info-modal')") + I('chpass', 'fa-key', 'تغيير كلمة المرور', "openModal('cp-modal')") + I('set', '🎨', 'الإعدادات والمظهر', "pvShow('set')") + I('accounts', 'fa-people-arrows', 'تبديل الحساب', "pvShow('accounts')") + I('guide', 'fa-book', 'الدليل والأنظمة', "pvShow('guide')") + (isOwner() ? '' : I('bug', 'fa-bug', 'الإبلاغ عن خلل (يصل للإدارة)', "qBug()")) + I('out', 'fa-right-from-bracket', 'تسجيل الخروج', "logout()") + `<div class="pv-foot" id="pv-sync">التزامن: غير مفعّل</div>`; return h;
             }
-            const TT = { plan: 'خطتي الدراسية', results: 'نتائج المراتب', subjects: 'المواد والمنسّقون', bulk: 'إضافة أسماء دفعة واحدة', scan: 'ماسح الحضور والرموز', accounts: 'تبديل الحساب', frame: 'إطار الصور', guide: 'الدليل والأنظمة', tickets: 'الطلبات والعرائض', roles: 'الأدوار والصلاحيات', trash: 'سلة المحذوفات', reset: 'إعادة تعيين كلمات المرور', qr: 'رموز QR', outbox: 'الرسائل الصادرة', course: 'الدورة', map: 'خريطة الدورات', home: 'الرئيسية', classes: 'الصفوف والحلقات', students: 'الطلاب', intake: 'رفع الملفات', cert: 'الشهادات والوثائق', set: 'الإعدادات والمظهر', account: 'حسابي' };
+            const TT = { plan: 'خطتي الدراسية', results: 'رصد العلامات', subjects: 'المواد والمنسّقون', bulk: 'إضافة أسماء دفعة واحدة', scan: 'ماسح الحضور والرموز', accounts: 'تبديل الحساب', frame: 'إطار الصور', guide: 'الدليل والأنظمة', tickets: 'الطلبات والعرائض', roles: 'الأدوار والصلاحيات', trash: 'سلة المحذوفات', reset: 'إعادة تعيين كلمات المرور', qr: 'رموز QR', outbox: 'الرسائل الصادرة', course: 'الدورة', map: 'خريطة الدورات', home: 'الرئيسية', classes: 'الصفوف والحلقات', students: 'الطلاب', intake: 'رفع الملفات', cert: 'الشهادات والوثائق', set: 'الإعدادات والمظهر', account: 'حسابي' };
             window.pvMyClass = function () { const me = myRec(); const i = (appData.classes || []).findIndex(c => me && c.name === me.className); if (i < 0) { showToast('أنت غير مسجّل في صف'); return; } pvSide(false); openMyClassroom(i); };
             window.pvSide = function (o) { const s = $('pv-side'); if (!s) return; s.classList.toggle('open', o === undefined ? !s.classList.contains('open') : o); $('pv-scrim').classList.toggle('open', s.classList.contains('open')); };
             window.pvShow = function (v) {
@@ -9769,7 +9769,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         classes: function () { return ok('classes', 'view'); }, students: function () { return ok('students', 'view'); }, cert: function () { return ok('students', 'view'); }, frame: function () { return ok('students', 'view'); },
         intake: function () { return ok('importexport', 'view'); }, roles: function () { return ok('staff', 'view'); }, trash: function () { return ok('trash', 'view'); },
         scan: function () { return ok('grades', 'edit'); }, bulk: function () { return ok('students', 'edit'); },
-        subjects: function () { return ok('subjects', 'view') || coordAny(); }, reset: isOwn, qr: isOwn, outbox: isStaff, tickets: function () { return true; }, plan: function () { return !!currentUser && (appData.students || []).some(function (x) { return x.email && x.email.toLowerCase() === currentUser.email.toLowerCase(); }); }, results: function () { return isOwn() || ok('grades', 'edit'); }
+        subjects: function () { return ok('subjects', 'view') || coordAny(); }, reset: isOwn, qr: isOwn, outbox: isStaff, tickets: function () { return true; }, plan: function () { return !!currentUser && (isStaffNow() || (appData.students || []).some(function (x) { return x.email && x.email.toLowerCase() === currentUser.email.toLowerCase(); })); }, results: function () { return isOwn() || ok('grades', 'edit'); }
     };
     function allowed(v) { if (!currentUser || !NAV[v]) return true; try { return !!NAV[v](); } catch (e) { return false; } }
     function applyNav() {
@@ -9851,7 +9851,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     window.planFilt = function (f) { FILT = f; render(); };
     function render() {
         var b = $('pv-plan'); if (!b) return; var st = me();
-        if (!st) { b.innerHTML = '<div class="pv-card"><h3>🧭 الخطة الدراسية</h3><p class="muted-small">هذه الصفحة تظهر للطلاب، وفيها مراتب كل مادة وحالة الطالب فيها. تابع نتائج الطلاب من «نتائج المراتب».</p></div>'; return; }
+        if (!st) { b.innerHTML = '<div class="pv-card"><h3>🧭 الخطة الدراسية</h3><p class="muted-small">هذه الصفحة تظهر للطلاب، وفيها مراتب كل مادة وحالة الطالب فيها. تابع نتائج الطلاب من «رصد العلامات».</p></div>'; return; }
         var cnt = { passed: 0, enrolled: 0, available: 0, failed: 0, locked: 0 }, rows = [];
         subs().forEach(function (s) { levelsOf(s).forEach(function (l, k) { var q = quPlanStatus(st, s.id, k); cnt[q]++; rows.push({ s: s, l: l, k: k, q: q }); }); });
         var chips = [['all', 'الكل'], ['enrolled', 'المسجلة حالياً'], ['available', 'المتاحة'], ['failed', 'الراسب فيها'], ['passed', 'الناجح فيها'], ['locked', 'المقفلة']];
@@ -9868,11 +9868,11 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     var RS = { s: '', k: 0 };
     function renderRes() {
         var b = $('pv-results'); if (!b) return; if (!staff()) { b.innerHTML = '<div class="pv-card"><p>هذه الصفحة للمشرفين.</p></div>'; return; }
-        var S = subs(); if (!S.length) { b.innerHTML = '<div class="pv-card"><h3>✅ نتائج المراتب</h3><p class="muted-small">لا توجد مواد بعد.</p></div>'; return; }
+        var S = subs(); if (!S.length) { b.innerHTML = '<div class="pv-card"><h3>✅ رصد العلامات</h3><p class="muted-small">لا توجد مواد بعد.</p></div>'; return; }
         if (!S.some(function (x) { return x.id === RS.s; })) { RS.s = S[0].id; RS.k = 0; } var sub = S.find(function (x) { return x.id === RS.s; }); if (RS.k >= levelsOf(sub).length) RS.k = 0;
         var courses = cls().filter(function (c) { return c.subject === RS.s && c.levelIdx === RS.k; }), names = courses.map(function (c) { return c.name; });
         var enr = (appData.students || []).filter(function (x) { return isStudentX(x) && names.indexOf(x.className) >= 0; }), hist = (appData.students || []).filter(function (x) { var r = planRec(x, RS.s, RS.k); return r && isStudentX(x); });
-        b.innerHTML = '<div class="pv-card"><h3>✅ رصد نتائج المراتب</h3><div class="qu-grid"><label>المادة<select id="rs-s">' + S.map(function (x) { return '<option value="' + X(x.id) + '"' + (x.id === RS.s ? ' selected' : '') + '>' + X(x.name) + '</option>'; }).join('') + '</select></label><label>المرتبة<select id="rs-k">' + levelsOf(sub).map(function (l, k) { return '<option value="' + k + '"' + (k === RS.k ? ' selected' : '') + '>' + X(l.name) + '</option>'; }).join('') + '</select></label></div><p class="muted-small">الطلاب المسجّلون حالياً بهذه المرتبة (' + enr.length + '). اضغط «ناجح» أو «راسب» ويظهر القرار فوراً في خطة الطالب.</p></div>'
+        b.innerHTML = '<div class="pv-card"><h3>✅ رصد رصد العلامات</h3><div class="qu-grid"><label>المادة<select id="rs-s">' + S.map(function (x) { return '<option value="' + X(x.id) + '"' + (x.id === RS.s ? ' selected' : '') + '>' + X(x.name) + '</option>'; }).join('') + '</select></label><label>المرتبة<select id="rs-k">' + levelsOf(sub).map(function (l, k) { return '<option value="' + k + '"' + (k === RS.k ? ' selected' : '') + '>' + X(l.name) + '</option>'; }).join('') + '</select></label></div><p class="muted-small">الطلاب المسجّلون حالياً بهذه المرتبة (' + enr.length + '). اضغط «ناجح» أو «راسب» ويظهر القرار فوراً في خطة الطالب.</p></div>'
             + '<div class="pv-card">' + (enr.map(function (x) { var i = appData.students.indexOf(x); return '<div class="rs-row"><b>' + X(x.name) + '</b><small>' + X(x.className) + '</small><input type="number" step="any" min="0" max="100" placeholder="الدرجة" id="rs-m' + i + '"><button class="btn-primary rs-ok" onclick="rsSet(' + i + ',\'passed\')">✔ ناجح</button><button class="btn-primary rs-no" onclick="rsSet(' + i + ',\'failed\')">✘ راسب</button></div>'; }).join('') || '<p class="muted-small">لا يوجد طلاب مسجّلون بهذه المرتبة الآن.</p>') + '</div>'
             + (hist.length ? '<div class="pv-card"><h4>النتائج المرصودة</h4>' + hist.map(function (x) { var r = planRec(x, RS.s, RS.k); return '<div class="rs-row"><b>' + X(x.name) + '</b><span class="' + (r.status === 'passed' ? 'rs-g' : 'rs-r') + '">' + (r.status === 'passed' ? 'ناجح' : 'راسب') + (r.mark != null ? ' (' + r.mark + ')' : '') + '</span><small>' + X(r.date) + '</small></div>'; }).join('') + '</div>' : '');
         $('rs-s').onchange = function () { RS.s = this.value; RS.k = 0; renderRes(); }; $('rs-k').onchange = function () { RS.k = +this.value; renderRes(); };
@@ -9885,6 +9885,45 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         T(status === 'passed' ? 'تم تسجيل النجاح' : 'تم تسجيل الرسوب'); renderRes();
     };
     var _ps = window.pvShow; window.pvShow = function (v) { var r = _ps.apply(this, arguments); try { if (v === 'plan') render(); else if (v === 'results') renderRes(); } catch (e) { console.error(e); } return r; };
+})();
+
+</script>
+<script id="qu-ext14">
+/* ===== خطة الدورات للإدارة + تسميات واضحة (خطة الدورات / رصد العلامات) ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function X(s) { return esc(s); }
+    function isStaffNow() { try { return !!currentUser && (isOwner() || hasStaffAccess(currentUser)); } catch (e) { return false; } }
+    window.isStaffNow = isStaffNow;
+    function today() { return new Date().toLocaleDateString('en-CA'); }
+    function status(c) { var t = today(); if (c.end && t > c.end) return ['انتهت', '#64748b']; if (c.start && t < c.start) return ['لم تبدأ', '#b45309']; return ['جارية', '#15803d']; }
+    function count(c) { return (appData.students || []).filter(function (s) { return s.className === c.name && isStudentX(s); }).length; }
+    function coordNames(sub) { return (sub.coordinators || []).map(function (e) { var p = (appData.students || []).concat(appData.users || []).find(function (x) { return lc(x.email) === lc(e); }); return p ? p.name : (lc(e) === lc(appData.adminEmail) ? 'المؤسس' : e); }).join('، ') || 'غير معيَّن'; }
+    function staffPlan() {
+        var b = document.getElementById('pv-plan'); if (!b) return;
+        var subs = appData.subjects || [], cls = appData.classes || [];
+        if (!subs.length) { b.innerHTML = '<div class="pv-card"><h3>🗺️ خطة الدورات</h3><p class="muted-small">لا توجد مواد بعد. أضف المواد من «المواد والمنسّقون».</p></div>'; return; }
+        var h = '<div class="pv-card"><h3>🗺️ خطة الدورات</h3><p class="muted-small">لكل مادة مراتبها بالترتيب، ولكل مرتبة الدورات المفتوحة فيها مع أستاذها ومواعيدها وعدد طلابها واختباراتها. رصد العلامات يتم من قسم «رصد العلامات» من قبل المسؤولين والمنسّقين.</p></div>';
+        subs.forEach(function (sub) {
+            h += '<div class="pv-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h3>' + X(sub.name) + '</h3><small class="muted-small">المنسّقون: ' + X(coordNames(sub)) + '</small></div>';
+            (sub.levels || []).forEach(function (lv, k) {
+                var list = cls.filter(function (c) { return c.subject === sub.id && c.levelIdx === k; });
+                h += '<div style="border:1px solid #e2e8f0;border-radius:14px;padding:10px;margin:8px 0"><div style="font-weight:800;color:#064e3b;margin-bottom:6px">' + (k + 1) + '. ' + X(lv.name) + '</div>';
+                h += list.map(function (c) { var st = status(c); return '<div style="background:#f8fafc;border-radius:12px;padding:10px;margin:6px 0"><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><b>' + X(c.name) + '</b><span style="color:' + st[1] + ';font-weight:700;font-size:.82rem">' + st[0] + '</span></div><small class="muted-small">الأستاذ: ' + X(c.teacher || '—') + ' · ' + X(c.schedule || '—') + ' · ' + X(c.start || '—') + ' ← ' + X(c.end || '—') + '</small><div style="font-size:.82rem;margin-top:4px">الطلاب: <b>' + count(c) + '</b></div>' + ((c.exams || []).length ? '<div style="font-size:.82rem;margin-top:2px">الاختبارات: ' + c.exams.map(function (e) { return X(e.name) + ' ' + (+e.weight) + '%'; }).join(' · ') + '</div>' : '') + '</div>'; }).join('') || '<small class="muted-small">لا توجد دورة لهذه المرتبة بعد.</small>';
+                h += '</div>';
+            });
+            h += '</div>';
+        });
+        b.innerHTML = h;
+    }
+    var _ps = window.pvShow; window.pvShow = function (v) { var r = _ps.apply(this, arguments); try { if (v === 'plan' && isStaffNow()) staffPlan(); } catch (e) { console.error(e); } return r; };
+    function relabel() {
+        var st = isStaffNow();
+        var it = document.querySelector('#pv-side .pv-it[data-id="plan"]');
+        if (it) { var want = st ? 'خطة الدورات' : 'خطتي الدراسية'; var tn = Array.prototype.filter.call(it.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn && tn.textContent.trim() !== want) tn.textContent = want; }
+        var rs = document.querySelector('#pv-side .pv-it[data-id="results"]'); if (rs) { var rn = Array.prototype.filter.call(rs.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (rn && rn.textContent.trim() !== 'رصد العلامات') rn.textContent = 'رصد العلامات'; }
+    }
+    setInterval(relabel, 500);
 })();
 
 </script>
