@@ -2877,7 +2877,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         }
 
         body.in-portal #admin-dashboard.pv-empty,
-        body.in-portal:is([data-view=home], [data-view=cert], [data-view=set], [data-view=roles], [data-view=trash], [data-view=reset], [data-view=qr], [data-view=outbox], [data-view=course], [data-view=map], [data-view=tickets], [data-view=guide], [data-view=frame], [data-view=accounts], [data-view=scan], [data-view=bulk], [data-view=subjects]) #admin-dashboard {
+        body.in-portal:is([data-view=home], [data-view=cert], [data-view=set], [data-view=roles], [data-view=trash], [data-view=reset], [data-view=qr], [data-view=outbox], [data-view=course], [data-view=map], [data-view=tickets], [data-view=guide], [data-view=frame], [data-view=accounts], [data-view=scan], [data-view=bulk], [data-view=subjects], [data-view=plan], [data-view=results]) #admin-dashboard {
             display: none !important
         }
 
@@ -4326,7 +4326,7 @@ body.qu-vin .pv-card{animation-duration:.3s!important}
 @media(max-width:860px){
  body.in-portal #pv-side,body.in-portal #pv-scrim,body.in-portal #pv-burger{display:none!important}
  body.qu-hasnav{padding-bottom:calc(78px + env(safe-area-inset-bottom))!important}
- #qu-bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset-inline:0;bottom:0;z-index:9990;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:2px solid #b8903a;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.14)}
+ #qu-bnav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;inset-inline:0;bottom:0;z-index:9990;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:2px solid #b8903a;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.14)}
  #qu-bnav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:7px 2px;font:inherit;font-size:.72rem;color:#475569;font-weight:700;border-radius:12px;cursor:pointer;transition:background .2s,color .2s}
  #qu-bnav button i{font-style:normal;font-size:1.4rem;line-height:1}
  #qu-bnav button.on{color:#064e3b;background:#ecfdf5}
@@ -4354,6 +4354,51 @@ body[data-view=subjects] #pv-subjects{display:block}
 .sb-chip{display:inline-flex;align-items:center;gap:6px;background:#ecfdf5;border:1px solid #86efac;border-radius:999px;padding:3px 12px;font-size:.85rem}.sb-chip.lv{background:#eff6ff;border-color:#93c5fd}.sb-chip.ex{background:#fffbeb;border-color:#fcd34d}.sb-chip i{cursor:pointer;font-style:normal;color:#b91c1c}
 .qc-opt{display:flex;align-items:center;gap:4px;font-size:.8rem;white-space:nowrap}.qc-lock{background:#f8fafc;border-radius:10px;padding:8px 10px;border:1px dashed #cbd5e1}.qc-lock b{color:#064e3b}
 input.mk-locked{background:#e2e8f0!important;color:#64748b;cursor:not-allowed}
+
+</style>
+<style id="qu-ext12-css">
+/* ===== الصف على التليفون: مظهر جديد ===== */
+@media(max-width:860px){
+ #classroom-page{background:#f6f3ea}
+ #classroom-page .cr-head{padding:12px 12px 0!important;border-radius:0 0 26px 26px!important;box-shadow:0 8px 22px rgba(6,78,59,.28)!important;background:linear-gradient(145deg,#064e3b,#0f6b4f 70%,#168a5f)!important}
+ #classroom-page .cr-top{display:flex!important;align-items:center;gap:10px;margin-bottom:10px}
+ #classroom-page #cr-title{flex:1;margin:0!important;font-size:1.12rem!important;line-height:1.3;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #classroom-page .cr-top button{flex:none;width:40px;height:40px;border-radius:50%!important;padding:0!important;font-size:0!important;background:rgba(255,255,255,.2)!important;color:#fff!important;border:0!important;display:grid;place-items:center}
+ #classroom-page .cr-top button::before{content:'→';font-size:1.25rem;line-height:1;color:#fff}
+ #classroom-page .cr-top button *{display:none}
+ #classroom-page .cr-tabs{display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px;overflow:visible!important;padding:0!important;margin:0!important}
+ #classroom-page .cr-tab{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:8px 2px!important;font-size:.7rem!important;line-height:1.25;text-align:center;white-space:normal!important;border-radius:14px 14px 0 0!important;color:rgba(255,255,255,.82)!important;background:transparent!important;border:0!important;font-weight:700}
+ #classroom-page .cr-tab i{font-size:1.1rem}
+ #classroom-page .cr-tab.on,#classroom-page .cr-tab.active{background:#f6f3ea!important;color:#064e3b!important}
+ #classroom-page .cr-body{padding:14px 12px 24px!important}
+ #classroom-page .cr-card{border-radius:20px!important;padding:14px!important;margin-bottom:12px!important;border:1px solid #e8e1cf!important;box-shadow:0 4px 14px rgba(0,0,0,.06)!important;background:#fff!important}
+ #classroom-page .cr-banner{border-radius:20px!important;padding:14px 16px!important;margin-bottom:12px!important;background:linear-gradient(135deg,#ecfdf5,#fff)!important;color:#064e3b!important;border:1px solid #bbf7d0!important;box-shadow:none!important}
+ #classroom-page .cr-banner h2,#classroom-page .cr-banner h3{font-size:1.05rem!important;margin:0 0 4px!important;color:#064e3b!important}
+ #classroom-page .cr-banner *{color:#065f46!important;font-size:.85rem}
+ #classroom-page .cr-banner h2,#classroom-page .cr-banner h3{font-size:1.05rem!important}
+ #classroom-page .cr-item{padding:10px 4px!important}
+ #classroom-page .inline-fields{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+ #classroom-page .cr-ico{width:42px;height:42px;font-size:1rem}
+ #classroom-page input,#classroom-page select,#classroom-page textarea{border-radius:12px!important;font-size:16px}
+ #classroom-page .btn-primary{border-radius:14px!important;min-height:46px}
+ #classroom-page .btn-comm{width:38px;height:38px;border-radius:12px}
+ #classroom-page table{font-size:.85rem}
+}
+
+</style>
+<style id="qu-ext13-css">
+body[data-view=plan] #pv-plan,body[data-view=results] #pv-results{display:block}
+.pl-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.pl-sum div{border-radius:14px;padding:10px 4px;text-align:center;font-size:.78rem;font-weight:700}.pl-sum b{display:block;font-size:1.5rem}
+.pl-p{background:#ecfdf5;color:#15803d}.pl-e{background:#eff6ff;color:#1d4ed8}.pl-a{background:#fffbeb;color:#b45309}.pl-f{background:#fef2f2;color:#b91c1c}.pl-l{background:#f1f5f9;color:#64748b}
+.pl-bar{height:8px;border-radius:8px;background:#e2e8f0;margin:8px 0 12px;overflow:hidden}.pl-bar i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#15803d);transition:width .6s}
+.pl-track{display:grid;gap:10px}.pl-lv{display:flex;align-items:center;gap:12px;border:2px solid transparent;border-radius:16px;padding:12px}
+.pl-lv.pl-a{border-color:#f59e0b;background:#fffdf5}.pl-lv.pl-l{opacity:.6;cursor:pointer}.pl-lv.pl-f{border-color:#fca5a5}.pl-lv.pl-e{border-color:#93c5fd}.pl-lv.pl-p{border-color:#86efac}
+.pl-n{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.15);flex:none}
+.pl-i{flex:1;display:flex;flex-direction:column;gap:2px}.pl-i small{color:#64748b;font-weight:400}.pl-st{font-size:.82rem;font-weight:700}
+.pl-btn{width:auto!important;padding:8px 16px!important;font-size:.85rem;flex:none}.pl-redo{background:#b91c1c!important}
+.pl-pick{position:fixed;inset:0;z-index:99996;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}.pl-box{background:#fff;border-radius:20px;padding:16px;width:min(100%,420px);display:grid;gap:8px}.pl-box button{border:1px solid #cbd5e1;border-radius:12px;padding:10px;background:#f8fafc;font:inherit;text-align:right;display:flex;flex-direction:column;cursor:pointer}.pl-box small{color:#64748b}.pl-x{background:#e2e8f0!important;text-align:center!important}
+.rs-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #e2e8f0}.rs-row b{flex:1;min-width:120px}.rs-row input{width:90px;padding:8px;border:1px solid #cbd5e1;border-radius:10px}
+.rs-ok{width:auto!important;padding:8px 14px!important;background:#15803d!important}.rs-no{width:auto!important;padding:8px 14px!important;background:#b91c1c!important}.rs-g{color:#15803d;font-weight:700}.rs-r{color:#b91c1c;font-weight:700}
 
 </style>
 </head>
@@ -7514,11 +7559,11 @@ input.mk-locked{background:#e2e8f0!important;color:#64748b;cursor:not-allowed}
             function sideItems() {
                 const adm = isAdm(); const I = (id, icn, t, fn) => `<button class="pv-it" data-id="${id}" onclick="${fn}">${ic(icn)}${t}${id === 'notif' ? '<b id="pv-nbadge" style="display:none"></b>' : ''}</button>`;
                 let h = `<div class="pv-brand"><img src="شعار.png" onerror="this.onerror=null;this.src=FALLBACK_AVATAR"><div>بالقرآن نحيا<small>النظام الجامعي</small></div></div><div class="pv-grp">OVERVIEW</div>` + I('home', '🏠', 'الرئيسية', "pvShow('home')");
-                if (adm) { h += `<div class="pv-grp">ACADEMICS</div>` + I('classes', 'fa-layer-group', 'الصفوف والحلقات', "pvShow('classes')") + I('subjects', 'fa-book-open', 'المواد والمنسّقون', "pvShow('subjects')") + I('map', 'fa-diagram-project', 'خريطة الدورات', "pvShow('map')") + I('students', 'fa-users', 'الطلاب', "pvShow('students')") + I('cert', '🎓', 'الشهادات والوثائق', "pvShow('cert')") + I('frame', 'fa-image', 'إطار الصور', "pvShow('frame')") + I('intake', 'fa-file-arrow-up', 'رفع الملفات', "pvShow('intake')") + `<div class="pv-grp">MANAGEMENT</div>` + I('roles', '🛡️', 'الأدوار والصلاحيات', "openStaff()") + I('trash', 'fa-trash-can', 'سلة المحذوفات', "openModal('trash-modal')") + I('outbox', 'fa-paper-plane', 'الرسائل الصادرة', "pvShow('outbox')") + I('tickets', 'fa-ticket', 'الطلبات الواردة', "pvShow('tickets')") + I('scan', 'fa-camera', 'ماسح الحضور والرموز', "pvShow('scan')") + I('bulk', 'fa-table-list', 'إضافة أسماء دفعة واحدة', "pvShow('bulk')") + (isOwner() ? I('reset', 'fa-key', 'إعادة تعيين كلمات المرور', "pvShow('reset')") + I('qr', 'fa-qrcode', 'رموز QR', "pvShow('qr')") : ''); }
+                if (adm) { h += `<div class="pv-grp">ACADEMICS</div>` + I('classes', 'fa-layer-group', 'الصفوف والحلقات', "pvShow('classes')") + I('subjects', 'fa-book-open', 'المواد والمنسّقون', "pvShow('subjects')") + I('plan', 'fa-route', 'خطتي الدراسية', "pvShow('plan')") + I('results', 'fa-square-check', 'نتائج المراتب', "pvShow('results')") + I('map', 'fa-diagram-project', 'خريطة الدورات', "pvShow('map')") + I('students', 'fa-users', 'الطلاب', "pvShow('students')") + I('cert', '🎓', 'الشهادات والوثائق', "pvShow('cert')") + I('frame', 'fa-image', 'إطار الصور', "pvShow('frame')") + I('intake', 'fa-file-arrow-up', 'رفع الملفات', "pvShow('intake')") + `<div class="pv-grp">MANAGEMENT</div>` + I('roles', '🛡️', 'الأدوار والصلاحيات', "openStaff()") + I('trash', 'fa-trash-can', 'سلة المحذوفات', "openModal('trash-modal')") + I('outbox', 'fa-paper-plane', 'الرسائل الصادرة', "pvShow('outbox')") + I('tickets', 'fa-ticket', 'الطلبات الواردة', "pvShow('tickets')") + I('scan', 'fa-camera', 'ماسح الحضور والرموز', "pvShow('scan')") + I('bulk', 'fa-table-list', 'إضافة أسماء دفعة واحدة', "pvShow('bulk')") + (isOwner() ? I('reset', 'fa-key', 'إعادة تعيين كلمات المرور', "pvShow('reset')") + I('qr', 'fa-qrcode', 'رموز QR', "pvShow('qr')") : ''); }
                 else h += `<div class="pv-grp">ACADEMICS</div>` + I('myclass', 'fa-chalkboard-user', 'صفّي', "pvMyClass()") + I('account', '🪪', 'حسابي', "pvShow('account')") + I('map', 'fa-diagram-project', 'خريطة الدورات', "pvShow('map')") + I('tickets', 'fa-ticket', 'طلباتي', "pvShow('tickets')");
                 h += `<div class="pv-grp">MY ACCOUNT</div>` + I('notif', 'fa-bell', 'الإشعارات', "openNotifCenter()") + I('editinfo', 'fa-user-pen', 'تعديل بياناتي', "openModal('edit-my-info-modal')") + I('chpass', 'fa-key', 'تغيير كلمة المرور', "openModal('cp-modal')") + I('set', '🎨', 'الإعدادات والمظهر', "pvShow('set')") + I('accounts', 'fa-people-arrows', 'تبديل الحساب', "pvShow('accounts')") + I('guide', 'fa-book', 'الدليل والأنظمة', "pvShow('guide')") + (isOwner() ? '' : I('bug', 'fa-bug', 'الإبلاغ عن خلل (يصل للإدارة)', "qBug()")) + I('out', 'fa-right-from-bracket', 'تسجيل الخروج', "logout()") + `<div class="pv-foot" id="pv-sync">التزامن: غير مفعّل</div>`; return h;
             }
-            const TT = { subjects: 'المواد والمنسّقون', bulk: 'إضافة أسماء دفعة واحدة', scan: 'ماسح الحضور والرموز', accounts: 'تبديل الحساب', frame: 'إطار الصور', guide: 'الدليل والأنظمة', tickets: 'الطلبات والعرائض', roles: 'الأدوار والصلاحيات', trash: 'سلة المحذوفات', reset: 'إعادة تعيين كلمات المرور', qr: 'رموز QR', outbox: 'الرسائل الصادرة', course: 'الدورة', map: 'خريطة الدورات', home: 'الرئيسية', classes: 'الصفوف والحلقات', students: 'الطلاب', intake: 'رفع الملفات', cert: 'الشهادات والوثائق', set: 'الإعدادات والمظهر', account: 'حسابي' };
+            const TT = { plan: 'خطتي الدراسية', results: 'نتائج المراتب', subjects: 'المواد والمنسّقون', bulk: 'إضافة أسماء دفعة واحدة', scan: 'ماسح الحضور والرموز', accounts: 'تبديل الحساب', frame: 'إطار الصور', guide: 'الدليل والأنظمة', tickets: 'الطلبات والعرائض', roles: 'الأدوار والصلاحيات', trash: 'سلة المحذوفات', reset: 'إعادة تعيين كلمات المرور', qr: 'رموز QR', outbox: 'الرسائل الصادرة', course: 'الدورة', map: 'خريطة الدورات', home: 'الرئيسية', classes: 'الصفوف والحلقات', students: 'الطلاب', intake: 'رفع الملفات', cert: 'الشهادات والوثائق', set: 'الإعدادات والمظهر', account: 'حسابي' };
             window.pvMyClass = function () { const me = myRec(); const i = (appData.classes || []).findIndex(c => me && c.name === me.className); if (i < 0) { showToast('أنت غير مسجّل في صف'); return; } pvSide(false); openMyClassroom(i); };
             window.pvSide = function (o) { const s = $('pv-side'); if (!s) return; s.classList.toggle('open', o === undefined ? !s.classList.contains('open') : o); $('pv-scrim').classList.toggle('open', s.classList.contains('open')); };
             window.pvShow = function (v) {
@@ -9547,6 +9592,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         var m = $('qu-more'); if (!m) { m = document.createElement('div'); m.id = 'qu-more'; document.body.appendChild(m); }
         var side = $('pv-side'), html = '<div class="qm-bg"></div><div class="qm-sheet"><div class="qm-grab"></div>', grid = false;
         Array.prototype.forEach.call(side.children, function (c) {
+            if (c.style.display === 'none') return;
             if (c.classList.contains('pv-grp')) { if (grid) html += '</div>'; html += '<div class="qm-g">' + (GRP[c.textContent.trim()] || c.textContent.trim()) + '</div><div class="qm-grid">'; grid = true; }
             else if (c.classList.contains('pv-it')) { var id = c.dataset.id, bd = c.querySelector('b,span'), n = bd && /\d/.test(bd.textContent) ? bd.textContent.trim() : ''; html += '<button type="button" class="qm-t' + (id === 'out' ? ' out' : '') + '" data-id="' + id + '"><i>' + (EMO[id] || '•') + '</i>' + label(c) + (n ? '<b>' + n + '</b>' : '') + '</button>'; }
         });
@@ -9569,6 +9615,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         var r = role(); if (!nav || nav.dataset.role !== r) build(r); nav = $('qu-bnav'); document.body.classList.add('qu-hasnav');
         var v = document.body.dataset.view || 'home', ids = TABS[r].map(function (t) { return t[0]; }), act = ids.indexOf(v) >= 0 ? v : (v === 'classroom' ? 'classes' : 'more');
         Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) {
+            var it0 = b.dataset.t === 'more' ? null : item(b.dataset.t); b.style.display = (it0 && it0.style.display === 'none') ? 'none' : '';
             b.classList.toggle('on', b.dataset.t === act); var bd = b.querySelector('b'), it = item(b.dataset.t), n = '';
             if (it) { var e = it.querySelector('b,span'); if (e && /^\s*\d+\s*$/.test(e.textContent)) n = e.textContent.trim(); } else if (b.dataset.t === 'more') { var nt = item('notif'), e2 = nt && nt.querySelector('b,span'); if (e2 && /^\s*\d+\s*$/.test(e2.textContent)) n = e2.textContent.trim(); }
             bd.textContent = n; bd.style.display = n ? '' : 'none';
@@ -9587,12 +9634,19 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     function X(s) { return esc(s); }
     function T(m) { showToast(m); }
     function owner() { try { return isOwner(); } catch (e) { return false; } }
+    function canManage() { return owner() || (typeof can === 'function' && can('subjects', 'edit')); }
+    function validCoord(e) { e = lc(e); if (e === lc(appData.adminEmail)) return true; var p = (appData.students || []).concat(appData.users || []).find(function (x) { return lc(x.email) === e; }); return !!p && (!!p.perms || /مفوض|المؤسس/.test(p.role || '')); }
+    function cleanCoords() { var ch = false; (appData.subjects || []).forEach(function (s) { var n = (s.coordinators || []).filter(validCoord); if (n.length !== (s.coordinators || []).length) { s.coordinators = n; ch = true; } }); return ch; }
+    window.quCleanCoords = cleanCoords;
     function staff() { try { return !!currentUser && (isOwner() || hasStaffAccess(currentUser)); } catch (e) { return false; } }
     function rid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
     function subs() { return appData.subjects || (appData.subjects = []); }
     function coordOf(s) { return !!currentUser && (s.coordinators || []).indexOf(lc(currentUser.email)) >= 0; }
-    function canEdit(s) { return owner() || coordOf(s); }
-    function pname(e) { var p = (appData.students || []).concat(appData.users || []).find(function (x) { return lc(x.email) === lc(e); }); return p ? p.name : e; }
+    function canEdit(s) { return canManage() || coordOf(s); }
+    function canPage() { return staff() && (owner() || (typeof can === 'function' && can('subjects', 'view')) || (appData.subjects || []).some(coordOf)); }
+    window.quCanSubjects = canPage;
+    function candidates() { var l = staffList(), me = currentUser && lc(currentUser.email); if (me && !l.some(function (p) { return lc(p.email) === me; }) && staff()) l = [{ name: currentUser.name, email: currentUser.email }].concat(l); var ad = lc(appData.adminEmail); if (!l.some(function (p) { return lc(p.email) === ad; })) l = l.concat([{ name: 'المدير', email: appData.adminEmail }]); return l; }
+    function pname(e) { var p = (appData.students || []).concat(appData.users || []).find(function (x) { return lc(x.email) === lc(e); }), n = p ? p.name : (lc(e) === lc(appData.adminEmail) ? ((currentUser && lc(currentUser.email) === lc(e)) ? currentUser.name : 'المدير') : e); return n + ((currentUser && lc(currentUser.email) === lc(e)) ? ' (أنت)' : ''); }
     window.quSubs = function () { return appData.subjects || []; }; window.quIsOwner = owner;
     window.quCoordNames = function (s) { return (s.coordinators || []).map(pname); };
     window.quTplOff = function (c) { var s = (appData.subjects || []).find(function (x) { return x.id === (c && c.subject); }), off = {}; if (!s) return off; var have = {}; (c.exams || []).forEach(function (e) { have[e.src || e.id] = true; }); (s.exams || []).forEach(function (e) { if (e.optional && !have[e.id]) off[e.id] = true; }); return off; };
@@ -9609,15 +9663,16 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     var ED = null; /* {id, exams, levels} أثناء تعديل الهيكل */
     function staffList() { return (appData.students || []).concat(appData.users || []).filter(function (x) { return x && x.email && x.perms && Object.keys(x.perms).some(function (k) { return x.perms[k] === 'view' || x.perms[k] === 'edit'; }); }); }
     function render() {
-        var b = $('pv-subjects'); if (!b) return; if (!staff()) { b.innerHTML = '<div class="pv-card"><p>هذه الصفحة للمشرفين.</p></div>'; return; }
+        var b = $('pv-subjects'); if (!b) return; if (!canPage()) { b.innerHTML = '<div class="pv-card"><p>ليست لديك صلاحية لرؤية «المواد والتنسيق». يمنحها لك المدير من صفحة الأدوار والصلاحيات.</p></div>'; return; }
+        if (cleanCoords() && canManage()) saveData();
         if (ED) { renderEd(b); return; }
         var h = '<div class="pv-card"><h3>📚 المواد ومنسّقوها</h3><p class="muted-small">المدير يعرّف المواد ويعيّن منسّقاً لكل مادة. المنسّق يحدّد هيكل مادته (المستويات وأنواع الاختبارات ونسبها)، والمعلم يُنشئ دوراته من هذا الهيكل دون أن يعدّل أنواع الاختبارات.</p>'
-            + (owner() ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="sb-new" placeholder="اسم مادة جديدة (مثال: التجويد)" style="flex:1;min-width:200px;padding:10px;border:1px solid #cbd5e1;border-radius:10px"><button class="btn-primary" style="width:auto;padding:10px 22px" onclick="sbAdd()">+ إضافة مادة</button></div>' : '') + '</div>';
+            + (canManage() ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="sb-new" placeholder="اسم مادة جديدة (مثال: التجويد)" style="flex:1;min-width:200px;padding:10px;border:1px solid #cbd5e1;border-radius:10px"><button class="btn-primary" style="width:auto;padding:10px 22px" onclick="sbAdd()">+ إضافة مادة</button></div>' : '') + '</div>';
         h += subs().map(function (s) {
-            var cs = (s.coordinators || []).map(function (e) { return '<span class="sb-chip">' + X(pname(e)) + (owner() ? '<i onclick="sbDelCoord(\'' + s.id + '\',\'' + X(e) + '\')">×</i>' : '') + '</span>'; }).join('') || '<small class="muted-small">لا منسّق بعد</small>';
-            var avail = staffList().filter(function (p) { return (s.coordinators || []).indexOf(lc(p.email)) < 0; });
-            return '<div class="pv-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>' + X(s.name) + '</h3><div>' + (canEdit(s) ? '<button class="btn-action" onclick="sbEdit(\'' + s.id + '\')">تعديل الهيكل</button>' : '') + (owner() ? ' <button class="btn-action" style="background:#b91c1c" onclick="sbDel(\'' + s.id + '\')">حذف</button>' : '') + '</div></div>'
-                + '<div class="sb-row"><b>المنسّقون:</b> ' + cs + '</div>' + (owner() ? '<div class="sb-row"><select id="sbc-' + s.id + '"><option value="">— إضافة منسّق —</option>' + avail.map(function (p) { return '<option value="' + X(lc(p.email)) + '">' + X(p.name) + '</option>'; }).join('') + '</select><button class="btn-action" onclick="sbAddCoord(\'' + s.id + '\')">إضافة</button></div>' + (avail.length ? '' : '<small class="muted-small">لتعيين منسّق أضف الشخص أولاً من «الأدوار والصلاحيات».</small>') : '')
+            var cs = (s.coordinators || []).map(function (e) { return '<span class="sb-chip">' + X(pname(e)) + (canManage() ? '<i onclick="sbDelCoord(\'' + s.id + '\',\'' + X(e) + '\')">×</i>' : '') + '</span>'; }).join('') || '<small class="muted-small">لا منسّق بعد</small>';
+            var avail = candidates().filter(function (p) { return (s.coordinators || []).indexOf(lc(p.email)) < 0; });
+            return '<div class="pv-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>' + X(s.name) + '</h3><div>' + (canEdit(s) ? '<button class="btn-action" onclick="sbEdit(\'' + s.id + '\')">تعديل الهيكل</button>' : '') + (canManage() ? ' <button class="btn-action" style="background:#b91c1c" onclick="sbDel(\'' + s.id + '\')">حذف</button>' : '') + '</div></div>'
+                + '<div class="sb-row"><b>المنسّقون:</b> ' + cs + '</div>' + (canManage() ? '<div class="sb-row"><select id="sbc-' + s.id + '"><option value="">— إضافة منسّق —</option>' + avail.map(function (p) { return '<option value="' + X(lc(p.email)) + '">' + X(p.name) + (currentUser && lc(p.email) === lc(currentUser.email) ? ' (أنت)' : '') + '</option>'; }).join('') + '</select><button class="btn-action" onclick="sbAddCoord(\'' + s.id + '\')">إضافة</button></div>' + (avail.length ? '' : '<small class="muted-small">لتعيين منسّق أضف الشخص أولاً من «الأدوار والصلاحيات».</small>') : '')
                 + '<div class="sb-row"><b>المستويات:</b> ' + ((s.levels || []).map(function (l, k) { return '<span class="sb-chip lv">' + (k + 1) + '. ' + X(l.name) + '</span>'; }).join('') || '<small class="muted-small">لم تُحدَّد</small>') + '</div>'
                 + '<div class="sb-row"><b>أنواع الاختبارات:</b> ' + ((s.exams || []).map(function (e) { return '<span class="sb-chip ex">' + X(e.name) + ' ' + (+e.weight) + '%' + (e.optional ? ' (حسب المعلم)' : '') + '</span>'; }).join('') || '<small class="muted-small">لم تُحدَّد</small>') + '</div></div>';
         }).join('') || '<div class="pv-card"><p class="muted-small">لا توجد مواد بعد.</p></div>';
@@ -9646,10 +9701,10 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         var t = ex.reduce(function (a, e) { return a + e.weight; }, 0); if (ex.length && Math.abs(t - 100) > .01) { T('مجموع النسب لازم يساوي 100% (الآن ' + t + '%)'); return; } if (!lv.length) { T('أضف مستوى واحداً على الأقل'); return; }
         s.exams = ex; s.levels = lv; s.editedBy = lc(currentUser.email); s.editedAt = Date.now(); saveData(); ED = null; T('تم حفظ هيكل المادة. التغيير يسري على الدورات الجديدة.'); render();
     };
-    window.sbAdd = function () { if (!owner()) return; var n = ($('sb-new').value || '').trim(); if (!n) { T('اكتب اسم المادة'); return; } if (subs().some(function (s) { return s.name === n; })) { T('المادة موجودة'); return; } subs().push({ id: rid(), name: n, coordinators: [], exams: [], levels: [] }); saveData(); render(); };
-    window.sbDel = function (id) { if (!owner()) return; if (!confirm('حذف المادة؟ الدورات المنشأة منها تبقى كما هي.')) return; appData.subjects = subs().filter(function (s) { return s.id !== id; }); saveData(); render(); };
-    window.sbAddCoord = function (id) { if (!owner()) return; var v = $('sbc-' + id).value; if (!v) return; var s = subs().find(function (x) { return x.id === id; }); s.coordinators = s.coordinators || []; if (s.coordinators.indexOf(v) < 0) s.coordinators.push(v); saveData(); try { notify([v], { type: 'info', title: 'تعيين منسّق مادة', text: 'عُيّنت منسّقاً لمادة «' + s.name + '»، ويمكنك تحديد هيكلها من «المواد والمنسّقون».' }); } catch (e) { } render(); };
-    window.sbDelCoord = function (id, e) { if (!owner()) return; var s = subs().find(function (x) { return x.id === id; }); s.coordinators = (s.coordinators || []).filter(function (x) { return x !== lc(e); }); saveData(); render(); };
+    window.sbAdd = function () { if (!canManage()) return; var n = ($('sb-new').value || '').trim(); if (!n) { T('اكتب اسم المادة'); return; } if (subs().some(function (s) { return s.name === n; })) { T('المادة موجودة'); return; } subs().push({ id: rid(), name: n, coordinators: [], exams: [], levels: [] }); saveData(); render(); };
+    window.sbDel = function (id) { if (!canManage()) return; if (!confirm('حذف المادة؟ الدورات المنشأة منها تبقى كما هي.')) return; appData.subjects = subs().filter(function (s) { return s.id !== id; }); saveData(); render(); };
+    window.sbAddCoord = function (id) { if (!canManage()) return; var v = $('sbc-' + id).value; if (!v) return; var s = subs().find(function (x) { return x.id === id; }); s.coordinators = s.coordinators || []; if (s.coordinators.indexOf(v) < 0) s.coordinators.push(v); saveData(); try { notify([v], { type: 'info', title: 'تعيين منسّق مادة', text: 'عُيّنت منسّقاً لمادة «' + s.name + '»، ويمكنك تحديد هيكلها من «المواد والمنسّقون».' }); } catch (e) { } render(); };
+    window.sbDelCoord = function (id, e) { if (!canManage()) return; var s = subs().find(function (x) { return x.id === id; }); s.coordinators = (s.coordinators || []).filter(function (x) { return x !== lc(e); }); saveData(); render(); };
     var _ps = window.pvShow; window.pvShow = function (v) { _ps.apply(this, arguments); try { if (v === 'subjects') { ED = null; render(); } } catch (e) { console.error(e); } };
 
     /* ---------- قفل العلامات: بعد 5 ساعات من وضعها لا يغيّرها أحد ---------- */
@@ -9667,6 +9722,169 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         stampLegacy(); saveData(); if (rej) T('لم يُغيَّر ' + rej + ' علامة: مقفلة لأن 5 ساعات مرّت على وضعها'); try { renderClassroom(); } catch (e) { } return r;
     };
     setInterval(function () { try { if (owner() && stampLegacy()) saveData(); } catch (e) { } }, 4000);
+})();
+
+</script>
+<script id="qu-ext12">
+/* ===== تنفيذ الصلاحيات فعلياً: كل إجراء وكل صفحة يُفحص قبل التنفيذ ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function T(m) { try { showToast(m); } catch (e) { alert(m); } }
+    /* قسم جديد في جدول الصلاحيات: المواد والتنسيق */
+    try {
+        if (!PERM_SECTIONS.some(function (x) { return x[0] === 'subjects'; })) PERM_SECTIONS.push(['subjects', 'المواد والتنسيق']);
+        var pv = { 'مؤسس': 'edit', 'منسق': 'edit', 'معلم': 'view' }; Object.keys(PERM_PRESETS).forEach(function (k) { if (PERM_PRESETS[k].subjects == null) PERM_PRESETS[k].subjects = pv[k] || 'none'; });
+    } catch (e) { }
+    function label(sec) { var f = PERM_SECTIONS.filter(function (x) { return x[0] === sec; })[0]; return f ? f[1] : sec; }
+    function isOwn() { try { return isOwner(); } catch (e) { return false; } }
+    function isStaff() { try { return isOwn() || hasStaffAccess(currentUser); } catch (e) { return false; } }
+    function coordAny() { return !!currentUser && (appData.subjects || []).some(function (s) { return (s.coordinators || []).indexOf(lc(currentUser.email)) >= 0; }); }
+    function ok(sec, lvl) { try { return !currentUser || can(sec, lvl); } catch (e) { return true; } }
+    window.quCan = ok;
+
+    /* ---------- حارس الإجراءات ---------- */
+    function guard(names, sec, lvl, alt) {
+        names.forEach(function (n) {
+            var f = window[n]; if (typeof f !== 'function' || f.__guarded) return;
+            var g = function () {
+                if (currentUser && !(ok(sec, lvl) || (alt && alt()))) { T('ليست لديك صلاحية لهذا الإجراء: «' + label(sec) + '» — ' + (lvl === 'edit' ? 'تعديل' : 'عرض')); return; }
+                return f.apply(this, arguments);
+            }; g.__guarded = true; window[n] = g;
+        });
+    }
+    guard(['openAddStudentModal', 'openEditStudent', 'saveUserRecord', 'moveToTrash'], 'students', 'edit');
+    guard(['applyPay', 'payStudent', 'openPayModal', 'setCurrentMonthPay', 'toggleExemptForever', 'saveRates'], 'payments', 'edit');
+    guard(['saveGrades', 'saveWork', 'deleteWork', 'editWork', 'archiveWork', 'saveAttendance', 'addTopic', 'deleteTopic', 'openWorkForm'], 'grades', 'edit');
+    guard(['saveNewClass', 'deleteClass', 'saveMembers'], 'classes', 'edit');
+    guard(['qcOpen', 'qcSave'], 'classes', 'edit', function () { return ok('subjects', 'view'); });
+    guard(['importExcelData', 'importRowsets', 'syncNow', 'saveSheetUrl', 'startAutoSync', 'toggleAutoSync'], 'importexport', 'edit');
+    guard(['exportToExcel', 'exportGradebook'], 'importexport', 'view');
+    guard(['restoreFromTrash', 'purgeFromTrash', 'emptyTrash'], 'trash', 'edit');
+    guard(['saveRole', 'deleteRole', 'saveStaff', 'removeStaff'], 'staff', 'edit');
+    guard(['openStaff'], 'staff', 'view');
+    guard(['sbAdd', 'sbDel', 'sbAddCoord', 'sbDelCoord'], 'subjects', 'edit');
+
+    /* ---------- الصفحات والقائمة ---------- */
+    var NAV = {
+        classes: function () { return ok('classes', 'view'); }, students: function () { return ok('students', 'view'); }, cert: function () { return ok('students', 'view'); }, frame: function () { return ok('students', 'view'); },
+        intake: function () { return ok('importexport', 'view'); }, roles: function () { return ok('staff', 'view'); }, trash: function () { return ok('trash', 'view'); },
+        scan: function () { return ok('grades', 'edit'); }, bulk: function () { return ok('students', 'edit'); },
+        subjects: function () { return ok('subjects', 'view') || coordAny(); }, reset: isOwn, qr: isOwn, outbox: isStaff, tickets: function () { return true; }
+    };
+    function allowed(v) { if (!currentUser || !NAV[v]) return true; try { return !!NAV[v](); } catch (e) { return false; } }
+    function applyNav() {
+        if (!currentUser || !isStaff()) return;
+        Object.keys(NAV).forEach(function (v) { var it = document.querySelector('#pv-side .pv-it[data-id="' + v + '"]'); if (it) { var a = allowed(v); it.style.display = a ? '' : 'none'; } });
+        Array.prototype.forEach.call(document.querySelectorAll('#pv-side .pv-grp'), function (g) { var n = g.nextElementSibling, any = false; while (n && !n.classList.contains('pv-grp') && !n.classList.contains('pv-foot')) { if (n.classList.contains('pv-it') && n.style.display !== 'none') any = true; n = n.nextElementSibling; } g.style.display = any ? '' : 'none'; });
+    }
+    var _ps = window.pvShow; window.pvShow = function (v) {
+        if (v && NAV[v] && currentUser && !allowed(v)) { T('ليست لديك صلاحية لفتح هذه الصفحة'); v = 'home'; arguments[0] = 'home'; }
+        var r = _ps.apply(this, arguments); setTimeout(applyNav, 20); return r;
+    };
+    setInterval(applyNav, 700);
+
+    /* ---------- تنظيف المنسقين عند حذف شخص أو سحب دوره ---------- */
+    function after(name) { var f = window[name]; if (typeof f !== 'function') return; window[name] = function () { var r = f.apply(this, arguments); try { if (window.quCleanCoords) { var c = window.quCleanCoords(); if (c) saveData(); } } catch (e) { } return r; }; }
+    after('moveToTrash'); after('removeStaff'); after('restoreFromTrash'); after('purgeFromTrash');
+})();
+
+</script>
+<script id="qu-ext13">
+/* ===== الخطة الدراسية: مراتب المواد وحالات الطالب (ناجح/راسب/مسجّل/متاح/مقفل) ===== */
+(function () {
+    var $ = function (id) { return document.getElementById(id); };
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function X(s) { return esc(s); }
+    function T(m) { showToast(m); }
+    function today() { return new Date().toLocaleDateString('en-CA'); }
+    function subs() { return appData.subjects || []; }
+    function cls() { return appData.classes || []; }
+    function staff() { try { return isOwner() || hasStaffAccess(currentUser); } catch (e) { return false; } }
+    function me() { return currentUser && (appData.students || []).find(function (x) { return lc(x.email) === lc(currentUser.email); }); }
+    var A0 = $('pv-set'); if (A0) A0.insertAdjacentHTML('afterend', '<section id="pv-plan" class="qu-pg"></section><section id="pv-results" class="qu-pg"></section>');
+    function levelsOf(s) { return s.levels || []; }
+    function courseOf(name) { return cls().find(function (c) { return c.name === name; }); }
+    function planRec(st, sid, k) { return st.plan && st.plan[sid] && st.plan[sid][k]; }
+    function passedOld(st, sid, k) { return cls().some(function (c) { return c.subject === sid && c.levelIdx === k && st.completed && st.completed[c.id]; }); }
+    function isPassed(st, sid, k) { var r = planRec(st, sid, k); return (r && r.status === 'passed') || passedOld(st, sid, k); }
+    window.quPlanStatus = function (st, sid, k) {
+        if (isPassed(st, sid, k)) return 'passed';
+        var cur = courseOf(st.className); if (cur && cur.subject === sid && cur.levelIdx === k) return 'enrolled';
+        for (var j = 0; j < k; j++) if (!isPassed(st, sid, j)) return 'locked';
+        var r = planRec(st, sid, k); return (r && r.status === 'failed') ? 'failed' : 'available';
+    };
+    window.quPlanSet = function (st, c, status, mark) {
+        if (!c || !c.subject || c.levelIdx == null) return; st.plan = st.plan || {}; st.plan[c.subject] = st.plan[c.subject] || {};
+        var m = (mark === '' || mark == null || isNaN(parseFloat(mark))) ? null : Math.round(parseFloat(mark) * 10) / 10;
+        st.plan[c.subject][c.levelIdx] = { status: status, mark: m, date: today(), courseId: c.id, by: currentUser ? lc(currentUser.email) : '' };
+        st.completed = st.completed || {};
+        if (status === 'passed') st.completed[c.id] = { mark: m, date: today() }; else delete st.completed[c.id];
+        if (st.className === c.name) st.className = 'غير معين';
+    };
+    function openCourses(sid, k) { var t = today(); return cls().filter(function (c) { if (c.subject !== sid || c.levelIdx !== k) return false; if (c.end && c.end < t) return false; if (c.start) { var d = new Date(c.start); d.setDate(d.getDate() + 7); if (t > d.toLocaleDateString('en-CA')) return false; } return true; }); }
+    function busy(st) { var c = courseOf(st.className); if (!c) return null; if (c.end && c.end < today()) return null; if (c.subject && c.levelIdx != null && planRec(st, c.subject, c.levelIdx)) return null; if (st.className === 'غير معين') return null; return c; }
+    window.planEnroll = function (sid, k, courseId) {
+        var st = me(); if (!st) { T('هذه الميزة للطلاب'); return; } var s = subs().find(function (x) { return x.id === sid; });
+        if (!s || !levelsOf(s)[k]) { T('المرتبة غير موجودة'); return; }
+        var stt = quPlanStatus(st, sid, k), prev = levelsOf(s)[k - 1];
+        if (stt === 'passed') { T('نجحت بهذه المرتبة مسبقاً'); return; } if (stt === 'enrolled') { T('أنت مسجّل بهذه المرتبة حالياً'); return; }
+        if (stt === 'locked') { T('لا يمكنك التسجيل في هذه المرتبة قبل اجتياز «' + (prev ? s.name + ' — ' + prev.name : 'المرتبة السابقة') + '» بنجاح'); return; }
+        var list = openCourses(sid, k); if (!list.length) { T('لا توجد دورة مفتوحة لهذه المرتبة حالياً.'); return; }
+        var c = courseId ? list.find(function (x) { return x.id === courseId; }) : (list.length === 1 ? list[0] : null);
+        if (!c) { pick(sid, k, list); return; }
+        var b = busy(st); if (b) { sendRequest(st, s, k, c, b); return; }
+        var hist = planRec(st, sid, k); if (hist) { st.planHist = st.planHist || []; st.planHist.push(Object.assign({ sid: sid, k: k }, hist)); delete st.plan[sid][k]; }
+        st.className = c.name; saveData();
+        try { if (c.owner) notify([c.owner], { type: 'class', title: 'تسجيل جديد في «' + c.name + '»', text: st.name + ' سجّل نفسه في هذه الدورة.' }); } catch (e) { }
+        T('تم تسجيلك في «' + c.name + '»'); render();
+    };
+    function sendRequest(st, s, k, c, b) {
+        var tk = (appData.tickets = appData.tickets || []); if (tk.some(function (t) { return t.by === lc(st.email) && t.type === 'طلب تسجيل' && t.status !== 'closed' && t.subject.indexOf(c.name) >= 0; })) { T('لديك طلب تسجيل مفتوح لهذه الدورة'); return; }
+        if (!confirm('أنت مسجّل حالياً في «' + b.name + '». سيُرسَل طلب تسجيل في «' + c.name + '» إلى الإدارة لتنقلك بعد اعتماده. متابعة؟')) return;
+        appData.ticketSeq = (appData.ticketSeq || 0) + 1; var now = Date.now(), id = 'T-' + String(appData.ticketSeq).padStart(4, '0');
+        tk.unshift({ id: id, by: lc(st.email), name: st.name, type: 'طلب تسجيل', subject: 'تسجيل في ' + c.name, status: 'open', created: now, updated: now, link: '', msgs: [{ by: lc(st.email), name: st.name, staff: false, text: 'أرغب بالتسجيل في «' + c.name + '» (' + s.name + ' — ' + levelsOf(s)[k].name + ').', ts: now }] });
+        saveData(); try { var ad = [lc(appData.adminEmail)]; if (c.owner) ad.push(c.owner); notify(ad, { type: 'ticket', title: 'طلب تسجيل ' + id, text: st.name + ' → ' + c.name, ref: { type: 'ticket' } }); } catch (e) { } T('تم إرسال طلب التسجيل برقم ' + id);
+    }
+    function pick(sid, k, list) { var m = document.createElement('div'); m.className = 'pl-pick'; m.innerHTML = '<div class="pl-box"><h3>اختر الدورة</h3>' + list.map(function (c) { return '<button type="button" data-c="' + X(c.id) + '"><b>' + X(c.name) + '</b><small>' + X(c.schedule || '') + ' · ' + X(c.start || '') + ' ← ' + X(c.end || '') + ' · ' + X(c.teacher || '') + '</small></button>'; }).join('') + '<button type="button" class="pl-x">إلغاء</button></div>'; document.body.appendChild(m); m.onclick = function (e) { var b = e.target.closest('button'); if (!b && e.target !== m) return; m.remove(); if (b && b.dataset.c) planEnroll(sid, k, b.dataset.c); }; }
+    window.planLockedMsg = function (sid, k) { var s = subs().find(function (x) { return x.id === sid; }), prev = levelsOf(s)[k - 1]; T('لا يمكنك التسجيل في هذه المرتبة قبل اجتياز «' + s.name + ' — ' + (prev ? prev.name : '') + '» بنجاح'); };
+    var FILT = 'all', META = { passed: ['ناجح', '✔', 'pl-p'], enrolled: ['قيد الدراسة', '📖', 'pl-e'], failed: ['راسب — يتطلب الإعادة', '⚠', 'pl-f'], available: ['متاح للتسجيل', '➕', 'pl-a'], locked: ['مقفل', '🔒', 'pl-l'] };
+    window.planFilt = function (f) { FILT = f; render(); };
+    function render() {
+        var b = $('pv-plan'); if (!b) return; var st = me();
+        if (!st) { b.innerHTML = '<div class="pv-card"><h3>🧭 الخطة الدراسية</h3><p class="muted-small">هذه الصفحة تظهر للطلاب، وفيها مراتب كل مادة وحالة الطالب فيها. تابع نتائج الطلاب من «نتائج المراتب».</p></div>'; return; }
+        var cnt = { passed: 0, enrolled: 0, available: 0, failed: 0, locked: 0 }, rows = [];
+        subs().forEach(function (s) { levelsOf(s).forEach(function (l, k) { var q = quPlanStatus(st, s.id, k); cnt[q]++; rows.push({ s: s, l: l, k: k, q: q }); }); });
+        var chips = [['all', 'الكل'], ['enrolled', 'المسجلة حالياً'], ['available', 'المتاحة'], ['failed', 'الراسب فيها'], ['passed', 'الناجح فيها'], ['locked', 'المقفلة']];
+        var h = '<div class="pv-card"><h3>🧭 خطتي الدراسية</h3><div class="pl-sum"><div class="pl-p"><b>' + cnt.passed + '</b>ناجح</div><div class="pl-e"><b>' + cnt.enrolled + '</b>مسجّل حالياً</div><div class="pl-a"><b>' + cnt.available + '</b>متاح للتسجيل</div><div class="pl-f"><b>' + cnt.failed + '</b>راسب</div></div><div class="qu-chips" style="margin-top:12px">' + chips.map(function (c) { return '<button class="' + (FILT === c[0] ? 'on' : '') + '" onclick="planFilt(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join('') + '</div></div>';
+        h += subs().map(function (s) {
+            var lv = rows.filter(function (r) { return r.s === s && (FILT === 'all' || r.q === FILT); }); if (!lv.length) return ''; var all = rows.filter(function (r) { return r.s === s; }), done = all.filter(function (r) { return r.q === 'passed'; }).length;
+            return '<div class="pv-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>' + X(s.name) + '</h3><small class="muted-small">' + done + ' من ' + all.length + ' مراتب</small></div><div class="pl-bar"><i style="width:' + (all.length ? Math.round(100 * done / all.length) : 0) + '%"></i></div><div class="pl-track">'
+                + lv.map(function (r) { var m = META[r.q], rec = planRec(st, s.id, r.k), cur = r.q === 'enrolled' ? courseOf(st.className) : null, prev = levelsOf(s)[r.k - 1];
+                    var act = r.q === 'available' ? '<button class="btn-primary pl-btn" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')">تسجيل الآن</button>' : (r.q === 'failed' ? '<button class="btn-primary pl-btn pl-redo" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')">إعادة التسجيل</button>' : '');
+                    return '<div class="pl-lv ' + m[2] + '" ' + (r.q === 'locked' ? 'onclick="planLockedMsg(\'' + s.id + '\',' + r.k + ')"' : '') + '><div class="pl-n">' + (r.k + 1) + '</div><div class="pl-i"><b>' + X(r.l.name) + '</b><span class="pl-st">' + m[1] + ' ' + m[0] + '</span>' + (rec && rec.mark != null ? '<small>الدرجة: ' + rec.mark + '</small>' : '') + (cur ? '<small>' + X(cur.name) + '</small>' : '') + (r.q === 'locked' && prev ? '<small>يتطلب اجتياز «' + X(prev.name) + '»</small>' : '') + '</div>' + act + '</div>'; }).join('') + '</div></div>';
+        }).join('') || '<div class="pv-card"><p class="muted-small">لا توجد مواد منشورة بعد.</p></div>';
+        b.innerHTML = h;
+    }
+    var RS = { s: '', k: 0 };
+    function renderRes() {
+        var b = $('pv-results'); if (!b) return; if (!staff()) { b.innerHTML = '<div class="pv-card"><p>هذه الصفحة للمشرفين.</p></div>'; return; }
+        var S = subs(); if (!S.length) { b.innerHTML = '<div class="pv-card"><h3>✅ نتائج المراتب</h3><p class="muted-small">لا توجد مواد بعد.</p></div>'; return; }
+        if (!S.some(function (x) { return x.id === RS.s; })) { RS.s = S[0].id; RS.k = 0; } var sub = S.find(function (x) { return x.id === RS.s; }); if (RS.k >= levelsOf(sub).length) RS.k = 0;
+        var courses = cls().filter(function (c) { return c.subject === RS.s && c.levelIdx === RS.k; }), names = courses.map(function (c) { return c.name; });
+        var enr = (appData.students || []).filter(function (x) { return isStudentX(x) && names.indexOf(x.className) >= 0; }), hist = (appData.students || []).filter(function (x) { var r = planRec(x, RS.s, RS.k); return r && isStudentX(x); });
+        b.innerHTML = '<div class="pv-card"><h3>✅ رصد نتائج المراتب</h3><div class="qu-grid"><label>المادة<select id="rs-s">' + S.map(function (x) { return '<option value="' + X(x.id) + '"' + (x.id === RS.s ? ' selected' : '') + '>' + X(x.name) + '</option>'; }).join('') + '</select></label><label>المرتبة<select id="rs-k">' + levelsOf(sub).map(function (l, k) { return '<option value="' + k + '"' + (k === RS.k ? ' selected' : '') + '>' + X(l.name) + '</option>'; }).join('') + '</select></label></div><p class="muted-small">الطلاب المسجّلون حالياً بهذه المرتبة (' + enr.length + '). اضغط «ناجح» أو «راسب» ويظهر القرار فوراً في خطة الطالب.</p></div>'
+            + '<div class="pv-card">' + (enr.map(function (x) { var i = appData.students.indexOf(x); return '<div class="rs-row"><b>' + X(x.name) + '</b><small>' + X(x.className) + '</small><input type="number" step="any" min="0" max="100" placeholder="الدرجة" id="rs-m' + i + '"><button class="btn-primary rs-ok" onclick="rsSet(' + i + ',\'passed\')">✔ ناجح</button><button class="btn-primary rs-no" onclick="rsSet(' + i + ',\'failed\')">✘ راسب</button></div>'; }).join('') || '<p class="muted-small">لا يوجد طلاب مسجّلون بهذه المرتبة الآن.</p>') + '</div>'
+            + (hist.length ? '<div class="pv-card"><h4>النتائج المرصودة</h4>' + hist.map(function (x) { var r = planRec(x, RS.s, RS.k); return '<div class="rs-row"><b>' + X(x.name) + '</b><span class="' + (r.status === 'passed' ? 'rs-g' : 'rs-r') + '">' + (r.status === 'passed' ? 'ناجح' : 'راسب') + (r.mark != null ? ' (' + r.mark + ')' : '') + '</span><small>' + X(r.date) + '</small></div>'; }).join('') + '</div>' : '');
+        $('rs-s').onchange = function () { RS.s = this.value; RS.k = 0; renderRes(); }; $('rs-k').onchange = function () { RS.k = +this.value; renderRes(); };
+    }
+    window.rsSet = function (i, status) {
+        if (!(window.quCan ? quCan('grades', 'edit') : staff())) { T('ليست لديك صلاحية رصد النتائج'); return; }
+        var x = appData.students[i], c = x && courseOf(x.className); if (!x || !c || c.subject !== RS.s || c.levelIdx !== RS.k) { T('الطالب غير مسجّل بهذه المرتبة'); return; }
+        var m = $('rs-m' + i).value; quPlanSet(x, c, status, m); saveData();
+        try { notify([x.email], { type: 'grade', title: status === 'passed' ? 'نجحت في «' + c.name + '» 🎉' : 'نتيجتك في «' + c.name + '»', text: status === 'passed' ? 'تم فتح المرتبة التالية لك.' : 'لم تجتز هذه المرتبة، ويمكنك إعادة التسجيل فيها من خطتك الدراسية.' }); } catch (e) { }
+        T(status === 'passed' ? 'تم تسجيل النجاح' : 'تم تسجيل الرسوب'); renderRes();
+    };
+    var _ps = window.pvShow; window.pvShow = function (v) { var r = _ps.apply(this, arguments); try { if (v === 'plan') render(); else if (v === 'results') renderRes(); } catch (e) { console.error(e); } return r; };
 })();
 
 </script>
