@@ -10755,6 +10755,36 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
 })();
 
 </script>
+<script id="qu-ext26">
+/* ===== حماية الاختبارات: حفظ الصف لا يحذف اختباراً ولا علاماته ===== */
+(function () {
+    var prev = window.qcSave;
+    if (typeof prev !== 'function') return;
+    window.qcSave = function () {
+        var nm = document.getElementById('qc-name') ? document.getElementById('qc-name').value.trim() : '';
+        var before = (appData.classes || []).find(function (x) { return x && x.name === nm; });
+        var snapEx = before && before.exams ? JSON.parse(JSON.stringify(before.exams)) : null;
+        var snapWork = before ? JSON.parse(JSON.stringify((appData.classwork || []).filter(function (w) { return w.className === before.name && w.examId; }))) : [];
+        var snapMarks = {};
+        if (before) (appData.students || []).forEach(function (s) { if (s.className === before.name && s.marks) snapMarks[s.id] = JSON.parse(JSON.stringify(s.marks)); });
+        var r = prev.apply(this, arguments);
+        try {
+            if (!before || !snapEx || !snapEx.length) return r;
+            var now = (appData.classes || []).find(function (x) { return x && x.id === before.id; }) || (appData.classes || []).find(function (x) { return x && x.name === nm; });
+            if (!now) return r;
+            var lost = (now.exams || []).length < snapEx.length || snapWork.some(function (w) { return !(appData.classwork || []).some(function (x) { return x.id === w.id; }); });
+            if (!lost) return r;
+            now.exams = snapEx;
+            snapWork.forEach(function (w) { if (!(appData.classwork || []).some(function (x) { return x.id === w.id; })) appData.classwork.push(w); });
+            (appData.students || []).forEach(function (s) { if (snapMarks[s.id]) s.marks = Object.assign({}, s.marks || {}, snapMarks[s.id]); });
+            saveData();
+            showToast('تم الحفاظ على الاختبارات السابقة وعلاماتها (لم يُحذف شيء).');
+        } catch (e) { console.error(e); }
+        return r;
+    };
+})();
+
+</script>
 </body>
 
 </html>
