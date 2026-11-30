@@ -4483,6 +4483,21 @@ body.in-portal .modal-content h3,body.in-portal .modal-content h4{position:relat
 </style>
 <style id="qu-ext24-css">
 body.in-portal .btn-comm.btn-email{display:none!important}
+<style id="qu-ext27-css">
+@media(max-width:860px){
+ #qu-need{left:auto!important;right:8px!important;inset-inline:auto!important;bottom:calc(84px + env(safe-area-inset-bottom))!important;max-width:74vw;padding:6px 10px!important;border-radius:999px!important;font-size:.74rem!important;gap:6px!important;box-shadow:0 8px 20px -10px rgba(0,0,0,.35)!important}
+ #qu-need span{font-size:.72rem!important;line-height:1.3}
+ #qu-need button{padding:5px 12px!important;font-size:.74rem!important;border-radius:999px!important}
+ body.in-portal .pv-card{margin-bottom:10px}
+ body.in-portal h2,body.in-portal .dashboard-header h2,body.in-portal .page-title{font-size:1.2rem!important;line-height:1.35}
+ body.in-portal header h1,body.in-portal #pv-title{font-size:1rem!important}
+ body.in-portal .pv-card h3{font-size:1rem}
+ #pv-cert .controls-grid{display:block!important}
+ #pv-cert #qc-app{overflow-x:hidden;max-width:100vw}
+ #pv-cert .doc-page{max-width:100%!important;transform-origin:top right}
+}
+@media(max-width:860px){html,body.in-portal{overflow-x:hidden!important;max-width:100vw}}
+</style>
 </style>
 </head>
 
@@ -10800,6 +10815,385 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     }
     paint(); setInterval(paint, 1500);
 })();
+</script>
+<script id="qu-ext28">
+/* ===== إضافات مطلوبة فقط: سجل التعديلات، كشف الطالب، تصدير العلامات، تأكيد مزدوج للحذف ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function X(s) { return esc(s); }
+    function T(m) { try { showToast(m); } catch (e) { alert(m); } }
+    function who() { return currentUser ? (currentUser.name || currentUser.email) : '—'; }
+    function isOwnerNow() { try { return isOwner(); } catch (e) { return false; } }
+    function allStudents() { return appData.students || []; }
+    /* ---------- ٢: سجل التعديلات ---------- */
+    function logAdd(action, detail) {
+        appData.changelog = appData.changelog || [];
+        appData.changelog.unshift({ t: Date.now(), by: who(), a: action, d: detail });
+        if (appData.changelog.length > 2000) appData.changelog.length = 2000;
+    }
+    window.quLog = logAdd;
+    function marksSnap() { var m = {}; allStudents().forEach(function (s) { m[s.id] = JSON.parse(JSON.stringify(s.marks || {})); }); return m; }
+    function diffMarks(before) {
+        allStudents().forEach(function (s) {
+            var b = before[s.id] || {}, a = s.marks || {};
+            var ids = {}; Object.keys(b).concat(Object.keys(a)).forEach(function (k) { ids[k] = 1; });
+            Object.keys(ids).forEach(function (wid) {
+                if (String(b[wid]) === String(a[wid])) return;
+                var w = (appData.classwork || []).find(function (x) { return x.id === wid; });
+                logAdd('علامة', (s.name || s.id) + ' — ' + (w ? w.title : wid) + ': ' + (b[wid] == null ? '—' : b[wid]) + ' ← ' + (a[wid] == null ? '—' : a[wid]));
+            });
+        });
+    }
+    var _sg = window.saveGrades;
+    if (typeof _sg === 'function') window.saveGrades = function () { var b = marksSnap(); var r = _sg.apply(this, arguments); try { diffMarks(b); saveData(); } catch (e) { } return r; };
+    var _qs = window.qcSave;
+    if (typeof _qs === 'function') window.qcSave = function () { var nm = document.getElementById('qc-name') ? document.getElementById('qc-name').value.trim() : ''; var r = _qs.apply(this, arguments); try { if (nm) { logAdd('صف', nm); saveData(); } } catch (e) { } return r; };
+    var _sur = window.saveUserRecord;
+    if (typeof _sur === 'function') window.saveUserRecord = async function () { var nm = document.getElementById('new-name') ? document.getElementById('new-name').value.trim() : ''; var r = await _sur.apply(this, arguments); try { if (nm) { logAdd('طالب', nm); saveData(); } } catch (e) { } return r; };
+    function renderLog() {
+        var b = document.getElementById('pv-changelog'); if (!b) return;
+        var rows = (appData.changelog || []).slice(0, 300);
+        b.innerHTML = '<div class="pv-card"><h3>🧾 سجل التعديلات</h3><p class="muted-small">كل تعديل على العلامات والصفوف والطلاب، مع اسم من عدّل ووقته. يُحفظ آخر 2000 حدث.</p>' + (rows.map(function (r) { return '<div style="padding:8px 0;border-bottom:1px solid #eee"><b>' + X(r.a) + '</b> · ' + X(r.d) + '<div class="muted-small">' + X(r.by) + ' — ' + new Date(r.t).toLocaleString('ar') + '</div></div>'; }).join('') || '<p class="muted-small">لا توجد تعديلات مسجّلة بعد.</p>') + '</div>';
+    }
+    var a0 = document.getElementById('pv-set'); if (a0) a0.insertAdjacentHTML('afterend', '<section id="pv-changelog" class="qu-pg"></section>');
+    /* ٣: كشف الطالب (طباعة) */
+    window.quReport = function (i) {
+        var s = allStudents()[i]; if (!s) return;
+        var cw = (appData.classwork || []).filter(function (w) { return w.className === s.className && w.examId; });
+        var rows = cw.map(function (w) { var v = (s.marks || {})[w.id]; return '<tr><td>' + X(w.title) + '</td><td>' + (+w.weight || 0) + '%</td><td>' + (v == null || v === '' ? '—' : X(v)) + '</td></tr>'; }).join('') || '<tr><td colspan="3">لا توجد اختبارات مسجّلة</td></tr>';
+        var g = gpaOf ? gpaOf(s) : null, mk = markOf ? markOf(s) : null;
+        var w = window.open('', '_blank'); if (!w) { T('اسمح بالنوافذ المنبثقة للطباعة'); return; }
+        w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف ' + X(s.name) + '</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#0f172a}h1{color:#064e3b;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{border:1px solid #cbd5e1;padding:8px;text-align:right}th{background:#ecfdf5}.m{color:#475569}@media print{button{display:none}}</style></head><body><h1>منصة بالقرآن نحيا</h1><div class="m">كشف علامات</div><hr><p><b>الاسم:</b> ' + X(s.name) + '<br><b>المعرّف:</b> ' + X(s.id || '—') + '<br><b>الصف:</b> ' + X(s.className || '—') + '<br><b>الجنس:</b> ' + (s.gender === 'm' ? 'ذكر' : (s.gender === 'f' ? 'أنثى' : '—')) + '</p><table><tr><th>الاختبار</th><th>النسبة</th><th>العلامة</th></tr>' + rows + '</table><p><b>المعدل (GPA):</b> ' + (g == null ? '—' : Number(g).toFixed(2)) + ' &nbsp; <b>المتوسط:</b> ' + (mk == null ? '—' : Number(mk).toFixed(1) + '%') + '</p><button onclick="window.print()">طباعة</button></body></html>'); w.document.close();
+    };
+    var _rh = window.rowHtml;
+    if (typeof _rh === 'function') window.rowHtml = function (st) {
+        var h = _rh.apply(this, arguments); var i = allStudents().indexOf(st); if (i < 0) return h;
+        return h.replace(/<\/td>\s*<\/tr>\s*$/, '<button class="btn-action" onclick="quReport(' + i + ')" style="padding:3px 6px;font-size:.75rem" title="كشف الطالب">🧾</button></td></tr>');
+    };
+    /* ٤: تصدير العلامات (CSV يفتح في Excel) */
+    window.quExportMarks = function () {
+        var titles = []; var cw = (appData.classwork || []).filter(function (w) { return w.examId; });
+        cw.forEach(function (w) { if (titles.indexOf(w.title + ' (' + w.className + ')') < 0) titles.push(w.title + ' (' + w.className + ')'); });
+        var head = ['الاسم', 'المعرّف', 'الصف', 'الجنس'].concat(titles);
+        var lines = [head.map(csv).join(',')];
+        allStudents().forEach(function (s) {
+            var row = [s.name || '', s.id || '', s.className || '', s.gender === 'm' ? 'ذكر' : (s.gender === 'f' ? 'أنثى' : '')];
+            titles.forEach(function (t) { var w = cw.find(function (x) { return (x.title + ' (' + x.className + ')') === t && x.className === s.className; }); row.push(w && s.marks && s.marks[w.id] != null ? s.marks[w.id] : ''); });
+            lines.push(row.map(csv).join(','));
+        });
+        var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'علامات_المنصة.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1500);
+        logAdd('تصدير', 'علامات الطلاب (Excel)'); saveData();
+    };
+    function csv(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    /* ٥: تأكيد مزدوج قبل حذف صف أو اختبار */
+    function doubleConfirm(what) { if (!confirm('هل أنت متأكد من حذف ' + what + '؟')) return false; var w = prompt('للتأكيد النهائي اكتب كلمة: حذف'); return (w || '').trim() === 'حذف'; }
+    var _dc = window.deleteClass;
+    if (typeof _dc === 'function') window.deleteClass = function (i) { var c = (appData.classes || [])[i]; if (!c) return _dc.apply(this, arguments); if (!doubleConfirm('الصف «' + c.name + '»')) { T('أُلغي الحذف'); return; } logAdd('حذف صف', c.name); return _dc.apply(this, arguments); };
+    var _qd = window.qcDel;
+    if (typeof _qd === 'function') window.qcDel = function (k) { var r = _qd.apply(this, arguments); return r; };
+    /* حذف الاختبار من محرر الصف: تأكيد مزدوج عند الضغط على زر الحذف */
+    document.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest && e.target.closest('#qc-exams button'); if (!b) return;
+        var row = b.closest('.qc-row'); var nm = row && row.querySelector('[data-k=n]') ? row.querySelector('[data-k=n]').value : 'الاختبار';
+        if (!doubleConfirm('الاختبار «' + nm + '»')) { e.stopImmediatePropagation(); e.preventDefault(); T('أُلغي الحذف'); return; }
+        logAdd('حذف اختبار', nm); saveData();
+    }, true);
+    /* ---------- واجهة: زر السجل وتصدير العلامات ---------- */
+    setInterval(function () {
+        if (!currentUser || !isOwnerNow()) return;
+        var guide = document.querySelector('#pv-side .pv-it[data-id="guide"]');
+        if (guide && !document.querySelector('#pv-side .pv-it[data-id="changelog"]')) {
+            var c = guide.cloneNode(true); c.dataset.id = 'changelog'; c.setAttribute('onclick', "pvShow('changelog')");
+            var tn = Array.prototype.filter.call(c.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0];
+            if (tn) tn.textContent = 'سجل التعديلات'; guide.parentNode.insertBefore(c, guide);
+        }
+        var bar = document.getElementById('qu-stbar');
+        if (bar && !document.getElementById('qu-xlsx')) { var bt = document.createElement('button'); bt.id = 'qu-xlsx'; bt.type = 'button'; bt.className = 'btn-action'; bt.textContent = '📊 تصدير العلامات (Excel)'; bt.onclick = quExportMarks; bar.insertBefore(bt, document.getElementById('qu-stcount')); }
+    }, 1200);
+    var _ps = window.pvShow; window.pvShow = function (v) { var r = _ps.apply(this, arguments); try { if (v === 'changelog') renderLog(); } catch (e) { console.error(e); } return r; };
+})();
+
+</script>
+<script id="qu-ext29">
+/* ===== الإضافات العشرون (إضافة فقط، بدون حذف أي شي موجود) ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function X(s) { return esc(s); }
+    function T(m) { try { showToast(m); } catch (e) { alert(m); } }
+    function owner() { try { return isOwner(); } catch (e) { return false; } }
+    function staff() { try { return !!currentUser && (isOwner() || hasStaffAccess(currentUser)); } catch (e) { return false; } }
+    function me() { return currentUser && (appData.students || []).concat(appData.users || []).find(function (x) { return x && lc(x.email) === lc(currentUser.email); }) || null; }
+    function today() { return new Date().toLocaleDateString('en-CA'); }
+    function list(k) { return appData[k] || (appData[k] = []); }
+    function obj(k) { return appData[k] || (appData[k] = {}); }
+    function cls() { return appData.classes || []; }
+    function studs() { return appData.students || []; }
+    /* ---------- إطار صفحات جديدة ---------- */
+    var PAGES = {};
+    function addPage(id, label, render, role) {
+        PAGES[id] = { render: render, role: role || 'staff', label: label };
+        var main = document.querySelector('main') || document.body;
+        if (!document.getElementById('pv-' + id)) { var sec = document.createElement('section'); sec.id = 'pv-' + id; sec.className = 'qu-pg'; var anchor = document.getElementById('pv-set'); (anchor ? anchor.parentNode : main).insertBefore(sec, anchor ? anchor.nextSibling : null); }
+    }
+    var _ps = window.pvShow;
+    window.pvShow = function (v) {
+        if (PAGES[v] && currentUser) {
+            var P = PAGES[v], allowed = P.role === 'all' || (P.role === 'staff' && staff()) || (P.role === 'owner' && owner()) || (P.role === 'student' && !staff());
+            if (!allowed) { T('ليست لديك صلاحية لفتح هذه الصفحة'); return; }
+            var r = _ps.apply(this, arguments);
+            try { P.render(document.getElementById('pv-' + v)); } catch (e) { console.error(e); }
+            return r;
+        }
+        return _ps.apply(this, arguments);
+    };
+    function sideItem(id, label) {
+        var base = document.querySelector('#pv-side .pv-it[data-id="guide"]'); if (!base || document.querySelector('#pv-side .pv-it[data-id="' + id + '"]')) return;
+        var c = base.cloneNode(true); c.dataset.id = id; c.setAttribute('onclick', "pvShow('" + id + "')");
+        var tn = Array.prototype.filter.call(c.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn) tn.textContent = label;
+        base.parentNode.insertBefore(c, base);
+    }
+    function sideItemsSync() {
+        if (!currentUser) return;
+        Object.keys(PAGES).forEach(function (id) { var P = PAGES[id]; var ok = P.role === 'all' || (P.role === 'staff' && staff()) || (P.role === 'owner' && owner()) || (P.role === 'student' && !staff()); var it = document.querySelector('#pv-side .pv-it[data-id="' + id + '"]'); if (ok) sideItem(id, P.label); else if (it) it.style.display = 'none'; });
+    }
+    setInterval(sideItemsSync, 1000);
+    var css = 'body.in-portal[data-view]{}\n';
+    var st = document.createElement('style'); st.id = 'qu-ext29-css'; document.head.appendChild(st);
+    function showView(id) { var s = document.getElementById('qu-p29-css'); if (!s) { s = document.createElement('style'); s.id = 'qu-p29-css'; document.head.appendChild(s); } if (s.textContent.indexOf('[data-view=' + id + ']') < 0) s.textContent += 'body.in-portal[data-view=' + id + '] #admin-dashboard,body.in-portal[data-view=' + id + '] #student-dashboard{display:flex!important}body.in-portal[data-view=' + id + '] #pv-' + id + '{display:block!important}\n'; }
+    var _ps2 = window.pvShow; window.pvShow = function (v) { if (PAGES[v]) showView(v); return _ps2.apply(this, arguments); };
+
+    /* ===== 1) نسخة احتياطية كاملة + استرجاع ===== */
+    addPage('backup', '💾 النسخ الاحتياطي', function (b) {
+        b.innerHTML = '<div class="pv-card"><h3>💾 نسخة احتياطية كاملة</h3><p class="muted-small">تنزّل كل البيانات كملف. لاسترجاعها ارفع الملف، وسيُستبدل ما هو موجود بعد تأكيدك.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn-primary" style="width:auto;padding:10px 22px" id="bk-dl">⬇️ تنزيل نسخة</button><label class="btn-action" style="cursor:pointer">⬆️ استرجاع من ملف<input type="file" accept="application/json" id="bk-up" hidden></label></div></div>';
+        document.getElementById('bk-dl').onclick = function () { var blob = new Blob([JSON.stringify(appData)], { type: 'application/json' }); var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'نسخة_المنصة_' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1500); };
+        document.getElementById('bk-up').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { try { var d = JSON.parse(rd.result); if (!d || !d.students) { T('الملف ليس نسخة صالحة'); return; } if (!confirm('سيُستبدل كل ما في المنصة بمحتوى هذه النسخة. متابعة؟')) return; window.appData = d; try { saveData(); } catch (x) { } T('تم الاسترجاع. أعد تحميل الصفحة.'); } catch (x) { T('تعذّر قراءة الملف'); } }; rd.readAsText(f); };
+    }, 'owner');
+
+    /* ===== 2) تذكير قبل الامتحان بيوم (من تاريخ الامتحان) ===== */
+    function examDueScan() {
+        if (!owner()) return; var ch = false, tm = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
+        (appData.classwork || []).forEach(function (w) {
+            if (!w.examId || !w.due || w.due !== tm) return; var seen = obj('remindSeen'); var key = 'x|' + w.id; if (seen[key]) return; seen[key] = 1; ch = true;
+            studs().filter(function (s) { return s.className === w.className && s.email && !s.noQr; }).forEach(function (s) { try { notify([s.email], { type: 'exam', title: 'تذكير: امتحان غداً', text: '«' + w.title + '» في ' + w.due + ' — ' + w.className }); } catch (e) { } });
+        });
+        if (ch) saveData();
+    }
+    setInterval(function () { try { examDueScan(); } catch (e) { } }, 60000);
+    /* حقل «موعد» لكل اختبار داخل محرر الصف، ويُحفظ على بند الاختبار */
+    setInterval(function () {
+        document.querySelectorAll('#qc-exams .qc-row').forEach(function (row, k) {
+            if (row.querySelector('[data-k=d]')) return;
+            var c = (window.cE && window.cE.exams) ? null : null; var ex = (cE_exams_now()[k] || {});
+            var inp = document.createElement('input'); inp.type = 'date'; inp.setAttribute('data-k', 'd'); inp.title = 'موعد الامتحان';
+            inp.value = ex.due || ''; inp.style.cssText = 'padding:8px;border:1px solid #cbd5e1;border-radius:9px';
+            row.insertBefore(inp, row.querySelector('button'));
+        });
+    }, 800);
+    function cE_exams_now() { var c = (typeof cE !== 'undefined' && cE && cE.i >= 0) ? cls()[cE.i] : null; return c ? (c.exams || []) : []; }
+    var _qs = window.qcSave;
+    if (typeof _qs === 'function') window.qcSave = function () {
+        var dates = []; document.querySelectorAll('#qc-exams .qc-row').forEach(function (row) { var d = row.querySelector('[data-k=d]'); dates.push(d ? d.value : ''); });
+        var r = _qs.apply(this, arguments);
+        try {
+            var nm = document.getElementById('qc-name') ? document.getElementById('qc-name').value.trim() : '';
+            var c = cls().find(function (x) { return x && x.name === nm; });
+            if (c) (c.exams || []).forEach(function (e, k) { var w = (appData.classwork || []).find(function (x) { return x.id === 'EX-' + e.id; }); if (w && dates[k] !== undefined) w.due = dates[k] || ''; });
+            saveData();
+        } catch (e) { }
+        return r;
+    };
+
+    /* ===== 3) تقويم الصف (مواعيد الامتحانات) ===== */
+    addPage('calendar', '📅 تقويم الصفوف', function (b) {
+        var items = (appData.classwork || []).filter(function (w) { return w.examId && w.due; }).sort(function (a, c) { return a.due.localeCompare(c.due); });
+        b.innerHTML = '<div class="pv-card"><h3>📅 تقويم الامتحانات</h3><p class="muted-small">مواعيد الامتحانات المحددة لكل صف. (تحدد الموعد من حقل «موعد» بجانب الاختبار في محرر الصف.)</p>' + (items.map(function (w) { return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;gap:8px;flex-wrap:wrap"><b>' + X(w.due) + '</b><span>' + X(w.title) + '</span><small class="muted-small">' + X(w.className) + '</small></div>'; }).join('') || '<p class="muted-small">لا توجد امتحانات بمواعيد بعد.</p>') + '</div>';
+    }, 'staff');
+
+    /* ===== 4) إحصائيات الحضور لكل صف ===== */
+    addPage('attstats', '📈 إحصائيات الحضور', function (b) {
+        b.innerHTML = '<div class="pv-card"><h3>📈 نسبة الحضور لكل صف</h3>' + cls().map(function (c) { var a = attStats(c), ks = Object.keys(a); var tot = 0, abs = 0; ks.forEach(function (k) { tot += a[k].total; abs += a[k].abs; }); var pct = tot ? Math.round(100 * (tot - abs) / tot) : null; return '<div style="padding:8px 0;border-bottom:1px solid #eee"><b>' + X(c.name) + '</b> — متوسط الحضور: <b>' + (pct == null ? '—' : pct + '%') + '</b><div class="muted-small">عدد الطلاب المسجّلين: ' + ks.length + '</div></div>'; }).join('') + '</div>';
+    }, 'staff');
+
+    /* ===== 5) تنبيه المعلمة عند أول غياب ===== */
+    function absenceScan() {
+        if (!owner()) return; var seen = obj('absNotified'), ch = false;
+        cls().forEach(function (c) {
+            var at = c.attendance || {}; Object.keys(at).forEach(function (d) {
+                ((at[d] && at[d].absent) || []).forEach(function (sid) {
+                    var key = c.id + '|' + d + '|' + sid; if (seen[key]) return; seen[key] = 1; ch = true;
+                    var s = studs().find(function (x) { return x.id === sid; }); if (!s || !c.teacherEmail) return;
+                    try { notify([c.teacherEmail], { type: 'att', title: 'غياب طالب', text: (s.name || sid) + ' غاب بتاريخ ' + d + ' في «' + c.name + '».' }); } catch (e) { }
+                });
+            });
+        });
+        if (ch) saveData();
+    }
+    setInterval(function () { try { absenceScan(); } catch (e) { } }, 30000);
+
+    /* ===== 6) الواجبات: رفع وموعد وتسليم من الطالب ===== */
+    addPage('homework', '📝 الواجبات', function (b) {
+        var hw = list('homework'), isS = !staff();
+        var h = '<div class="pv-card"><h3>📝 الواجبات</h3>';
+        if (!isS) h += '<div class="qu-grid"><label>عنوان الواجب<input id="hw-t"></label><label>الصف<select id="hw-c">' + cls().filter(function (c) { return c.kind !== 'class' || true; }).map(function (c) { return '<option>' + X(c.name) + '</option>'; }).join('') + '</select></label><label>موعد التسليم<input type="date" id="hw-d"></label></div><label style="display:block;margin-top:8px">التفاصيل<textarea id="hw-x" rows="3" style="width:100%;border:1px solid #ccc;border-radius:10px;padding:8px"></textarea></label><button class="btn-primary" style="margin-top:8px" id="hw-add">+ إضافة واجب</button>';
+        h += '</div>';
+        var mine = isS ? hw.filter(function (x) { return x.className === (me() || {}).className; }) : hw;
+        h += mine.map(function (x) { var sub = (x.subs || {})[lc((me() || {}).email)] || (isS ? null : null); return '<div class="pv-card"><b>' + X(x.title) + '</b> · ' + X(x.className) + ' · موعد: ' + X(x.due || '—') + '<p class="muted-small">' + X(x.text || '') + '</p>' + (isS ? (sub ? '<div class="qa-ok">✔ سُلّم في ' + new Date(sub.t).toLocaleString('ar') + '</div><small>' + X(sub.text) + '</small>' : '<textarea id="hs-' + x.id + '" rows="2" style="width:100%;border:1px solid #ccc;border-radius:10px;padding:8px" placeholder="اكتب تسليمك"></textarea><button class="btn-action" onclick="hwSubmit(\'' + x.id + '\')">تسليم</button>') : '<small class="muted-small">التسليمات: ' + Object.keys(x.subs || {}).length + '</small>') + '</div>'; }).join('') || '<p class="muted-small">لا توجد واجبات.</p>';
+        b.innerHTML = h;
+        var add = document.getElementById('hw-add'); if (add) add.onclick = function () { var t = document.getElementById('hw-t').value.trim(); if (!t) { T('اكتب عنوان الواجب'); return; } list('homework').push({ id: 'H' + Date.now().toString(36), title: t, className: document.getElementById('hw-c').value, due: document.getElementById('hw-d').value, text: document.getElementById('hw-x').value, subs: {}, by: lc(currentUser.email) }); saveData(); T('تم إضافة الواجب'); try { pvShow('homework'); } catch (e) { } };
+    }, 'all');
+    window.hwSubmit = function (id) { var x = list('homework').find(function (h) { return h.id === id; }); var ta = document.getElementById('hs-' + id); if (!x || !ta || !ta.value.trim()) { T('اكتب التسليم'); return; } var m = me(); x.subs = x.subs || {}; x.subs[lc(m.email)] = { text: ta.value.trim(), t: Date.now() }; saveData(); T('تم التسليم'); try { pvShow('homework'); } catch (e) { } };
+
+    /* ===== 7) ملاحظات على العلامات ===== */
+    addPage('marknotes', '🗒️ ملاحظات العلامات', function (b) {
+        var ss = studs().filter(function (s) { return s.className; }); var notes = obj('markNotes');
+        b.innerHTML = '<div class="pv-card"><h3>🗒️ ملاحظة على علامة</h3><div class="qu-grid"><label>الطالب<select id="mn-s">' + ss.map(function (s) { return '<option value="' + X(s.id) + '">' + X(s.name) + '</option>'; }).join('') + '</select></label><label>الاختبار<select id="mn-w">' + (appData.classwork || []).filter(function (w) { return w.examId; }).map(function (w) { return '<option value="' + X(w.id) + '">' + X(w.title) + ' — ' + X(w.className) + '</option>'; }).join('') + '</select></label></div><textarea id="mn-t" rows="3" style="width:100%;margin-top:8px;border:1px solid #ccc;border-radius:10px;padding:8px" placeholder="ملاحظة المعلم"></textarea><button class="btn-primary" style="margin-top:8px" id="mn-save">حفظ الملاحظة</button></div><div class="pv-card">' + Object.keys(notes).map(function (k) { var p = k.split('|'); var s = studs().find(function (x) { return x.id === p[0]; }); var w = (appData.classwork || []).find(function (x) { return x.id === p[1]; }); return '<div style="padding:6px 0;border-bottom:1px solid #eee"><b>' + X(s ? s.name : p[0]) + '</b> — ' + X(w ? w.title : p[1]) + '<div class="muted-small">' + X(notes[k].text) + '</div></div>'; }).join('') + '</div>';
+        document.getElementById('mn-save').onclick = function () { var k = document.getElementById('mn-s').value + '|' + document.getElementById('mn-w').value; obj('markNotes')[k] = { text: document.getElementById('mn-t').value.trim(), by: who(), t: Date.now() }; saveData(); T('تم حفظ الملاحظة'); try { pvShow('marknotes'); } catch (e) { } };
+    }, 'staff');
+    function who() { return currentUser ? (currentUser.name || currentUser.email) : ''; }
+
+    /* ===== 8) شهادة إتمام للطالب (طباعة) ===== */
+    window.quCertPrint = function (cid) {
+        var c = cls().find(function (x) { return x.id === cid; }); var s = me(); if (!c || !s) return;
+        var w = window.open('', '_blank'); if (!w) { T('اسمح بالنوافذ المنبثقة'); return; }
+        w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة إتمام</title><style>body{font-family:Amiri,Tahoma,serif;text-align:center;padding:60px;border:14px double #b8903a;margin:20px;color:#064e3b}h1{font-size:46px}h2{font-size:34px;margin:24px 0}p{font-size:22px}@media print{button{display:none}}</style></head><body><h1>شهادة إتمام</h1><p>منصة بالقرآن نحيا تشهد بأن</p><h2>' + X(s.name) + '</h2><p>قد أتمّ بنجاح «' + X(c.name) + '»</p><p>بتاريخ ' + today() + '</p><button onclick="window.print()">طباعة</button></body></html>'); w.document.close();
+    };
+    var _pvP = window.pvShow; window.pvShow = function (v) { var r = _pvP.apply(this, arguments); try { if (v === 'plan' && !staff()) { var s = me(); var box = document.getElementById('pv-plan'); if (s && box && s.completed) { var h = Object.keys(s.completed).map(function (cid) { var c = cls().find(function (x) { return x.id === cid; }); return c ? '<div class="pv-card"><b>' + X(c.name) + '</b> <button class="btn-primary" style="width:auto;padding:6px 14px;margin-inline-start:8px" onclick="quCertPrint(\'' + cid + '\')">🎓 طباعة شهادة الإتمام</button></div>' : ''; }).join(''); box.insertAdjacentHTML('afterbegin', h); } } } catch (e) { } return r; };
+
+    /* ===== 9) بحث متقدم في الطلاب ===== */
+    setInterval(function () {
+        var bar = document.getElementById('qu-stbar'); if (!bar || !staff() || document.getElementById('qu-adv')) return;
+        var d = document.createElement('div'); d.id = 'qu-adv'; d.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0';
+        d.innerHTML = '<select id="qa-c"><option value="">كل الصفوف</option>' + cls().map(function (c) { return '<option>' + X(c.name) + '</option>'; }).join('') + '</select><select id="qa-g"><option value="">الجنس: الكل</option><option value="m">ذكور</option><option value="f">إناث</option></select><select id="qa-p"><option value="">السداد: الكل</option><option>مدفوع</option><option>غير مدفوع</option><option>معفى</option></select>';
+        bar.parentNode.insertBefore(d, bar.nextSibling);
+        ['qa-c', 'qa-g', 'qa-p'].forEach(function (id) { document.getElementById(id).onchange = function () { try { renderStudentsTable(); } catch (e) { } }; });
+    }, 1200);
+    var _cfl = window.currentFilterList;
+    if (typeof _cfl === 'function') window.currentFilterList = function () { var l = _cfl.apply(this, arguments); var c = (document.getElementById('qa-c') || {}).value, g = (document.getElementById('qa-g') || {}).value, p = (document.getElementById('qa-p') || {}).value; if (c) l = l.filter(function (x) { return x.className === c; }); if (g) l = l.filter(function (x) { return x.gender === g; }); if (p) l = l.filter(function (x) { return x.payment === p; }); return l; };
+
+    /* ===== 10) أرشيف الصفوف المنتهية (قراءة فقط) ===== */
+    addPage('archive', '🗄️ الأرشيف', function (b) {
+        var t = today(), done = cls().filter(function (c) { return c.end && c.end < t; });
+        b.innerHTML = '<div class="pv-card"><h3>🗄️ أرشيف الصفوف المنتهية</h3><p class="muted-small">صفوف انتهت مدتها. للقراءة فقط، ولا تُحذف منها شي.</p>' + (done.map(function (c) { return '<div style="padding:8px 0;border-bottom:1px solid #eee"><b>' + X(c.name) + '</b> <small class="muted-small">' + X(c.start || '') + ' ← ' + X(c.end) + ' · ' + X(c.teacher || '') + '</small></div>'; }).join('') || '<p class="muted-small">لا يوجد صفوف منتهية.</p>') + '</div>';
+    }, 'staff');
+
+    /* ===== 11) قوالب الرسائل ===== */
+    var TPL = [['ترحيب', 'السلام عليكم {الاسم}، أهلاً بك في منصة بالقرآن نحيا.'], ['تذكير دفع', 'السلام عليكم {الاسم}، نذكّرك بموعد السداد. جزاك الله خيراً.'], ['تهنئة', 'مبارك يا {الاسم} على إتمام الدورة، بارك الله فيك.']];
+    addPage('templates', '✉️ قوالب الرسائل', function (b) {
+        b.innerHTML = '<div class="pv-card"><h3>✉️ قوالب الرسائل</h3><label>الطالب<select id="tp-s">' + studs().map(function (s) { return '<option value="' + X(s.name) + '">' + X(s.name) + '</option>'; }).join('') + '</select></label>' + TPL.map(function (t, i) { return '<div style="padding:8px 0;border-bottom:1px solid #eee"><b>' + X(t[0]) + '</b><div class="muted-small" id="tp-' + i + '">' + X(t[1]) + '</div><button class="btn-action" onclick="tplCopy(' + i + ')">نسخ الرسالة بالاسم</button></div>'; }).join('') + '</div>';
+    }, 'staff');
+    window.tplCopy = function (i) { var n = (document.getElementById('tp-s') || {}).value || ''; var txt = TPL[i][1].replace('{الاسم}', n); if (navigator.clipboard) navigator.clipboard.writeText(txt); T('تم نسخ الرسالة'); };
+
+    /* ===== 12) تذكير السداد للطلاب غير المسددين ===== */
+    setInterval(function () {
+        var bar = document.getElementById('qu-stbar'); if (!bar || !owner() || document.getElementById('qu-payrem')) return;
+        var bt = document.createElement('button'); bt.id = 'qu-payrem'; bt.type = 'button'; bt.className = 'btn-action'; bt.textContent = '🔔 تذكير بالسداد'; bt.onclick = function () { var u = studs().filter(function (s) { return s.payment === 'غير مدفوع' && s.email; }); if (!u.length) { T('لا يوجد غير مسددين'); return; } if (!confirm('إرسال تذكير لـ ' + u.length + ' طالب؟')) return; u.forEach(function (s) { try { notify([s.email], { type: 'pay', title: 'تذكير بالسداد', text: 'يرجى مراجعة السداد المستحق عليك. جزاك الله خيراً.' }); } catch (e) { } }); T('تم الإرسال'); }; bar.insertBefore(bt, document.getElementById('qu-stcount'));
+    }, 1200);
+
+    /* ===== 13) إعلانات عامة للطلاب ===== */
+    addPage('announce', '📢 الإعلانات', function (b) {
+        var a = list('announce'), isS = !staff();
+        var h = '<div class="pv-card"><h3>📢 الإعلانات</h3>';
+        if (!isS) h += '<label>نص الإعلان<textarea id="an-t" rows="3" style="width:100%;border:1px solid #ccc;border-radius:10px;padding:8px"></textarea></label><label>لمن<select id="an-c"><option value="">كل الطلاب</option>' + cls().map(function (c) { return '<option>' + X(c.name) + '</option>'; }).join('') + '</select></label><button class="btn-primary" style="margin-top:8px" id="an-go">نشر الإعلان</button>';
+        h += '</div>' + a.slice(0, 50).map(function (x) { return '<div class="pv-card"><b>' + X(x.c || 'عام') + '</b><p>' + X(x.text) + '</p><small class="muted-small">' + new Date(x.t).toLocaleString('ar') + '</small></div>'; }).join('');
+        b.innerHTML = h;
+        var go = document.getElementById('an-go'); if (go) go.onclick = function () { var t = document.getElementById('an-t').value.trim(); if (!t) { T('اكتب الإعلان'); return; } var c = document.getElementById('an-c').value; list('announce').unshift({ text: t, c: c, t: Date.now() }); studs().filter(function (s) { return s.email && (!c || s.className === c); }).forEach(function (s) { try { notify([s.email], { type: 'info', title: 'إعلان', text: t }); } catch (e) { } }); saveData(); T('تم النشر'); try { pvShow('announce'); } catch (e) { } };
+    }, 'all');
+
+    /* ===== 14) معاينة الطالب (للمؤسس) ===== */
+    addPage('preview', '👁️ معاينة الطالب', function (b) {
+        b.innerHTML = '<div class="pv-card"><h3>👁️ معاينة كما يراه الطالب</h3><label>اختر الطالب<select id="pr-s">' + studs().map(function (s) { return '<option value="' + X(s.id) + '">' + X(s.name) + '</option>'; }).join('') + '</select></label><div id="pr-out" style="margin-top:12px"></div></div>';
+        function show() { var s = studs().find(function (x) { return x.id === document.getElementById('pr-s').value; }); if (!s) return; var g = gpaOf(s), m = markOf(s); document.getElementById('pr-out').innerHTML = '<div class="pv-card"><b>' + X(s.name) + '</b><div class="muted-small">الصف: ' + X(s.className || '—') + '</div><p>المعدل: <b>' + (g == null ? 'لا يظهر' : Number(g).toFixed(2)) + '</b> · المتوسط: <b>' + (m == null ? '—' : Number(m).toFixed(1) + '%') + '</b></p></div>'; }
+        document.getElementById('pr-s').onchange = show; show();
+    }, 'owner');
+
+    /* ===== 15) البحث عن أسماء مكررة ودمجها ===== */
+    addPage('dupes', '🧹 الأسماء المكررة', function (b) {
+        var by = {}; studs().forEach(function (s) { var k = String(s.name || '').trim(); (by[k] = by[k] || []).push(s); });
+        var groups = Object.keys(by).filter(function (k) { return by[k].length > 1; });
+        b.innerHTML = '<div class="pv-card"><h3>🧹 أسماء مكررة</h3><p class="muted-small">أشخاص بنفس الاسم. الدمج يحتفظ بالسجل الذي له معرّف ويضيف له البيانات الناقصة من الباقي.</p>' + (groups.map(function (k) { return '<div style="padding:8px 0;border-bottom:1px solid #eee"><b>' + X(k) + '</b> (' + by[k].length + ') <button class="btn-action" onclick="dupMerge(\'' + X(k).replace(/'/g, '') + '\')">دمج</button></div>'; }).join('') || '<p class="muted-small">لا توجد أسماء مكررة.</p>') + '</div>';
+    }, 'owner');
+    window.dupMerge = function (name) { if (!confirm('دمج السجلات المكررة لـ «' + name + '»؟')) return; var g = studs().filter(function (s) { return String(s.name || '').trim() === name; }); if (g.length < 2) return; var keep = g.filter(function (x) { return x.id; })[0] || g[0]; g.forEach(function (x) { if (x === keep) return; Object.keys(x).forEach(function (f) { if (keep[f] === undefined || keep[f] === '' || keep[f] === null) keep[f] = x[f]; }); }); appData.students = studs().filter(function (x) { return x === keep || String(x.name || '').trim() !== name; }); saveData(); T('تم الدمج'); try { pvShow('dupes'); } catch (e) { } };
+
+    /* ===== 16) تقرير شهري للإدارة (طباعة) ===== */
+    addPage('monthly', '📆 التقرير الشهري', function (b) {
+        var m = today().slice(0, 7); var ss = studs(), paid = ss.filter(function (s) { return s.payment === 'مدفوع'; }).length, unp = ss.filter(function (s) { return s.payment === 'غير مدفوع'; }).length, blk = ss.filter(function (s) { return s.isBlocked; }).length;
+        b.innerHTML = '<div class="pv-card"><h3>📆 تقرير ' + m + '</h3><table class="qu-tbl" style="width:100%"><tr><td>إجمالي الطلاب</td><td><b>' + ss.length + '</b></td></tr><tr><td>مسددون</td><td><b>' + paid + '</b></td></tr><tr><td>غير مسددين</td><td><b>' + unp + '</b></td></tr><tr><td>محظورون</td><td><b>' + blk + '</b></td></tr><tr><td>عدد الصفوف</td><td><b>' + cls().length + '</b></td></tr></table><button class="btn-primary" style="margin-top:12px" onclick="window.print()">🖨️ طباعة التقرير</button></div>';
+    }, 'owner');
+
+    /* ===== 17) مقارنة معدل الصفوف (رسم بياني) ===== */
+    addPage('classchart', '📊 مقارنة الصفوف', function (b) {
+        var rows = cls().map(function (c) { return { n: c.name, v: classGpa(c).avg }; }).filter(function (r) { return r.v != null; });
+        if (!rows.length) { b.innerHTML = '<div class="pv-card"><p class="muted-small">لا توجد علامات كافية للمقارنة بعد.</p></div>'; return; }
+        var W = 620, H = 260, bw = Math.min(70, (W - 40) / rows.length - 14);
+        var bars = rows.map(function (r, i) { var h = (r.v / 4) * (H - 60), x = 30 + i * (bw + 14), y = H - 30 - h; return '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="8" fill="#0f6b4f"/><text x="' + (x + bw / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="12" font-weight="700">' + r.v.toFixed(2) + '</text><text x="' + (x + bw / 2) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11">' + X(String(r.n).slice(0, 12)) + '</text>'; }).join('');
+        b.innerHTML = '<div class="pv-card"><h3>📊 معدل كل صف (من 4.00)</h3><div style="overflow-x:auto"><svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" style="max-width:100%">' + bars + '</svg></div></div>';
+    }, 'staff');
+
+    /* ===== 18) الأجهزة الموثوقة ===== */
+    addPage('devices', '📱 الأجهزة الموثوقة', function (b) {
+        var d = obj('trustedDevices'), m = lc(currentUser && currentUser.email);
+        var mine = d[m] || [];
+        b.innerHTML = '<div class="pv-card"><h3>📱 الأجهزة الموثوقة</h3><p class="muted-small">الأجهزة التي سجّلت فيها دخولك. تقدر تنسى أي جهاز تبي.</p>' + (mine.map(function (x, i) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee;gap:8px"><span>' + X(x.ua) + '<div class="muted-small">' + new Date(x.t).toLocaleString('ar') + '</div></span><button class="btn-action" onclick="devForget(' + i + ')">نسيان</button></div>'; }).join('') || '<p class="muted-small">لا توجد أجهزة مسجّلة.</p>') + '<button class="btn-action" style="margin-top:10px" onclick="devRemember()">تسجيل هذا الجهاز</button></div>';
+    }, 'all');
+    window.devRemember = function () { var d = obj('trustedDevices'), m = lc(currentUser.email); d[m] = d[m] || []; d[m].unshift({ ua: navigator.userAgent.slice(0, 80), t: Date.now() }); d[m] = d[m].slice(0, 10); saveData(); T('تم تسجيل الجهاز'); try { pvShow('devices'); } catch (e) { } };
+    window.devForget = function (i) { var d = obj('trustedDevices'), m = lc(currentUser.email); (d[m] || []).splice(i, 1); saveData(); try { pvShow('devices'); } catch (e) { } };
+
+    /* ===== 19) قفل الشاشة بعد خمول ===== */
+    var IDLE = 30 * 60 * 1000, last = Date.now(), locked = false;
+    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(function (ev) { document.addEventListener(ev, function () { last = Date.now(); }, { passive: true }); });
+    setInterval(function () {
+        if (!currentUser || locked || Date.now() - last < IDLE) return;
+        locked = true; var ov = document.createElement('div'); ov.id = 'qu-lock'; ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(6,28,22,.9);display:grid;place-items:center;padding:20px';
+        ov.innerHTML = '<div style="background:#fff;border-radius:20px;padding:22px;width:min(92vw,360px);text-align:center"><h3>الشاشة مقفلة</h3><p class="muted-small">بسبب الخمول. أدخل كلمة المرور للمتابعة.</p><input id="lk-p" type="password" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:10px"><button class="btn-primary" id="lk-go" style="margin-top:10px;width:100%">فتح</button><div id="lk-m" class="muted-small" style="color:#b91c1c;margin-top:6px"></div></div>';
+        document.body.appendChild(ov);
+        document.getElementById('lk-go').onclick = async function () {
+            var pass = document.getElementById('lk-p').value, em = lc(currentUser.email), c = (appData.creds || {})[em], ok = false;
+            if (c) ok = (await pbkdf2(pass, c.salt)) === c.hash; else ok = pass === legacyPass(em);
+            if (ok) { ov.remove(); locked = false; last = Date.now(); } else document.getElementById('lk-m').textContent = 'كلمة المرور غير صحيحة';
+        };
+    }, 5000);
+
+    /* ===== 20) نسخة طباعة للجدول ===== */
+    setInterval(function () {
+        var bar = document.getElementById('qu-stbar'); if (!bar || !staff() || document.getElementById('qu-tprint')) return;
+        var bt = document.createElement('button'); bt.id = 'qu-tprint'; bt.type = 'button'; bt.className = 'btn-action'; bt.textContent = '🖨️ طباعة الجدول الكامل';
+        bt.onclick = function () { var t = document.querySelector('#students-table-body'); if (!t) return; var tbl = t.closest('table'); var clone = tbl.cloneNode(true); clone.querySelectorAll('.qu-ib,button,.btn-comm').forEach(function (x) { x.remove(); }); var w = window.open('', '_blank'); if (!w) { T('اسمح بالنوافذ المنبثقة'); return; } w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>جدول الطلاب</title><style>body{font-family:Tahoma,Arial;padding:14px}table{width:100%;border-collapse:collapse;font-size:11px}td,th{border:1px solid #bbb;padding:5px;text-align:right}th{background:#ecfdf5}@page{size:A4 landscape;margin:10mm}</style></head><body><h3>جدول الطلاب</h3>' + clone.outerHTML + '<script>onload=function(){print()}<\/script></body></html>'); w.document.close(); };
+        bar.insertBefore(bt, document.getElementById('qu-stcount'));
+    }, 1200);
+})();
+
+</script>
+<script id="qu-ext30">
+/* ===== تذكير السداد الشهري: يبدأ يوم ٥ من كل شهر لكل غير المسددين (مرة واحدة للطالب في الشهر) ===== */
+(function () {
+    function ym(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+    window.quPayMonthly = function (now) {
+        now = now || new Date();
+        if (now.getDate() < 5) return 0;
+        var key = ym(now), sent = (appData.payRemSent = appData.payRemSent || {});
+        sent[key] = sent[key] || {};
+        var n = 0;
+        (appData.students || []).forEach(function (s) {
+            if (!s || !s.email || s.noQr || s.payment !== 'غير مدفوع') return;
+            var id = s.id || s.email; if (sent[key][id]) return;
+            sent[key][id] = Date.now(); n++;
+            try { notify([s.email], { type: 'pay', title: 'تذكير بالسداد', text: 'لديك مستحقات مالية غير مسددة لهذا الشهر. يرجى مراجعة السداد. جزاك الله خيراً.' }); } catch (e) { }
+        });
+        if (n) saveData();
+        return n;
+    };
+    function auto() {
+        try { if (typeof currentUser === 'undefined' || !currentUser) return; if (!(typeof isOwner === 'function' && isOwner())) return; window.quPayMonthly(new Date()); } catch (e) { }
+    }
+    setInterval(auto, 60000);
+    setTimeout(auto, 3000);
+    var lbl = setInterval(function () {
+        var b = document.getElementById('qu-payrem'); if (!b || b.dataset.m) return; b.dataset.m = '1';
+        b.title = 'يُرسل تلقائياً يوم ٥ من كل شهر لغير المسددين';
+    }, 1500);
+})();
+
 </script>
 </body>
 
