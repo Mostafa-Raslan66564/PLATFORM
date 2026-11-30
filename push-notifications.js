@@ -43,7 +43,7 @@ async function subscribeUserToPush() {
         console.log('تم الاشتراك بنجاح! بيانات الاشتراك:', JSON.stringify(subscription));
         
         // هنا تقوم بإرسال كائن (subscription) إلى السيرفر لحفظه في قاعدة البيانات
-        // await fetch('/subscribe', { method: 'POST', body: JSON.stringify(subscription), headers: { 'Content-Type': 'application/json' } });
+        await fetch('/subscribe', { method: 'POST', body: JSON.stringify(subscription), headers: { 'Content-Type': 'application/json' } });
 
     } catch (error) {
         console.error('حدث خطأ أثناء تفعيل الإشعارات:', error);
