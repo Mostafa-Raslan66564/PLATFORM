@@ -4483,7 +4483,14 @@ body.in-portal .modal-content h3,body.in-portal .modal-content h4{position:relat
 </style>
 <style id="qu-ext24-css">
 body.in-portal .btn-comm.btn-email{display:none!important}
-<style id="qu-ext27-css">
+</style>
+</style>
+</style>
+<style id="qu-fix-css">
+#ntf-banner{display:none!important}
+@media(min-width:861px){#pv-side .pv-it[data-id="notif"]{display:none!important}}
+</style>
+<style id="qu-fix2-css">
 @media(max-width:860px){
  #qu-need{left:auto!important;right:8px!important;inset-inline:auto!important;bottom:calc(84px + env(safe-area-inset-bottom))!important;max-width:74vw;padding:6px 10px!important;border-radius:999px!important;font-size:.74rem!important;gap:6px!important;box-shadow:0 8px 20px -10px rgba(0,0,0,.35)!important}
  #qu-need span{font-size:.72rem!important;line-height:1.3}
@@ -4497,7 +4504,15 @@ body.in-portal .btn-comm.btn-email{display:none!important}
  #pv-cert .doc-page{max-width:100%!important;transform-origin:top right}
 }
 @media(max-width:860px){html,body.in-portal{overflow-x:hidden!important;max-width:100vw}}
-</style>
+
+
+@media(max-width:860px){
+ #pv-map > .pv-card{margin-inline:-14px!important;padding:10px 0!important;border-radius:0!important;border-inline:0!important}
+ #pv-map > .pv-card > div{overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding:6px 14px!important;scrollbar-width:thin}
+ #pv-map svg{max-width:none!important;height:auto}
+ #pv-map .pv-card h3{padding-inline:14px}
+ #pv-map .pv-card p.muted-small{padding-inline:14px}
+}
 </style>
 </head>
 
@@ -6698,7 +6713,7 @@ body.in-portal .btn-comm.btn-email{display:none!important}
                 return;
             }
             const q = v => { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-            const csv = '﻿' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+            const csv = '﻿' + [head, ...rows].map(r => r.map(q).join(',')).join(' ');
             const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
             const a = document.createElement('a'); a.href = url; a.download = `Quran_Platform_Data_${stamp}.csv`;
             document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -7443,7 +7458,7 @@ body.in-portal .btn-comm.btn-email{display:none!important}
             const c = crClass(); if (!c) return; const items = classGraded(c.name), st = attStats(c);
             const rows = [['الطالب', ...items.map(w => w.title + ' / ' + w.points), 'المجموع %', 'نسبة الغياب %']];
             crStudents().forEach(([x]) => { const m = markOf(x), a = st[x.id]; rows.push([x.name, ...items.map(w => hasMark(x, w) ? x.marks[w.id] : ''), m == null ? '' : m.toFixed(0), a && a.total ? Math.round(100 * a.abs / a.total) : '']); });
-            downloadFile('علامات-' + c.name + '.csv', rows.map(r => r.map(csvCell).join(',')).join('\r\n')); showToast('تم تصدير الجدول');
+            downloadFile('علامات-' + c.name + '.csv', rows.map(r => r.map(csvCell).join(',')).join(' ')); showToast('تم تصدير الجدول');
         }
         /* ---------- الإشعارات الفعّالة ---------- */
         const NTF_ICON = { post: 'fa-bell', work: 'fa-calendar-check', grade: 'fa-graduation-cap', pay: 'fa-file-invoice-dollar', due: 'fa-clock', absence: 'fa-user-slash', role: 'fa-circle-check', import: 'fa-file-excel', submit: 'fa-circle-check', class: 'fa-users', info: 'fa-bell' };
@@ -9679,7 +9694,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
 (function () {
     var $ = function (id) { return document.getElementById(id); };
     function mq() { return window.matchMedia('(max-width:860px)').matches; }
-    var EMO = { home: '🏠', classes: '📚', map: '🗺️', students: '👥', cert: '🎓', frame: '🖼️', intake: '📥', roles: '🛡️', trash: '🗑️', outbox: '📤', tickets: '🎫', scan: '📷', bulk: '➕', reset: '🔑', qr: '▦', notif: '🔔', editinfo: '✏️', chpass: '🔐', set: '🎨', accounts: '👤', guide: '📖', bug: '🐞', out: '🚪', myclass: '📚', account: '🪪' };
+    var EMO = {backup: '💾', changelog: '🧾', calendar: '📅', attstats: '📈', homework: '📝', marknotes: '🗒️', archive: '🗄️', templates: '✉️', announce: '📢', preview: '👁️', dupes: '🧹', monthly: '📆', classchart: '📊', devices: '📱', plan: '🧭', results: '✅', subjects: '📚',  home: '🏠', classes: '📚', map: '🗺️', students: '👥', cert: '🎓', frame: '🖼️', intake: '📥', roles: '🛡️', trash: '🗑️', outbox: '📤', tickets: '🎫', scan: '📷', bulk: '➕', reset: '🔑', qr: '▦', notif: '🔔', editinfo: '✏️', chpass: '🔐', set: '🎨', accounts: '👤', guide: '📖', bug: '🐞', out: '🚪', myclass: '📚', account: '🪪' };
     var GRP = { 'OVERVIEW': 'عام', 'ACADEMICS': 'الأكاديمية', 'MANAGEMENT': 'الإدارة', 'MY ACCOUNT': 'حسابي' };
     var TABS = { admin: [['home', 'الرئيسية'], ['classes', 'الصفوف'], ['students', 'الطلاب'], ['scan', 'الماسح']], student: [['home', 'الرئيسية'], ['myclass', 'صفّي'], ['account', 'حسابي'], ['tickets', 'طلباتي']] };
     function role() { try { return (isOwner() || hasStaffAccess(currentUser)) ? 'admin' : 'student'; } catch (e) { return 'student'; } }
@@ -10881,7 +10896,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
             titles.forEach(function (t) { var w = cw.find(function (x) { return (x.title + ' (' + x.className + ')') === t && x.className === s.className; }); row.push(w && s.marks && s.marks[w.id] != null ? s.marks[w.id] : ''); });
             lines.push(row.map(csv).join(','));
         });
-        var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        var blob = new Blob(['\uFEFF' + lines.join(' ')], { type: 'text/csv;charset=utf-8' });
         var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'علامات_المنصة.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1500);
         logAdd('تصدير', 'علامات الطلاب (Excel)'); saveData();
     };
@@ -10950,8 +10965,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     function sideItem(id, label) {
         var base = document.querySelector('#pv-side .pv-it[data-id="guide"]'); if (!base || document.querySelector('#pv-side .pv-it[data-id="' + id + '"]')) return;
         var c = base.cloneNode(true); c.dataset.id = id; c.setAttribute('onclick', "pvShow('" + id + "')");
-        var tn = Array.prototype.filter.call(c.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn) tn.textContent = label;
-        base.parentNode.insertBefore(c, base);
+        var tn = Array.prototype.filter.call(c.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn) tn.textContent = label;         var ic = c.querySelector('i'); var emo = (label.match(/^\S+/) || ['•'])[0]; if (ic && /\p{Extended_Pictographic}/u.test(emo)) { ic.className = 'pv-emo'; ic.textContent = emo; } if (tn) tn.textContent = label.replace(/^\S+\s*/, '');         base.parentNode.insertBefore(c, base);
     }
     function sideItemsSync() {
         if (!currentUser) return;
@@ -11194,6 +11208,60 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     }, 1500);
 })();
 
+</script>
+<script id="qu-ext31">
+(function(){function fix(){var it=document.querySelector('#pv-side .pv-it[data-id="changelog"]');if(!it||it.dataset.iconFixed)return;var ic=it.querySelector('i');if(ic){ic.className='pv-emo';ic.textContent='🧾';}var tn=Array.prototype.filter.call(it.childNodes,function(n){return n.nodeType===3&&n.textContent.trim();})[0];if(tn)tn.textContent='سجل التعديلات';it.dataset.iconFixed='1';}setInterval(fix,1000);})();
+</script>
+<script id="qu-ext32">
+/* ===== إشعارات الهاتف والموقع مغلق: تسجيل الجهاز + طابور الإرسال ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    var _nt = window.notify;
+    if (typeof _nt === 'function') window.notify = function (spec, n) {
+        try {
+            var to = (Array.isArray(spec) ? spec : [spec]).map(lc).filter(Boolean);
+            if (to.length && n && n.title) {
+                appData.pushQueue = appData.pushQueue || [];
+                appData.pushQueue.push({ id: 'P' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: to, title: String(n.title), text: String(n.text || ''), t: Date.now(), sent: false });
+                if (appData.pushQueue.length > 300) appData.pushQueue.splice(0, appData.pushQueue.length - 300);
+            }
+        } catch (e) { }
+        return _nt.apply(this, arguments);
+    };
+    window.quEnablePush = function () { window.__quPushRequest && window.__quPushRequest(); };
+    var _pv = window.pvShow;
+    window.pvShow = function (v) {
+        var r = _pv.apply(this, arguments);
+        if (v === 'devices') setTimeout(function () {
+            var box = document.getElementById('pv-devices'); if (!box || box.querySelector('#qu-push')) return;
+            box.insertAdjacentHTML('afterbegin', '<div class="pv-card" id="qu-push"><h3>🔔 إشعارات الهاتف والموقع مغلق</h3><p class="muted-small">فعّل هذا على كل جهاز تبي يوصله إشعار حتى لو الموقع مسكّر.</p><button class="btn-primary" style="width:auto;padding:10px 22px" onclick="quEnablePush()">تفعيل الإشعارات على هذا الجهاز</button><div id="qu-push-msg" class="muted-small" style="margin-top:8px"></div></div>');
+        }, 0);
+        return r;
+    };
+})();
+
+</script>
+<script type="module" id="qu-push-mod">
+/* تفعيل Firebase Cloud Messaging: يحتاج مفتاح VAPID من Firebase Console ← Project settings ← Cloud Messaging ← Web Push certificates */
+const QU_VAPID = ""; /* ضع المفتاح هنا */
+const QU_FB = { apiKey: "AIzaSyAvEUiZ0hse2O1gDUhgN26yj6juNRXvdZY", authDomain: "platform-ac62f.firebaseapp.com", projectId: "platform-ac62f", storageBucket: "platform-ac62f.firebasestorage.app", messagingSenderId: "540766277775", appId: "1:540766277775:web:e85c531a728824d23de0fa" };
+window.__quPushRequest = async function () {
+    const msg = (t) => { const el = document.getElementById("qu-push-msg"); if (el) el.textContent = t; try { showToast(t); } catch (e) {} };
+    try {
+        if (!("serviceWorker" in navigator) || !("Notification" in window)) return msg("هذا المتصفح لا يدعم إشعارات الموقع المغلق.");
+        if (!QU_VAPID) return msg("لم يُضف مفتاح VAPID بعد. أضفه في الكود (QU_VAPID) ثم أعد التحميل.");
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") return msg("لم تُسمح الإشعارات على هذا الجهاز.");
+        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
+        const { getMessaging, getToken } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js");
+        const app = window.__quFbApp || initializeApp(QU_FB, "qu-push");
+        const reg = await navigator.serviceWorker.register("./sw.js");
+        const token = await getToken(getMessaging(app), { vapidKey: QU_VAPID, serviceWorkerRegistration: reg });
+        if (!token) return msg("تعذّر الحصول على رمز الجهاز.");
+        window.quPushToken = token;
+        msg("تم تفعيل الإشعارات على هذا الجهاز ✔");
+    } catch (e) { msg("تعذّر التفعيل: " + (e && e.message ? e.message : e)); }
+};
 </script>
 </body>
 
