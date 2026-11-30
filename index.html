@@ -4481,6 +4481,9 @@ body.in-portal .modal-content h3,body.in-portal .modal-content h4{position:relat
 }
 
 </style>
+<style id="qu-ext24-css">
+body.in-portal .btn-comm.btn-email{display:none!important}
+</style>
 </head>
 
 <body data-theme="light">
@@ -5263,7 +5266,7 @@ body.in-portal .modal-content h3,body.in-portal .modal-content h4{position:relat
                             البيانات</button>
                     </div>
                     <div class="search-box">
-                        <input type="search" id="search-input" placeholder="بحث بالاسم أو البريد..."
+                        <input type="search" id="search-input" placeholder="بحث بالاسم أو المعرّف..."
                             oninput="filterTable()"><select id="class-filter" onchange="filterTable()"
                             style="margin-inline-start:8px">
                             <option value="">كل الصفوف</option>
@@ -8198,7 +8201,7 @@ body.in-portal .modal-content h3,body.in-portal .modal-content h4{position:relat
             if (!appData.outbox) appData.outbox = [];
             list.forEach(function (e) {
                 var p = persons().find(function (x) { return lc(x.email) === e; }); if (!p || !p.notifyVia) return;
-                ['wa', 'mail'].forEach(function (ch) { if (!p.notifyVia[ch]) return; if (ch === 'wa' && !nphone(p.phone)) return; if (ch === 'mail' && (p.synthEmail || /@qu\.local$/.test(p.email || ''))) return; appData.outbox.unshift({ id: 'O' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), by: currentUser ? lc(currentUser.email) : '', email: p.email, name: p.name, phone: nphone(p.phone), ch: ch, title: n.title || '', text: n.text || '', ts: Date.now(), done: false }); });
+                ['wa'].forEach(function (ch) { if (!p.notifyVia[ch]) return; if (ch === 'wa' && !nphone(p.phone)) return; if (ch === 'mail' && (p.synthEmail || /@qu\.local$/.test(p.email || ''))) return; appData.outbox.unshift({ id: 'O' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), by: currentUser ? lc(currentUser.email) : '', email: p.email, name: p.name, phone: nphone(p.phone), ch: ch, title: n.title || '', text: n.text || '', ts: Date.now(), done: false }); });
             });
             var lim = Date.now() - 14 * 864e5; appData.outbox = appData.outbox.filter(function (o) { return !o.done || o.ts > lim; }).slice(0, 300); saveData(); badge();
         } catch (e) { }
@@ -10558,6 +10561,197 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
         if (ownerNow() || !me || !me.gender || !(typeof isStaffNow === 'function' && isStaffNow())) return list;
         return list.filter(function (x) { return !x.gender || x.gender === me.gender; });
     };
+})();
+
+</script>
+<script id="qu-ext22">
+/* ===== الحد بين الجنسين: لا تواصل بين الجنسين إلا بين رؤوس المنسّقين ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function meP() { return currentUser && (appData.students || []).concat(appData.users || []).find(function (x) { return x && lc(x.email) === lc(currentUser.email); }) || null; }
+    function ownerEm(e) { return lc(e) === lc(appData.adminEmail); }
+    /* رأس = المؤسس أو منسّق مادة */
+    function isTop(e) { e = lc(e); if (ownerEm(e)) return true; return (appData.subjects || []).some(function (s) { return (s.coordinators || []).some(function (c) { return lc(c) === e; }); }); }
+    function genderOf(e) { var p = (appData.students || []).concat(appData.users || []).find(function (x) { return x && lc(x.email) === lc(e); }); return p ? (p.gender || null) : null; }
+    /* هل يُسمح لـ a بالتواصل مع b؟ */
+    window.quMayTalk = function (a, b) {
+        a = lc(a); b = lc(b); if (!a || !b) return false;
+        if (a === b) return true;
+        if (isTop(a) && isTop(b)) return true;
+        var ga = genderOf(a), gb = genderOf(b);
+        return !!ga && !!gb && ga === gb;
+    };
+    /* حماية المراسلات: لا تصل رسالة من شخص إلى من لا يحق له التواصل معه */
+    var _nt = window.notify;
+    if (typeof _nt === 'function') window.notify = function (spec, n) {
+        try {
+            var me = currentUser && lc(currentUser.email);
+            if (me && n && n.type === 'ticket' && Array.isArray(spec)) spec = spec.filter(function (e) { return quMayTalk(me, e); });
+        } catch (e) { }
+        return _nt.call(this, spec, n);
+    };
+    /* الطلبات: المسؤول يرى الطلب فقط إذا كان مسموحاً له بالتواصل مع صاحبه */
+    var _pv = window.pvShow;
+    window.pvShow = function (v) {
+        var r = _pv.apply(this, arguments);
+        try {
+            if (v === 'tickets' && currentUser && (isTop(currentUser.email) || (typeof isStaffNow === 'function' && isStaffNow()))) {
+                document.querySelectorAll('#pv-tickets tbody tr').forEach(function (tr) {
+                    var m = (tr.getAttribute('onclick') || '').match(/T-\d+/); if (!m) return;
+                    var t = (appData.tickets || []).find(function (x) { return x.id === m[0]; });
+                    if (t && !quMayTalk(currentUser.email, t.by)) tr.remove();
+                });
+            }
+        } catch (e) { console.error(e); }
+        return r;
+    };
+    /* لائحة الأشخاص للإداريين: غير الرؤوس يرون جنسهم فقط */
+    var _cfl = window.currentFilterList;
+    if (typeof _cfl === 'function') window.currentFilterList = function () {
+        var list = _cfl.apply(this, arguments);
+        if (!currentUser || isTop(currentUser.email)) return list;
+        var g = genderOf(currentUser.email); if (!g) return list;
+        return list.filter(function (x) { return !x.gender || x.gender === g; });
+    };
+})();
+
+</script>
+<script id="qu-ext23">
+/* ===== إزالة البريد من الواجهة، الجنس في الجدول، الهاتف على التليفون، تنظيف المسؤولين السابقين ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function X(s) { return esc(s); }
+    function phone() { return window.innerWidth <= 860; }
+    function gLabel(g) { return g === 'm' ? 'ذكر' : (g === 'f' ? 'أنثى' : 'لم يُحدَّد'); }
+    /* ---------- تنظيف دائم: من فقد دوره الإداري يُلغى رمزه ودوره ---------- */
+    setInterval(function () {
+        try {
+            if (typeof quRevoke !== 'function') return;
+            (appData.students || []).concat(appData.users || []).forEach(function (p) {
+                if (!p || !p.email) return;
+                var hasPerm = p.perms && Object.keys(p.perms).some(function (k) { return p.perms[k] === 'view' || p.perms[k] === 'edit'; });
+                if (!hasPerm && !p.title && /مفوض|منسق|معلم|مشرف|مراقب/.test(p.role || '')) { quRevoke(p.email); saveData(); }
+            });
+        } catch (e) { }
+    }, 3000);
+    /* ---------- إخفاء البريد من نماذج الإضافة والتعديل ---------- */
+    function hideEmailField() {
+        var inp = document.getElementById('new-email'); if (!inp) return;
+        var g = inp.closest('.form-group'); if (g) g.style.display = 'none';
+        inp.required = false; var no = document.getElementById('no-email'); if (no) { no.checked = true; try { toggleNoField('email'); } catch (e) { } }
+    }
+    var _oas = window.openAddStudentModal, _oes = window.openEditStudent;
+    if (typeof _oas === 'function') window.openAddStudentModal = function () { var r = _oas.apply(this, arguments); setTimeout(hideEmailField, 0); return r; };
+    if (typeof _oes === 'function') window.openEditStudent = function () { var r = _oes.apply(this, arguments); setTimeout(hideEmailField, 0); return r; };
+    /* ---------- الدخول بالمعرّف فقط ---------- */
+    function idOnlyLogin() {
+        var i = document.getElementById('login-email'), t = document.getElementById('login-mode-toggle'), l = document.getElementById('login-email-label');
+        if (!i) return;
+        if (i.getAttribute('inputmode') !== 'numeric') { try { toggleLoginMode(); } catch (e) { } }
+        if (t) t.style.display = 'none';
+        if (l) l.innerHTML = '<i class="fa-solid fa-id-card"></i> رقم المعرّف (ID)';
+        i.placeholder = 'مثال: 1001';
+    }
+    /* تسجيل الدخول يبقى كما هو: البريد للمؤسس وللحسابات القديمة، والمعرّف للباقين */
+    /* ---------- الجدول: الجنس بجانب الاسم، والهاتف تحت الاسم على التليفون، وإخفاء عمود البريد ---------- */
+    var _rh = window.rowHtml;
+    if (typeof _rh === 'function') window.rowHtml = function (st) {
+        var h = _rh.apply(this, arguments);
+        try {
+            var tpl = document.createElement('template'); tpl.innerHTML = '<table><tbody>' + h + '</tbody></table>';
+            var tr = tpl.content.querySelector('tr'); if (!tr) return h;
+            var nm = tr.querySelector('[data-c="name"]');
+            if (nm) nm.insertAdjacentHTML('beforeend', ' <span class="qu-g qu-g-' + (st && st.gender || 'x') + '">' + gLabel(st && st.gender) + '</span>');
+            var ph = tr.querySelector('td.cell-phone');
+            if (ph && phone() && nm) {
+                var num = (ph.textContent || '').trim();
+                nm.insertAdjacentHTML('beforeend', '<div class="qu-phl"><span>الهاتف</span><b dir="ltr">' + X(num) + '</b></div>');
+                ph.classList.add('qu-hidden-ph');
+            }
+            var em = tr.querySelector('td.cell-email'); if (em) em.classList.add('qu-hidden-em');
+            return tpl.content.querySelector('tbody').innerHTML;
+        } catch (e) { return h; }
+    };
+    /* ---------- الإشعارات بالبريد: لا قناة بريد ---------- */
+    setInterval(function () { var nv = document.getElementById('nv-mail'); if (nv) { var l = nv.closest('label'); if (l) l.style.display = 'none'; } }, 800);
+    var css = `
+    .qu-g{display:inline-block;margin-inline-start:6px;padding:1px 9px;border-radius:999px;font-size:.72rem;font-weight:800;vertical-align:middle}
+    .qu-g-m{background:#dbeafe;color:#1e3a8a}.qu-g-f{background:#fce7f3;color:#9d174d}.qu-g-x{background:#f1f5f9;color:#64748b}
+    .qu-phl{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px;font-size:.82rem;color:#475569;direction:rtl}
+    .qu-phl b{font-weight:700;color:#0f172a;direction:ltr}
+    th.qu-hidden-em,td.qu-hidden-em{display:none!important}
+    @media(max-width:860px){ td.qu-hidden-ph{display:none!important} }
+    `;
+    var st = document.createElement('style'); st.id = 'qu-ext23-css'; st.textContent = css; document.head.appendChild(st);
+    /* إخفاء عمود البريد في رأس الجدول */
+    setInterval(function () {
+        document.querySelectorAll('#students-table-body').forEach(function (tb) {
+            var table = tb.closest('table'); if (!table) return;
+            var ths = table.querySelectorAll('thead th');
+            ths.forEach(function (th, i) { var isEm = /البريد/.test(th.textContent); th.classList.toggle('qu-hidden-em', isEm); table.querySelectorAll('tbody tr').forEach(function (tr) { var c = tr.children[i]; if (c) c.classList.toggle('qu-hidden-em', isEm); }); });
+        });
+    }, 700);
+})();
+
+</script>
+<script id="qu-ext25">
+/* ===== المعلمة تملك صفها، المنسّق يتواصل مع المعلمة لا مع الطلاب، والمنسّق ينشئ المادة ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function people() { return (appData.students || []).concat(appData.users || []); }
+    function byEmail(e) { e = lc(e); return people().find(function (x) { return x && lc(x.email) === e; }) || null; }
+    function byName(n) { n = String(n || '').trim(); return people().find(function (x) { return x && String(x.name || '').trim() === n; }) || null; }
+    function ownerE(e) { return lc(e) === lc(appData.adminEmail); }
+    function isCoord(e) { e = lc(e); return (appData.subjects || []).some(function (s) { return (s.coordinators || []).some(function (c) { return lc(c) === e; }); }); }
+    function isTeacher(e) { e = lc(e); if ((appData.classes || []).some(function (c) { return lc(c.teacherEmail) === e; })) return true; var p = byEmail(e); return !!p && !!p.perms && p.perms.classes === 'edit'; }
+    function roleOf(e) { if (ownerE(e)) return 'owner'; if (isCoord(e)) return 'coord'; if (isTeacher(e)) return 'teacher'; return 'student'; }
+    function genderOf(e) { var p = byEmail(e); return p ? (p.gender || null) : null; }
+    /* القاعدة النهائية للتواصل */
+    window.quMayTalk = function (a, b) {
+        a = lc(a); b = lc(b); if (!a || !b) return false; if (a === b) return true;
+        var ra = roleOf(a), rb = roleOf(b);
+        var headA = ra === 'coord' || ra === 'owner', headB = rb === 'coord' || rb === 'owner';
+        /* المنسّق والمؤسس: لا تواصل مع الطلاب إطلاقاً */
+        if ((headA && rb === 'student') || (headB && ra === 'student')) return false;
+        /* المنسّق يتواصل مع المعلمة (أي جنس) */
+        if ((headA && rb === 'teacher') || (headB && ra === 'teacher')) return true;
+        /* الرؤوس فيما بينهم (أي جنس) */
+        if (headA && headB) return true;
+        /* الباقي: نفس الجنس فقط */
+        var ga = genderOf(a), gb = genderOf(b);
+        return !!ga && !!gb && ga === gb;
+    };
+    window.quRoleOf = roleOf;
+    /* ---------- الصف يُنسب إلى معلمته ---------- */
+    var _qs = window.qcSave;
+    if (typeof _qs === 'function') window.qcSave = function () {
+        var nm = document.getElementById('qc-name') ? document.getElementById('qc-name').value.trim() : '';
+        var tn = document.getElementById('qc-teacher') ? document.getElementById('qc-teacher').value.trim() : '';
+        var r = _qs.apply(this, arguments);
+        try {
+            if (nm) {
+                var c = (appData.classes || []).find(function (x) { return x && x.name === nm; });
+                if (c) {
+                    var tp = byName(tn) || (currentUser && lc(currentUser.email) !== lc(appData.adminEmail) && !tn ? byEmail(currentUser.email) : null);
+                    c.teacherEmail = tp ? lc(tp.email) : (c.teacherEmail || (currentUser ? lc(currentUser.email) : ''));
+                    saveData();
+                }
+            }
+        } catch (e) { }
+        return r;
+    };
+    /* ---------- إنشاء المادة: أي إداري ينشئ المادة ويصبح منسّقها ---------- */
+    window.sbAdd = function () {
+        var n = (document.getElementById('sb-new') ? document.getElementById('sb-new').value : '').trim();
+        if (!n) { showToast('اكتب اسم المادة'); return; }
+        if ((appData.subjects || []).some(function (s) { return s.name === n; })) { showToast('المادة موجودة'); return; }
+        var creator = currentUser && !ownerE(currentUser.email) ? [lc(currentUser.email)] : [];
+        appData.subjects = appData.subjects || [];
+        appData.subjects.push({ id: 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: n, coordinators: creator, exams: [], levels: [] });
+        saveData(); try { pvShow('subjects'); } catch (e) { }
+    };
+    var css = 'body.in-portal .sb-add-hint{color:#64748b;font-size:.85rem}';
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
 
 </script>
