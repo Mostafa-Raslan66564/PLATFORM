@@ -101,7 +101,26 @@ app.post('/api/notify', async (req, res) => {
       error: error.message,
     });
   }
+}
+        app.post('/subscribe', (req, res) => {
+  const subscription = req.body;
+
+  if (!subscription || !subscription.endpoint) {
+    return res.status(400).json({
+      success: false,
+      message: 'بيانات الاشتراك غير صالحة'
+    });
+  }
+
+  // يمكنك هنا حفظ subscription في قاعدة بيانات أو مصفوفة لاستخدامه لاحقاً عند إرسال الإشعارات
+  console.log('تم استلام اشتراك جديد:', subscription.endpoint);
+
+  res.status(201).json({
+    success: true,
+    message: 'تم تسجيل الاشتراك بنجاح'
+  });
 });
+        );
 
 // تشغيل السيرفر
 app.listen(PORT, () => {
