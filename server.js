@@ -1,3 +1,8 @@
+const vapidKeys = {
+  publicKey: process.env.VAPID_PUBLIC_KEY || 'BH1Wf9od7nCwGIVMLP2YfPxZSTX775OOjeb5sSiajDQHIJo_Y9UmvnDiD6mpv_YnsAtyMckXl9u3FEI0cIucBac',
+  privateKey: process.env.VAPID_PRIVATE_KEY || '3Nhdp-6wDqoUXIUt-Vbd-BoINa2NXletHeIhvGXWj-4'
+};
+
 const express = require('express');
 const path = require('path');
 
