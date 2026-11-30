@@ -10417,6 +10417,150 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     setInterval(function () { try { if (typeof currentUser !== 'undefined' && currentUser) quDedupe(); } catch (e) { } }, 3000);
 })();
 </script>
+<script id="qu-ext20">
+
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    /* إلغاء كل آثار المسؤولية لشخص: الدور، الصلاحيات، المناصب، ورمز QR */
+    window.quRevoke = function (email) {
+        var e = lc(email); if (!e || e === lc(appData.adminEmail)) return;
+        (appData.students || []).concat(appData.users || []).forEach(function (p) {
+            if (!p || lc(p.email) !== e) return;
+            p.noQr = true; delete p.perms; delete p.title; delete p.staffTitle; delete p.roleId;
+            if (/مفوض|منسق|معلم|مشرف|مراقب/.test(p.role || '')) p.role = 'طالب';
+        });
+        (appData.subjects || []).forEach(function (s) { s.coordinators = (s.coordinators || []).filter(function (c) { return lc(c) !== e; }); });
+        if (appData.qr) delete appData.qr[e];
+    };
+    /* الإزالة العادية للدور تُلغي الصلاحيات والرمز مثل الإزالة الكاملة */
+    var _rs = window.removeStaff;
+    if (typeof _rs === 'function') window.removeStaff = function () {
+        var x = null; try { x = staffPerson(); } catch (e) { }
+        var em = x && x.email, r = _rs.apply(this, arguments);
+        try { if (em && x && !x.perms && !x.title) { quRevoke(em); saveData(); } } catch (e) { }
+        return r;
+    };
+})();
+</script>
+<script id="qu-ext21">
+/* ===== فصل كامل: ذكور بأساتذة ذكور، إناث بأستاذات إناث، بلا اختلاط ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function X(s) { return esc(s); }
+    function T(m) { try { showToast(m); } catch (e) { alert(m); } }
+    function ownerNow() { try { return isOwner(); } catch (e) { return false; } }
+    function meRec() { return currentUser && (appData.students || []).concat(appData.users || []).find(function (x) { return x && lc(x.email) === lc(currentUser.email); }); }
+    function gName(g) { return g === 'm' ? 'ذكور' : (g === 'f' ? 'إناث' : ''); }
+    window.quGenderName = gName;
+    function personByName(n) { n = String(n || '').trim(); return (appData.students || []).concat(appData.users || []).find(function (x) { return x && String(x.name || '').trim() === n; }); }
+    function staffMatch(teacherName, cg) {
+        var t = personByName(teacherName); if (!t || !t.gender || !cg) return null;
+        return t.gender === cg ? null : 'الأستاذ «' + t.name + '» (' + gName(t.gender) + ') لا يمكن أن يدرّس صفاً لـ' + gName(cg) + '.';
+    }
+    /* ---------- الجنس عند التسجيل والتعديل ---------- */
+    var _oas = window.openAddStudentModal;
+    function ensureGenderField() {
+        var f = document.querySelector('#add-student-modal form'); if (!f || document.getElementById('new-gender')) return;
+        var btn = f.querySelector('button[type=submit]');
+        btn.insertAdjacentHTML('beforebegin', '<div class="form-group"><label>الجنس <b style="color:#b91c1c">(إجباري)</b></label><select id="new-gender" required><option value="">— اختر —</option><option value="m">ذكر</option><option value="f">أنثى</option></select><small class="muted-small">الذكور يتعلمون عند الأساتذة الذكور، والإناث عند الأستاذات الإناث، ولا يختلط الصنفان.</small></div>');
+    }
+    window.openAddStudentModal = function () { var r = _oas ? _oas.apply(this, arguments) : null; ensureGenderField(); var g = document.getElementById('new-gender'); if (g) g.value = ''; return r; };
+    var _oes = window.openEditStudent;
+    window.openEditStudent = function (i) { var r = _oes.apply(this, arguments); ensureGenderField(); var s = appData.students[i]; var g = document.getElementById('new-gender'); if (g && s) g.value = s.gender || ''; return r; };
+    var _sur = window.saveUserRecord;
+    window.saveUserRecord = async function (e) {
+        var g = document.getElementById('new-gender'), gv = g ? g.value : '';
+        if (g && !gv) { e.preventDefault(); T('اختر الجنس أولاً (ذكر أو أنثى)'); return; }
+        var idx = parseInt(document.getElementById('edit-index') ? document.getElementById('edit-index').value : '-1'), n0 = appData.students.length, em = lc((document.getElementById('new-email') || {}).value);
+        var r = await _sur.apply(this, arguments);
+        var st = idx >= 0 ? appData.students[idx] : (appData.students.length > n0 ? appData.students[appData.students.length - 1] : null);
+        if (st && gv) { st.gender = gv; saveData(); }
+        return r;
+    };
+    /* ---------- جنس الصف على صفحة الدورة ---------- */
+    function addClassGenderPicker() {
+        var pv = document.getElementById('pv-course'); if (!pv || document.getElementById('qc-gender')) return;
+        var h3 = pv.querySelector('.pv-card h3'); if (!h3) return;
+        var c = h3.closest('.pv-card'); if (!c) return;
+        var cur = (window.cE && window.cE.i >= 0 && appData.classes[window.cE.i]) ? (appData.classes[window.cE.i].gender || '') : '';
+        c.insertAdjacentHTML('beforeend', '<div id="qc-gender" class="qc-kind" style="margin-top:12px"><label><input type="radio" name="qc-gender" value="m"' + (cur === 'm' ? ' checked' : '') + '> <b>صف ذكور</b> (أستاذ ذكر)</label><label><input type="radio" name="qc-gender" value="f"' + (cur === 'f' ? ' checked' : '') + '> <b>صف إناث</b> (أستاذة)</label></div>');
+    }
+    var _ps = window.pvShow;
+    window.pvShow = function (v) {
+        var r = _ps.apply(this, arguments);
+        try { if (v === 'course') addClassGenderPicker(); } catch (e) { console.error(e); }
+        return r;
+    };
+    var _qs = window.qcSave;
+    window.qcSave = function () {
+        var pick = document.querySelector('input[name=qc-gender]:checked'), g = pick ? pick.value : '';
+        var formOpen = !!document.getElementById('qc-name');
+        if (formOpen && !g) { T('اختر جنس الصف: ذكور أو إناث'); return; }
+        var tn = document.getElementById('qc-teacher') ? document.getElementById('qc-teacher').value : '';
+        var bad = staffMatch(tn, g); if (bad) { T(bad); return; }
+        var nm = document.getElementById('qc-name') ? document.getElementById('qc-name').value.trim() : '';
+        var r = _qs.apply(this, arguments);
+        if (g && nm) { var c = (appData.classes || []).find(function (x) { return x && x.name === nm; }); if (c) { c.gender = g; saveData(); } }
+        return r;
+    };
+    /* ---------- لا تسجيل طالب بصف من جنس آخر ---------- */
+    var _sm = window.saveMembers;
+    window.saveMembers = function () {
+        try {
+            var c = appData.classes[parseInt(document.getElementById('cm-class-index').value)];
+            if (c && c.gender && typeof _cmSel !== 'undefined') {
+                var bad = []; appData.students.forEach(function (x, k) {
+                    if (!_cmSel.has(k)) return;
+                    if (!x.gender) bad.push(x.name + ' (لم يُحدَّد جنسه)');
+                    else if (x.gender !== c.gender) bad.push(x.name + ' (' + gName(x.gender) + ')');
+                });
+                if (bad.length) { T('لا يُسجَّل في صف ' + gName(c.gender) + ': ' + bad.slice(0, 6).join('، ')); return; }
+            }
+        } catch (e) { }
+        return _sm.apply(this, arguments);
+    };
+    /* ---------- الطالب: لا يدخل صفاً من جنس آخر ---------- */
+    function studentBlocked(cls) {
+        var me = meRec(); if (!me || ownerNow() || !currentUser) return false;
+        if (!cls || !cls.gender) return false;
+        if (!me.gender) return 'حدّد جنسك أولاً من تعديل بياناتي';
+        return me.gender !== cls.gender ? 'هذا الصف لـ' + gName(cls.gender) + '، ولا يُتاح لك الدخول إليه.' : false;
+    }
+    window.quStudentBlocked = studentBlocked;
+    var _oc = window.openClassroom;
+    if (typeof _oc === 'function') window.openClassroom = function (i) {
+        var cl = appData.classes[i]; var bl = studentBlocked(cl);
+        if (bl) { T(bl); return; }
+        return _oc.apply(this, arguments);
+    };
+    var _pe = window.planEnroll;
+    if (typeof _pe === 'function') window.planEnroll = function (sid, k, courseId) {
+        if (courseId) { var c = appData.classes.find(function (x) { return x.id === courseId; }); var bl = studentBlocked(c); if (bl) { T(bl); return; } }
+        return _pe.apply(this, arguments);
+    };
+    /* ---------- الخريطة للطالب: لا تظهر صفوف الجنس الآخر ---------- */
+    var _pvS = window.pvShow;
+    window.pvShow = (function (prev) { return function (v) {
+        var r = prev.apply(this, arguments);
+        try {
+            if (v === 'map' && !ownerNow() && currentUser && !(typeof isStaffNow === 'function' && isStaffNow())) {
+                var me = meRec(), m = document.getElementById('pv-map'); if (!me || !me.gender || !m) return r;
+                var other = (appData.classes || []).filter(function (c) { return c.gender && c.gender !== me.gender; }).map(function (c) { return c.name; });
+                m.querySelectorAll('svg g').forEach(function (g) { var t = g.textContent || ''; if (other.some(function (n) { return n && t.indexOf(n.slice(0, 18)) >= 0; })) g.remove(); });
+            }
+        } catch (e) { console.error(e); }
+        return r;
+    }; })(window.pvShow);
+    /* ---------- الإداريون: يرون جنسهم فقط (المؤسس يرى الكل) ---------- */
+    var _cfl = window.currentFilterList;
+    if (typeof _cfl === 'function') window.currentFilterList = function () {
+        var list = _cfl.apply(this, arguments); var me = meRec();
+        if (ownerNow() || !me || !me.gender || !(typeof isStaffNow === 'function' && isStaffNow())) return list;
+        return list.filter(function (x) { return !x.gender || x.gender === me.gender; });
+    };
+})();
+
+</script>
 </body>
 
 </html>
