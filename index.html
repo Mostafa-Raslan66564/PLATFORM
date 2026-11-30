@@ -10785,6 +10785,22 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
 })();
 
 </script>
+<script id="qu-fbstatus">
+
+(function () {
+    var el = document.createElement('div');
+    el.id = 'qu-fb';
+    el.style.cssText = 'font-size:.72rem;opacity:.85;padding:4px 14px 10px;text-align:center;direction:rtl;color:inherit';
+    function paint() {
+        var ok = !!window.firebaseApp;
+        el.textContent = ok ? 'Firebase: متصل (platform-ac62f)' : 'Firebase: لم يتم تحميل الإعداد بعد';
+        el.style.color = ok ? '#86efac' : '#fca5a5';
+        var side = document.getElementById('pv-side');
+        if (side && !el.isConnected) { var f = document.getElementById('pv-sync'); (f ? f.parentNode : side).appendChild(el); }
+    }
+    paint(); setInterval(paint, 1500);
+})();
+</script>
 </body>
 
 </html>
