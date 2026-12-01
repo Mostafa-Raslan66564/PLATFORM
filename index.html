@@ -8522,7 +8522,7 @@
             adminEmail: 'aboualhj8noor@gmail.com',
             adminPass: '123',
             users: [
-                { email: 'aboualhj8noor@gmail.com', pass: '123', name: 'مصطفى رسلان', role: 'المؤسس والمدير العام' },
+                { email: 'aboualhj8noor@gmail.com', pass: '123', name: 'مصطفى رسلان', role: 'المؤسس والمدير العام', gender: 'm' },
                 { email: 'ghaguwhj@gmail.com', pass: '123', name: 'كريم توفيق عويل', role: 'مفوض عام (لبنان)' }
             ],
             classes: [
@@ -8656,7 +8656,7 @@
         }
 
         function renderStudentProfile(email) {
-            let student = appData.students.find(s => s.email.toLowerCase() === email.toLowerCase()) || {
+            let student = appData.students.find(s => String(s.email || '').toLowerCase() === String(email || '').toLowerCase()) || {
                 id: 'QURAN-9999', name: currentUser.name, email: email, role: currentUser.role || 'طالب', className: 'غير معين', phone: '-', location: '-', avatar: 'شعار.png', payment: 'غير مدفوع', grade: null, portion: '-', isBlocked: true, currentMonth: 'تشرين الأول 2026'
             };
 
@@ -8665,8 +8665,8 @@
             document.getElementById('p-id').innerText = student.id || 'QURAN-1000';
             document.getElementById('p-email').innerText = student.email || 'لا يوجد';
             document.getElementById('p-phone').innerText = student.phone || 'لا يوجد';
-            document.getElementById('p-location').innerText = student.location;
-            document.getElementById('p-role').innerText = student.role;
+            document.getElementById('p-location').innerText = student.location || '-';
+            document.getElementById('p-role').innerText = student.role || 'طالب';
             document.getElementById('p-class').innerText = student.className || 'غير معين';
 
             if (student.avatar) document.getElementById('p-avatar').src = student.avatar;
@@ -8675,7 +8675,7 @@
             gradeEl.innerText = marksList(student) || "لا توجد علامات بعد";
 
             let payEl = document.getElementById('p-payment');
-            payEl.innerText = student.payment;
+            payEl.innerText = student.payment || '-';
             payEl.className = "badge " + (student.payment === 'مدفوع' ? 'badge-paid' : (student.payment === 'معفى' ? 'badge-exempt' : 'badge-unpaid'));
 
             let statusEl = document.getElementById('p-status');
@@ -13705,7 +13705,7 @@
             setInterval(sideItemsSync, 1000);
             var css = 'body.in-portal[data-view]{}\n';
             var st = document.createElement('style'); st.id = 'qu-ext29-css'; document.head.appendChild(st);
-            function showView(id) { var s = document.getElementById('qu-p29-css'); if (!s) { s = document.createElement('style'); s.id = 'qu-p29-css'; document.head.appendChild(s); } if (s.textContent.indexOf('[data-view=' + id + ']') < 0) s.textContent += 'body.in-portal[data-view=' + id + '] #admin-dashboard,body.in-portal[data-view=' + id + '] #student-dashboard{display:flex!important}body.in-portal[data-view=' + id + '] #pv-' + id + '{display:block!important}\n'; }
+            function showView(id) { var s = document.getElementById('qu-p29-css'); if (!s) { s = document.createElement('style'); s.id = 'qu-p29-css'; document.head.appendChild(s); } if (s.textContent.indexOf('[data-view=' + id + ']') < 0) s.textContent += 'body.in-portal[data-view=' + id + '] #admin-dashboard,body.in-portal[data-view=' + id + '] #student-dashboard{display:none!important}body.in-portal[data-view=' + id + '] #pv-' + id + '{display:block!important}\n'; }
             var _ps2 = window.pvShow; window.pvShow = function (v) { if (PAGES[v]) showView(v); return _ps2.apply(this, arguments); };
 
             /* ===== 1) نسخة احتياطية كاملة + استرجاع ===== */
@@ -13994,72 +13994,213 @@
             } catch (e) { msg("تعذّر التفعيل: " + (e && e.message ? e.message : e)); }
         };
     </script>
-    <script id="qu-ext33">
-        /* ===== المعلّم من المنتسبين فقط، وجنس الصف = جنس المعلّم ===== */
+    <script id="qu-ext35">
+        /* =====================================================================
+           الصفوف: المعلّم من المسؤولين فقط، جنس الصف = جنس المعلّم،
+           مواعيد أسبوعية لكل صف، ولوحة «برنامجي» لكل مستخدم.
+           (يحلّ محل qu-ext33 و qu-ext34 مع إصلاح فقدان الحقول عند إعادة رسم المحرّر)
+           ===================================================================== */
         (function () {
-            function lc(s) { return String(s || '').trim().toLowerCase(); }
-            function people() { return (appData.students || []).concat(appData.users || []).filter(function (x) { return x && x.email; }); }
-            function staffPeople() {
-                var list = (typeof quStaffList === 'function') ? quStaffList() : [];
-                if (currentUser && !list.some(function (p) { return lc(p.email) === lc(currentUser.email); })) { var me = people().find(function (p) { return lc(p.email) === lc(currentUser.email); }); if (me) list.push(me); }
-                return list;
-            }
-            function byName(n) { n = String(n || '').trim(); return staffPeople().find(function (p) { return String(p.name || '').trim() === n; }) || null; }
-            /* قائمة المنتسبين في حقل المعلّم */
-            function fillTeacherList() {
-                var inp = document.getElementById('qc-teacher'); if (!inp) return;
-                var dl = document.getElementById('qc-teachers');
-                if (!dl) { dl = document.createElement('datalist'); dl.id = 'qc-teachers'; document.body.appendChild(dl); }
-                inp.setAttribute('list', 'qc-teachers');
-                dl.innerHTML = staffPeople().map(function (p) { return '<option value="' + String(p.name || '').replace(/"/g, '') + '">' + (p.gender === 'm' ? 'ذكر' : (p.gender === 'f' ? 'أنثى' : 'بلا جنس')) + '</option>'; }).join('');
-                if (!inp.value && currentUser) { var me = byName(currentUser.name) || staffPeople().find(function (p) { return lc(p.email) === lc(currentUser.email); }); if (me) inp.value = me.name; }
-                syncGender();
-            }
-            /* جنس الصف يتبع جنس المعلّم، والاختيار اليدوي معطّل */
-            function syncGender() {
-                var inp = document.getElementById('qc-teacher'); if (!inp) return;
-                var t = byName(inp.value); var g = t && t.gender;
-                document.querySelectorAll('input[name=qc-gender]').forEach(function (r) { r.checked = !!g && r.value === g; r.disabled = true; });
-                var note = document.getElementById('qc-gender-note');
-                if (!note) { var box = document.getElementById('qc-gender'); if (box) { note = document.createElement('small'); note.id = 'qc-gender-note'; note.className = 'muted-small'; box.appendChild(note); } }
-                if (note) note.textContent = !inp.value ? 'اختر المعلّم من المنتسبين أولاً.' : (!t ? 'المعلّم غير مسجّل بين المنتسبين.' : (!g ? 'هذا المنتسب بدون جنس. حدّد جنسه من تعديل بياناته أولاً.' : 'جنس الصف: ' + (g === 'm' ? 'ذكور' : 'إناث') + ' (حسب جنس المعلّم).'));
-            }
-            var _pv = window.pvShow;
-            window.pvShow = function (v) {
-                var r = _pv.apply(this, arguments);
-                if (v === 'course') setTimeout(function () {
-                    var inp = document.getElementById('qc-teacher');
-                    if (inp && !inp.dataset.pick) { inp.dataset.pick = '1'; inp.addEventListener('input', syncGender); inp.addEventListener('change', syncGender); }
-                    fillTeacherList();
-                }, 50);
-                return r;
-            };
-            /* الحفظ: لا صف بدون معلّم منتسب له جنس، والجنس يُؤخذ من المعلّم */
-            var _qs = window.qcSave;
-            if (typeof _qs === 'function') window.qcSave = function () {
-                var inp = document.getElementById('qc-teacher'); var tn = inp ? inp.value.trim() : '';
-                var t = byName(tn);
-                if (inp) {
-                    if (!t) { try { showToast('اختر معلّماً من المنتسبين (القائمة المنسدلة في حقل المعلّم)'); } catch (e) { } return; }
-                    if (!t.gender) { try { showToast('هذا المنتسب بدون جنس. حدّد جنسه أولاً من تعديل بياناته'); } catch (e) { } return; }
-                    document.querySelectorAll('input[name=qc-gender]').forEach(function (r) { r.disabled = false; r.checked = r.value === t.gender; });
-                }
-                var r = _qs.apply(this, arguments);
-                try { var nm = document.getElementById('qc-name') ? document.getElementById('qc-name').value.trim() : ''; var c = (appData.classes || []).find(function (x) { return x && x.name === nm; }); if (c && t) { c.gender = t.gender; c.teacherEmail = lc(t.email); c.teacher = t.name; saveData(); } } catch (e) { }
-                return r;
-            };
-        })();
+            'use strict';
+            var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            var OWNER_NAME = 'مصطفى رسلان';
 
-    </script>
-    <script id="qu-ext34">
-        /* ===== الجدول الأسبوعي، ألوان الخطة، وإصلاح حذف الرسائل المرسلة ===== */
-        (function () {
+            /* ---------- أدوات عامة ---------- */
             function lc(s) { return String(s || '').trim().toLowerCase(); }
             function X(s) { return esc(s); }
             function T(m) { try { showToast(m); } catch (e) { alert(m); } }
-            var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            function $(id) { return document.getElementById(id); }
+            function people() { return (appData.students || []).concat(appData.users || []).filter(function (x) { return x && x.email; }); }
+            function ownerNow() { try { return !!currentUser && isOwner(); } catch (e) { return false; } }
             function staffNow() { try { return !!currentUser && (isOwner() || hasStaffAccess(currentUser)); } catch (e) { return false; } }
-            function meP() { return currentUser && (appData.students || []).concat(appData.users || []).find(function (x) { return x && lc(x.email) === lc(currentUser.email); }) || null; }
+            function meP() { return currentUser ? (people().find(function (x) { return lc(x.email) === lc(currentUser.email); }) || null) : null; }
+            function toMin(t) { return (+String(t).slice(0, 2)) * 60 + (+String(t).slice(3, 5)); }
+            function fmt(t) { if (!t) return ''; var h = +String(t).slice(0, 2), m = String(t).slice(3, 5), s = h >= 12 ? 'م' : 'ص'; h = h % 12 || 12; return h + ':' + m + ' ' + s; }
+            function range(sl) { return fmt(sl.f) + (sl.t ? ' – ' + fmt(sl.t) : ''); }
+            function slotsText(slots) { return slots.slice().sort(bySlot).map(function (s) { return DAYS[s.d] + ' ' + range(s); }).join(' · '); }
+            /* قراءة الموعد المكتوب نصاً (أيام + ساعة) وتحويله إلى مواعيد الجدول تلقائياً */
+            function parseSchedule(txt) {
+                txt = String(txt || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+                var names = [['الأحد|الاحد', 0], ['الاثنين|الإثنين|الاتنين', 1], ['الثلاثاء|الثلثاء|الثلاثا', 2], ['الأربعاء|الاربعاء|الأربعا', 3], ['الخميس', 4], ['الجمعة', 5], ['السبت', 6]], days = [];
+                names.forEach(function (n) { if (new RegExp(n[0]).test(txt)) days.push(n[1]); });
+                var re = /(\d{1,2})(?:[:.](\d{2}))?\s*(صباح|مساء|عصر|ظهر|ليل|ص(?![؀-ۿ])|م(?![؀-ۿ]))?/g, t = [], m;
+                while ((m = re.exec(txt)) && t.length < 2) {
+                    var h = +m[1], mi = m[2] ? +m[2] : 0, sf = m[3] || ''; if (h > 23 || mi > 59) continue;
+                    if (/مساء|عصر|ليل|^م$/.test(sf) && h < 12) h += 12;
+                    else if (sf === 'ظهر' && h < 7) h += 12;
+                    else if (/صباح|^ص$/.test(sf) && h === 12) h = 0;
+                    else if (!sf && h >= 1 && h <= 6) h += 12;
+                    t.push(h * 60 + mi);
+                }
+                if (!days.length || !t.length) return [];
+                var st = t[0], en = (t[1] != null && t[1] > st) ? t[1] : Math.min(st + 60, 1439);
+                function hm(x) { return ('0' + Math.floor(x / 60)).slice(-2) + ':' + ('0' + x % 60).slice(-2); }
+                return days.map(function (d) { return { d: d, f: hm(st), t: hm(en), n: '' }; });
+            }
+            /* أي صف له موعد نصي بلا جدول يُحوَّل تلقائياً ويُحفظ ليظهر على كل الأجهزة */
+            function migrateSlots() {
+                try {
+                    var ch = false;
+                    (appData.classes || []).forEach(function (c) {
+                        if (c && !(c.slots && c.slots.length) && c.schedule) { var sl = parseSchedule(c.schedule); if (sl.length) { c.slots = sl; ch = true; } }
+                    });
+                    if (ch) saveData();
+                } catch (e) { }
+            }
+            function bySlot(a, b) { return (a.d - b.d) || String(a.f).localeCompare(String(b.f)); }
+
+            /* ---------- جنس المؤسس: ذكر دائماً ---------- */
+            function genderOf(email) {
+                var e = lc(email), g = '';
+                people().forEach(function (p) { if (!g && lc(p.email) === e && p.gender) g = p.gender; });
+                if (!g && e === lc(appData.adminEmail)) g = appData.adminGender || 'm';
+                return g;
+            }
+            function fixOwner() {
+                try {
+                    if (typeof appData === 'undefined' || !appData || !appData.adminEmail) return;
+                    var e = lc(appData.adminEmail), ch = false;
+                    people().forEach(function (p) { if (lc(p.email) === e && !p.gender) { p.gender = 'm'; ch = true; } });
+                    if (!appData.adminGender) { appData.adminGender = 'm'; ch = true; }
+                    if (ch) saveData();
+                } catch (x) { }
+            }
+            fixOwner();
+            setInterval(function () { fixOwner(); migrateSlots(); }, 2000);
+
+            /* ---------- قائمة المسؤولين الذين يصلحون معلّمين (المؤسس + كل من له وظيفة) ---------- */
+            function staffList() {
+                var out = [], seen = {};
+                function add(p) { if (!p || !p.email) return; var e = lc(p.email); if (seen[e]) return; seen[e] = 1; out.push({ email: e, name: p.name || e, gender: genderOf(e) }); }
+                var owner = people().find(function (p) { return lc(p.email) === lc(appData.adminEmail); });
+                add(owner || { email: appData.adminEmail, name: (currentUser && lc(currentUser.email) === lc(appData.adminEmail) && currentUser.name) || OWNER_NAME });
+                ((typeof quStaffList === 'function') ? quStaffList() : []).forEach(add);
+                if (currentUser && staffNow()) add(meP() || currentUser);
+                return out;
+            }
+
+            /* ---------- حالة محرّر الصف ---------- */
+            var editIdx = -1, slotsDraft = null, pickedEmail = '', obs = null;
+            function editing() { return editIdx >= 0 ? (appData.classes || [])[editIdx] : null; }
+            var _qo = window.qcOpen;
+            if (typeof _qo === 'function') window.qcOpen = function (i) { editIdx = (i == null) ? -1 : i; slotsDraft = null; pickedEmail = ''; return _qo.apply(this, arguments); };
+
+            /* ---------- 1) حقل المعلّم: قائمة منسدلة بالمسؤولين ---------- */
+            function swapTeacher() {
+                var el = $('qc-teacher'); if (!el || el.tagName === 'SELECT') return;
+                var ce = editing(), cur = String(el.value || '').trim(), list = staffList(), me = currentUser ? lc(currentUser.email) : '';
+                var wantEmail = pickedEmail || (ce && ce.teacherEmail ? lc(ce.teacherEmail) : '');
+                var idx = -1;
+                if (wantEmail) idx = list.findIndex(function (p) { return p.email === wantEmail; });
+                if (idx < 0 && cur) idx = list.findIndex(function (p) { return p.name.trim() === cur; });
+                if (idx < 0 && !cur && !ce) idx = list.findIndex(function (p) { return p.email === me; });
+                var h = '<option value="">— اختر من المسؤولين —</option>' + list.map(function (p, k) {
+                    var g = p.gender, tag = g === 'm' ? 'ذكر' : (g === 'f' ? 'أنثى' : 'بلا جنس');
+                    return '<option value="' + X(p.name) + '" data-email="' + X(p.email) + '" data-g="' + g + '"' + (k === idx ? ' selected' : '') + '>' + X(p.name) + (p.email === me ? ' (أنت)' : '') + ' — ' + tag + '</option>';
+                }).join('');
+                if (idx < 0 && cur) h += '<option value="' + X(cur) + '" data-legacy="1" data-g="" selected>' + X(cur) + ' (غير مسجّل بين المسؤولين)</option>';
+                var sel = document.createElement('select'); sel.id = 'qc-teacher'; sel.innerHTML = h;
+                sel.addEventListener('change', function () { var o = sel.options[sel.selectedIndex]; pickedEmail = o ? (o.dataset.email || '') : ''; syncGender(); });
+                el.parentNode.replaceChild(sel, el);
+            }
+
+            /* ---------- 2) جنس الصف يتبع جنس المعلّم (للعرض فقط) ---------- */
+            function ensureGender() {
+                if ($('qc-gender')) return;
+                var nm = $('qc-name'), card = nm && nm.closest('.pv-card'); if (!card) return;
+                card.insertAdjacentHTML('beforeend', '<div id="qc-gender" class="qc-kind" style="margin-top:12px"><label><input type="radio" name="qc-gender" value="m"> <b>صف ذكور</b></label><label><input type="radio" name="qc-gender" value="f"> <b>صف إناث</b></label></div>');
+            }
+            function syncGender() {
+                var sel = $('qc-teacher'), box = $('qc-gender'); if (!box) return;
+                var opt = (sel && sel.tagName === 'SELECT') ? sel.options[sel.selectedIndex] : null, g = opt ? (opt.dataset.g || '') : '';
+                box.querySelectorAll('input[name=qc-gender]').forEach(function (r) { r.checked = !!g && r.value === g; r.disabled = true; });
+                var note = $('qc-gender-note');
+                if (!note) { note = document.createElement('small'); note.id = 'qc-gender-note'; note.className = 'muted-small'; note.style.display = 'block'; box.appendChild(note); }
+                note.textContent = (!opt || !opt.value) ? 'اختر المعلّم من القائمة أولاً.'
+                    : (opt.dataset.legacy ? 'هذا الاسم غير مسجّل بين المسؤولين. اختر معلّماً مسجّلاً.'
+                        : (!g ? 'هذا المسؤول بدون جنس. حدّد جنسه من تعديل بياناته أولاً.'
+                            : 'جنس الصف: ' + (g === 'm' ? 'ذكور' : 'إناث') + ' (حسب جنس المعلّم).'));
+            }
+
+            /* ---------- 3) مواعيد الصف الأسبوعية ---------- */
+            function rowHtml(sl) {
+                return '<div class="qs-row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">'
+                    + '<select class="qs-d">' + DAYS.map(function (d, i) { return '<option value="' + i + '"' + (String(sl.d) === String(i) ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select>'
+                    + '<label style="display:flex;gap:4px;align-items:center">من <input type="time" class="qs-f" value="' + X(sl.f || '') + '"></label>'
+                    + '<label style="display:flex;gap:4px;align-items:center">إلى <input type="time" class="qs-t" value="' + X(sl.t || '') + '"></label>'
+                    + '<button type="button" class="btn-action qs-del" style="background:#b91c1c;color:#fff!important">حذف</button></div>';
+            }
+            function readRaw() {
+                return Array.prototype.map.call(document.querySelectorAll('#qs-rows .qs-row'), function (r) {
+                    return { d: +r.querySelector('.qs-d').value, f: r.querySelector('.qs-f').value, t: r.querySelector('.qs-t').value, n: '' };
+                });
+            }
+            function ensureSlots() {
+                var s = $('qc-sched'), card = s && s.closest('.pv-card'); if (!card) return;
+                var lb = s.closest('label'); if (lb) lb.style.display = 'none'; /* لا حقل نصي: الموعد أيام وساعات فقط */
+                if ($('qc-slots')) return;
+                var ce = editing(), rows = slotsDraft || (ce && ce.slots && ce.slots.length ? ce.slots : (ce ? parseSchedule(ce.schedule) : []));
+                if (!rows.length) rows = [{}];
+                card.insertAdjacentHTML('beforeend', '<div id="qc-slots" style="margin-top:14px"><h4 style="margin:0 0 6px">🗓️ مواعيد الصف (تظهر تلقائياً في «برنامجي» لكل الأجهزة)</h4><p class="muted-small">اضغط «إضافة يوم»، ثم اختر اليوم وساعة البداية والنهاية.</p><div id="qs-rows">' + rows.map(rowHtml).join('') + '</div><button type="button" class="btn-action" id="qs-add">+ إضافة يوم</button></div>');
+            }
+            document.addEventListener('click', function (e) {
+                var t = e.target; if (!t || !t.closest) return;
+                if (t.id === 'qs-add') { $('qs-rows').insertAdjacentHTML('beforeend', rowHtml({})); slotsDraft = readRaw(); }
+                else if (t.classList.contains('qs-del')) { t.closest('.qs-row').remove(); slotsDraft = readRaw(); }
+            });
+            ['input', 'change'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.closest && e.target.closest('#qs-rows')) slotsDraft = readRaw(); }); });
+
+            /* التحقق من المواعيد: وقت صحيح، بلا تداخل داخل الصف، وبلا تعارض مع صفوف المعلّم الأخرى */
+            function validateSlots(raw, teacherEmail) {
+                var slots = [];
+                for (var i = 0; i < raw.length; i++) {
+                    var s = raw[i]; if (!s.f && !s.t) continue;
+                    if (!s.f || !s.t) return { err: 'حدّد ساعة البداية والنهاية لكل موعد (' + DAYS[s.d] + ')' };
+                    if (toMin(s.t) <= toMin(s.f)) return { err: 'وقت النهاية يجب أن يكون بعد البداية (' + DAYS[s.d] + ')' };
+                    slots.push(s);
+                }
+                function clash(a, b) { return a.d === b.d && toMin(a.f) < toMin(b.t) && toMin(b.f) < toMin(a.t); }
+                for (var x = 0; x < slots.length; x++) for (var y = x + 1; y < slots.length; y++) if (clash(slots[x], slots[y])) return { err: 'موعدان متداخلان يوم ' + DAYS[slots[x].d] };
+                var ce = editing(), bad = null;
+                (appData.classes || []).forEach(function (c) {
+                    if (bad || c === ce || !c.slots || lc(c.teacherEmail) !== teacherEmail) return;
+                    c.slots.forEach(function (o) { slots.forEach(function (s) { if (!bad && clash(s, o)) bad = 'تعارض: هذا المعلّم عنده صف «' + c.name + '» يوم ' + DAYS[o.d] + ' ' + range(o); }); });
+                });
+                return bad ? { err: bad } : { slots: slots };
+            }
+
+            /* ---------- ربط المحرّر: يُعاد التحسين بعد كل إعادة رسم ---------- */
+            function enhanceEditor() {
+                if (!$('qc-name')) return;
+                try { swapTeacher(); ensureGender(); ensureSlots(); syncGender(); } catch (e) { console.error(e); }
+            }
+            function watchCourse() {
+                var box = $('pv-course'); if (!box || obs) return;
+                obs = new MutationObserver(enhanceEditor); obs.observe(box, { childList: true });
+            }
+
+            /* ---------- الحفظ: لا صف بدون معلّم مسجّل له جنس ---------- */
+            var _qs = window.qcSave;
+            if (typeof _qs === 'function') window.qcSave = function () {
+                if (!$('qc-name')) return _qs.apply(this, arguments);
+                enhanceEditor();
+                var sel = $('qc-teacher'), opt = (sel && sel.tagName === 'SELECT') ? sel.options[sel.selectedIndex] : null;
+                if (!opt || !opt.dataset.email) { T('اختر المعلّم من قائمة المسؤولين'); return; }
+                var g = opt.dataset.g, tEmail = lc(opt.dataset.email), tName = opt.value;
+                if (!g) { T('هذا المسؤول بدون جنس. حدّد جنسه من تعديل بياناته أولاً'); return; }
+                var raw = readRaw().filter(function (r) { return r.f || r.t; });
+                if (!raw.length) { T('أضف يوماً واحداً على الأقل مع ساعة البداية والنهاية'); return; }
+                var v = validateSlots(raw, tEmail); if (v.err) { T(v.err); return; }
+                var nm = $('qc-name').value.trim();
+                _qs.apply(this, arguments);
+                if (document.body.dataset.view === 'course') return; /* فشل الحفظ (رسالة خطأ ظهرت) */
+                try {
+                    var c = (appData.classes || []).find(function (x) { return x && x.name === nm; });
+                    if (c) { c.gender = g; c.teacherEmail = tEmail; c.teacher = tName; c.slots = v.slots; if (v.slots.length) c.schedule = slotsText(v.slots); saveData(); }
+                } catch (e) { console.error(e); }
+            };
+
+            /* ---------- إصلاح الرسائل المرسلة + دليل الألوان (من النسخة السابقة) ---------- */
             /* ---------- إصلاح الرسائل المرسلة ---------- */
             var _os = window.obSend;
             if (typeof _os === 'function') window.obSend = function (id) {
@@ -14078,67 +14219,294 @@
                 });
             }
             setInterval(function () { try { if (document.body.dataset.view === 'outbox') addOutboxDelete(); } catch (e) { } }, 700);
-            /* ---------- الجدول الأسبوعي على الصف ---------- */
-            function slotsBox() {
-                var pv = document.getElementById('pv-course'); if (!pv || document.getElementById('qc-slots')) return;
-                var h3 = pv.querySelector('.pv-card h3'); if (!h3) return; var c = h3.closest('.pv-card'); if (!c) return;
-                var ce = (typeof cE !== 'undefined' && cE && cE.i >= 0) ? (appData.classes[cE.i] || {}) : {};
-                var rows = (ce.slots || []).map(function (sl) { return rowHtml(sl); }).join('');
-                c.insertAdjacentHTML('beforeend', '<div id="qc-slots" style="margin-top:14px"><h4 style="margin:0 0 6px">🗓️ المواعيد الأسبوعية</h4><p class="muted-small">اختر اليوم والساعة، ومعها ملاحظة (مثل: بعد صلاة الجمعة).</p><div id="qs-rows">' + rows + '</div><button type="button" class="btn-action" id="qs-add">+ موعد</button></div>');
-                document.getElementById('qs-add').onclick = function () { document.getElementById('qs-rows').insertAdjacentHTML('beforeend', rowHtml({})); };
-                document.getElementById('qs-rows').addEventListener('click', function (e) { if (e.target.classList.contains('qs-del')) e.target.closest('.qs-row').remove(); });
-            }
-            function rowHtml(sl) {
-                return '<div class="qs-row" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><select class="qs-d">' + DAYS.map(function (d, i) { return '<option value="' + i + '"' + (String(sl.d) === String(i) ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select><input type="time" class="qs-f" value="' + X(sl.f || '') + '"><span>إلى</span><input type="time" class="qs-t" value="' + X(sl.t || '') + '"><input class="qs-n" placeholder="ملاحظة (مثال: بعد العصر)" value="' + X(sl.n || '') + '" style="flex:1;min-width:140px;padding:6px;border:1px solid #cbd5e1;border-radius:8px"><button type="button" class="btn-action qs-del" style="background:#b91c1c;color:#fff!important">حذف</button></div>';
-            }
-            function readSlots() { return Array.prototype.map.call(document.querySelectorAll('#qs-rows .qs-row'), function (r) { return { d: +r.querySelector('.qs-d').value, f: r.querySelector('.qs-f').value, t: r.querySelector('.qs-t').value, n: r.querySelector('.qs-n').value.trim() }; }).filter(function (x) { return x.f; }); }
-            var _pv = window.pvShow;
-            window.pvShow = function (v) {
-                var r = _pv.apply(this, arguments);
-                if (v === 'course') setTimeout(slotsBox, 80);
-                if (v === 'timetable') setTimeout(renderTT, 0);
-                if (v === 'plan' && !staffNow()) setTimeout(legend, 0);
-                return r;
-            };
-            var _qs = window.qcSave;
-            if (typeof _qs === 'function') window.qcSave = function () {
-                var sl = document.getElementById('qs-rows') ? readSlots() : null;
-                var r = _qs.apply(this, arguments);
-                try { if (sl) { var nm = document.getElementById('qc-name') ? document.getElementById('qc-name').value.trim() : ''; var c = (appData.classes || []).find(function (x) { return x && x.name === nm; }); if (c) { c.slots = sl; saveData(); } } } catch (e) { }
-                return r;
-            };
-            /* ---------- صفحة الجدول: للإداريين كل الصفوف، للأستاذ صفوفه، للطالب صفه ---------- */
-            function myClasses() {
-                var list = appData.classes || [];
-                if (staffNow() && (isOwner())) return list;
-                var me = meP(); if (!me) return [];
-                if (staffNow()) return list.filter(function (c) { return lc(c.teacherEmail) === lc(me.email); });
-                return list.filter(function (c) { return c.name === me.className || (me.plan && false); });
-            }
-            function renderTT() {
-                var b = document.getElementById('pv-timetable'); if (!b) return;
-                var rows = myClasses().filter(function (c) { return c.slots && c.slots.length; });
-                var all = []; rows.forEach(function (c) { c.slots.forEach(function (sl) { all.push({ c: c, sl: sl }); }); });
-                all.sort(function (a, b2) { return (a.sl.d - b2.sl.d) || String(a.sl.f).localeCompare(String(b2.sl.f)); });
-                var title = staffNow() && !isOwner() ? 'جدول صفوفي' : (isOwner() ? 'الجدول الأسبوعي لكل الصفوف' : 'جدولي');
-                b.innerHTML = '<div class="pv-card"><h3>🗓️ ' + title + '</h3>' + (all.map(function (x) { return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #eee"><b style="min-width:86px">' + DAYS[x.sl.d] + '</b><span dir="ltr">' + X(x.sl.f) + (x.sl.t ? ' - ' + X(x.sl.t) : '') + '</span><span>' + X(x.c.name) + '</span><small class="muted-small">' + (x.c.teacher ? 'الأستاذ: ' + X(x.c.teacher) : '') + (x.sl.n ? ' · ' + X(x.sl.n) : '') + '</small></div>'; }).join('') || '<p class="muted-small">لا توجد مواعيد مسجّلة بعد. حدّد المواعيد من محرر الصف.</p>') + '</div>';
-            }
             /* ---------- شرح الألوان في خطة الطالب ---------- */
             function legend() {
                 var box = document.getElementById('pv-plan'); if (!box || box.querySelector('#qu-legend')) return;
                 box.insertAdjacentHTML('afterbegin', '<div class="pv-card" id="qu-legend"><h3>دليل الألوان</h3><div style="display:flex;gap:8px;flex-wrap:wrap;font-size:.85rem"><span class="pl-a" style="padding:4px 10px;border-radius:10px">➕ متاحة للتسجيل الآن</span><span class="pl-e" style="padding:4px 10px;border-radius:10px">📖 مسجّل حالياً</span><span class="pl-p" style="padding:4px 10px;border-radius:10px">✔ ناجح (مكتملة)</span><span class="pl-f" style="padding:4px 10px;border-radius:10px">⚠ راسب: تقدر تعيدها</span><span class="pl-l" style="padding:4px 10px;border-radius:10px">🔒 مقفلة: تفتح بعد اجتياز السابقة</span></div><small class="muted-small">الدورة تُفتح للتسجيل من أسبوع قبل بدايتها حتى أسبوع بعدها.</small></div>');
             }
-            /* صفحة الجدول تُضاف للقائمة */
-            var TT_SECTION = document.createElement('section'); TT_SECTION.id = 'pv-timetable'; TT_SECTION.className = 'qu-pg';
-            var anchor = document.getElementById('pv-set'); if (anchor) anchor.parentNode.insertBefore(TT_SECTION, anchor.nextSibling);
-            var css = document.createElement('style'); css.textContent = 'body.in-portal[data-view=timetable] #admin-dashboard,body.in-portal[data-view=timetable] #student-dashboard{display:flex!important}body.in-portal[data-view=timetable] #pv-timetable{display:block!important}'; document.head.appendChild(css);
+
+            /* =========================== برنامجي =========================== */
+            var mpMode = 'mine';
+            function relOf(c) {
+                var em = lc(currentUser.email), nm = String(currentUser.name || '').trim(), me = meP();
+                if ((c.teacherEmail && lc(c.teacherEmail) === em) || (!c.teacherEmail && nm && String(c.teacher || '').trim() === nm)) return 'teach';
+                if (me && me.className && c.name === me.className) return 'learn';
+                return '';
+            }
+            function nextSession(items) {
+                var n = new Date(), now = n.getDay() * 1440 + n.getHours() * 60 + n.getMinutes(), best = null;
+                items.forEach(function (x) {
+                    var s = x.sl.d * 1440 + toMin(x.sl.f), e = x.sl.d * 1440 + toMin(x.sl.t), live = now >= s && now < e, dl = s - now; if (dl < 0) dl += 10080;
+                    var key = live ? -1 : dl; if (!best || key < best.key) best = { x: x, key: key, live: live, dl: dl };
+                });
+                return best;
+            }
+            function waitText(m) {
+                var d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60, p = [];
+                if (d) p.push(d + ' يوم'); if (h) p.push(h + ' ساعة'); if (mi && !d) p.push(mi + ' دقيقة');
+                return p.length ? 'بعد ' + p.join(' و') : 'الآن تقريباً';
+            }
+            function renderProg() {
+                var box = $('pv-myprog'); if (!box || !currentUser) return;
+                var all = ownerNow() && mpMode === 'all', items = [], plain = [];
+                (appData.classes || []).forEach(function (c) {
+                    var rel = relOf(c); if (!all && !rel) return;
+                    if (c.slots && c.slots.length) c.slots.forEach(function (sl) { items.push({ c: c, sl: sl, rel: rel }); });
+                    else if (c.schedule) plain.push({ c: c, rel: rel });
+                });
+                items.sort(function (a, b) { return bySlot(a.sl, b.sl); });
+                var today = new Date().getDay(), nx = nextSession(items);
+                var who = all ? 'كل صفوف المنصّة' : (ownerNow() ? 'الصفوف التي تدرّسها أو تدرس فيها' : (staffNow() ? 'صفوفك كأستاذ، وصفّك كطالب إن وُجد' : 'موعد صفّك الأسبوعي'));
+                var h = '<div class="pv-card"><div class="mp-bar"><h3 style="margin:0">🗓️ برنامجي</h3>'
+                    + (ownerNow() ? '<div class="mp-seg"><button type="button" class="' + (all ? '' : 'on') + '" onclick="quMpMode(\'mine\')">برنامجي</button><button type="button" class="' + (all ? 'on' : '') + '" onclick="quMpMode(\'all\')">كل الصفوف</button></div>' : '')
+                    + '</div><p class="muted-small" style="margin:6px 0 0">' + who + '</p>';
+                if (nx) h += '<div class="mp-next">' + (nx.live ? '🟢 الآن: ' : '⏭️ الحصة القادمة (' + waitText(nx.dl) + '): ') + X(nx.x.c.name) + ' — ' + DAYS[nx.x.sl.d] + ' ' + range(nx.x.sl) + '</div>';
+                h += '<div class="mp-grid">' + DAYS.map(function (dn, d) {
+                    var list = items.filter(function (x) { return x.sl.d === d; });
+                    return '<div class="mp-day' + (d === today ? ' today' : '') + '"><h4><span>' + dn + '</span>' + (d === today ? '<small>اليوم</small>' : '') + '</h4>'
+                        + (list.map(function (x) {
+                            var tn = x.c.teacher ? 'الأستاذ: ' + X(x.c.teacher) : '';
+                            var badge = all ? (x.rel === 'teach' ? ' · تدرّسه' : (x.rel === 'learn' ? ' · صفّك' : '')) : '';
+                            return '<div class="mp-slot ' + (x.rel || '') + '"><b><bdi>' + range(x.sl) + '</bdi></b><span>' + X(x.c.name) + '</span><small>' + tn + (x.sl.n ? (tn ? ' · ' : '') + X(x.sl.n) : '') + badge + '</small></div>';
+                        }).join('') || '<div class="mp-empty">لا حصص</div>') + '</div>';
+                }).join('') + '</div>';
+                if (!items.length && !plain.length) h += '<p class="muted-small" style="margin-top:12px">' + (all ? 'لا توجد مواعيد مسجّلة في أي صف بعد.' : (staffNow() ? 'لا توجد مواعيد لصفوفك بعد. حدّدها من محرّر الصف (المواعيد الأسبوعية).' : 'لم يُحدَّد موعد لصفّك بعد، أو لم يتم تسجيلك في صف.')) + '</p>';
+                if (plain.length) h += '<div style="margin-top:14px"><h4 style="margin:0 0 6px">مواعيد مكتوبة نصاً (لم تُحدَّد أيامها وساعاتها بعد)</h4>' + plain.map(function (p) { return '<div class="pv-li">' + X(p.c.name) + ' — ' + X(p.c.schedule) + '</div>'; }).join('') + '</div>';
+                box.innerHTML = h + '</div>';
+            }
+            window.quMpMode = function (m) { mpMode = m; renderProg(); };
+            setInterval(function () { try { if (document.body.dataset.view === 'myprog') renderProg(); } catch (e) { } }, 60000);
+
+            /* القسم والتنسيق وعنصر القائمة الجانبية */
+            var sec = document.createElement('section'); sec.id = 'pv-myprog'; sec.className = 'qu-pg';
+            var anchor = $('pv-set') || document.querySelector('.qu-pg');
+            if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(sec, anchor.nextSibling); else document.body.appendChild(sec);
+            var css = document.createElement('style'); css.id = 'qu-mp-css';
+            css.textContent = 'body.in-portal[data-view=myprog] #admin-dashboard,body.in-portal[data-view=myprog] #student-dashboard{display:none!important}body.in-portal[data-view=myprog] #pv-myprog{display:block!important}'
+                + '.mp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}'
+                + '.mp-seg{display:flex;border:1px solid var(--secondary-color);border-radius:10px;overflow:hidden}.mp-seg button{border:0;background:transparent;color:inherit;padding:6px 14px;font:inherit;cursor:pointer}.mp-seg button.on{background:var(--secondary-color);color:#fff}'
+                + '.mp-next{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--secondary-color) 14%,transparent);font-weight:700;margin:12px 0}'
+                + '.mp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}'
+                + '.mp-day{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;padding:8px;min-height:90px}'
+                + '.mp-day.today{border-color:var(--secondary-color);box-shadow:0 0 0 2px color-mix(in srgb,var(--secondary-color) 30%,transparent)}'
+                + '.mp-day h4{margin:0 0 8px;font-size:.95rem;display:flex;justify-content:space-between;align-items:center}'
+                + '.mp-slot{border-radius:10px;padding:7px 9px;margin-bottom:6px;font-size:.85rem;background:color-mix(in srgb,var(--secondary-color) 12%,transparent);border-inline-start:4px solid var(--secondary-color)}'
+                + '.mp-slot.teach{border-inline-start-color:#16a34a}.mp-slot.learn{border-inline-start-color:#2563eb}'
+                + '.mp-slot b{display:block}.mp-slot span{display:block}.mp-slot small{display:block;opacity:.75}.mp-empty{opacity:.5;font-size:.8rem}';
+            document.head.appendChild(css);
             setInterval(function () {
                 if (!currentUser) return;
-                var base = document.querySelector('#pv-side .pv-it[data-id="guide"]'); if (!base || document.querySelector('#pv-side .pv-it[data-id="timetable"]')) return;
-                var c = base.cloneNode(true); c.dataset.id = 'timetable'; c.setAttribute('onclick', "pvShow('timetable')"); var ic = c.querySelector('i'); if (ic) { ic.className = 'pv-emo'; ic.textContent = '🗓️'; }
-                var tn = Array.prototype.filter.call(c.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn) tn.textContent = 'الجدول الأسبوعي';
-                base.parentNode.insertBefore(c, base);
-            }, 1200);
+                var home = document.querySelector('#pv-side .pv-it[data-id="home"]'), base = document.querySelector('#pv-side .pv-it[data-id="guide"]');
+                if (!home || !base || document.querySelector('#pv-side .pv-it[data-id="myprog"]')) return;
+                var c = base.cloneNode(true); c.dataset.id = 'myprog'; c.setAttribute('onclick', "pvShow('myprog')");
+                var ic = c.querySelector('i'); if (ic) { ic.className = 'pv-emo'; ic.textContent = '🗓️'; }
+                var tn = Array.prototype.filter.call(c.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn) tn.textContent = 'برنامجي';
+                home.parentNode.insertBefore(c, home.nextSibling);
+            }, 1000);
+
+            /* ---------- ربط التنقل ---------- */
+            var _pv = window.pvShow;
+            window.pvShow = function (v) {
+                var r = _pv.apply(this, arguments);
+                try {
+                    if (v === 'course') { watchCourse(); setTimeout(enhanceEditor, 30); }
+                    if (v === 'myprog') { renderProg(); var t = $('pv-title'); if (t) t.innerText = 'برنامجي'; }
+                    if (v === 'plan' && !staffNow()) setTimeout(legend, 0);
+                } catch (e) { console.error(e); }
+                return r;
+            };
+        })();
+
+    </script>
+    <script id="qu-ext36">
+        /* =====================================================================
+           بحث وسجل الطلاب (للمسؤولين): علامات، مواد، حضور، مواعيد، ترتيب،
+           ومصفوفة بكل طلاب المادة. المؤسس يرى الكل، والأستاذ/المنسّق طلابه فقط.
+           ===================================================================== */
+        (function () {
+            'use strict';
+            var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            var SF = { q: '', sub: '', cls: '', sel: -1 };
+            function lc(s) { return String(s || '').trim().toLowerCase(); }
+            function X(s) { return esc(s == null ? '' : s); }
+            function T(m) { try { showToast(m); } catch (e) { alert(m); } }
+            function $(id) { return document.getElementById(id); }
+            function ownerNow() { try { return !!currentUser && isOwner(); } catch (e) { return false; } }
+            function staffNow() { try { return !!currentUser && (isOwner() || hasStaffAccess(currentUser)); } catch (e) { return false; } }
+            function can(sec) { try { return ownerNow() || (window.quCan ? quCan(sec, 'view') : false); } catch (e) { return false; } }
+            function isStud(x) { return !!x && lc(x.email) !== lc(appData.adminEmail) && !(x.perms || x.title); }
+            function meP() { return currentUser ? ((appData.students || []).concat(appData.users || []).find(function (x) { return x && lc(x.email) === lc(currentUser.email); }) || null) : null; }
+            function n1(v) { return v == null || isNaN(v) ? '—' : (Math.round(v * 10) / 10) + '%'; }
+            function fmt(t) { if (!t) return ''; var h = +String(t).slice(0, 2), m = String(t).slice(3, 5), s = h >= 12 ? 'م' : 'ص'; h = h % 12 || 12; return h + ':' + m + ' ' + s; }
+            function avgOf(st) { try { return markOf(st); } catch (e) { return null; } }
+            function classOf(st) { return (appData.classes || []).find(function (c) { return c.name === st.className; }) || null; }
+            function subjects() { return appData.subjects || []; }
+            function gTxt(g) { return g === 'm' ? 'ذكر' : (g === 'f' ? 'أنثى' : '—'); }
+
+            /* ---------- الحضور ---------- */
+            function attOf(st) {
+                var c = classOf(st), r = { total: 0, abs: 0, mx: 0, dates: [] };
+                if (!c || typeof attStats !== 'function') return r;
+                var a = attStats(c)[st.id]; if (a) { r.total = a.total; r.abs = a.abs; r.mx = a.mx; }
+                Object.keys(c.attendance || {}).sort().forEach(function (d) { if (((c.attendance[d] || {}).absent || []).indexOf(st.id) >= 0) r.dates.push(d); });
+                return r;
+            }
+
+            /* ---------- من يحق للمسؤول رؤيته ---------- */
+            function scope() {
+                var all = (appData.students || []).filter(isStud);
+                if (ownerNow()) return all;
+                var me = meP(), em = lc(currentUser.email), nm = String(currentUser.name || '').trim(), mg = (me && me.gender) || '', mine = {};
+                (appData.classes || []).forEach(function (c) { if ((c.teacherEmail && lc(c.teacherEmail) === em) || (!c.teacherEmail && nm && String(c.teacher || '').trim() === nm)) mine[c.name] = 1; });
+                var cs = subjects().filter(function (s) { return (s.coordinators || []).some(function (x) { return lc(x) === em; }); }).map(function (s) { return s.id; });
+                return all.filter(function (s) {
+                    if (mg && s.gender && s.gender !== mg) return false;
+                    if (mine[s.className]) return true;
+                    var c = classOf(s); if (c && c.subject && cs.indexOf(c.subject) >= 0) return true;
+                    return cs.some(function (id) { return s.plan && s.plan[id]; });
+                });
+            }
+            function inSubject(st, sid) { var c = classOf(st); return (c && c.subject === sid) || !!(st.plan && st.plan[sid]); }
+            function matches(st) {
+                if (SF.cls && st.className !== SF.cls) return false;
+                if (SF.sub && !inSubject(st, SF.sub)) return false;
+                var q = lc(SF.q); if (!q) return true;
+                return [st.name, st.email, st.phone, st.id].some(function (v) { return lc(v).indexOf(q) >= 0; });
+            }
+            function info(st) {
+                var pl = 0, fl = 0; Object.keys(st.plan || {}).forEach(function (sid) { var o = st.plan[sid]; Object.keys(o || {}).forEach(function (k) { if (o[k] && o[k].status === 'passed') pl++; else if (o[k] && o[k].status === 'failed') fl++; }); });
+                return { st: st, i: (appData.students || []).indexOf(st), avg: avgOf(st), att: attOf(st), pass: pl, fail: fl };
+            }
+            function statusOf(st, sub, k) {
+                var c = classOf(st);
+                if (c && c.subject === sub.id && c.levelIdx === k) return { t: 'مسجّل حالياً', c: 'cur' };
+                var r = st.plan && st.plan[sub.id] && st.plan[sub.id][k];
+                if (r) return { t: (r.status === 'passed' ? 'ناجح' : 'راسب') + (r.mark != null && r.mark !== '' ? ' (' + r.mark + ')' : ''), c: r.status === 'passed' ? 'ok' : 'no', d: r.date };
+                return { t: '—', c: '' };
+            }
+            function rank(st) {
+                var arr = (appData.students || []).filter(function (x) { return isStud(x) && x.className === st.className; }).map(avgOf).filter(function (v) { return v != null; }), mine = avgOf(st);
+                if (mine == null || !arr.length) return null;
+                arr.sort(function (a, b) { return b - a; });
+                return { pos: arr.indexOf(mine) + 1, n: arr.length, avg: arr.reduce(function (a, b) { return a + b; }, 0) / arr.length };
+            }
+
+            /* ---------- الهيكل (يُرسم مرة واحدة كي لا يفقد البحث تركيزه) ---------- */
+            function shell() {
+                var b = $('pv-stfile'); if (!b) return;
+                var cl = (appData.classes || []).map(function (c) { return c.name; });
+                b.innerHTML = '<div class="pv-card"><h3>🔎 بحث وسجل الطلاب</h3>'
+                    + '<p class="muted-small">' + (ownerNow() ? 'ابحث عن أي طالب لترى علاماته وموادّه وحضوره ومواعيده، أو اختر مادة لترى ماذا أخذ كل طلابها.' : 'تظهر لك هنا طلاب صفوفك والمواد التي تنسّقها.') + '</p>'
+                    + '<div class="qu-grid"><label>بحث (اسم، بريد، هاتف، رقم)<input id="sf-q" type="search" placeholder="اكتب للبحث..." value="' + X(SF.q) + '"></label>'
+                    + '<label>المادة<select id="sf-sub"><option value="">— كل المواد —</option>' + subjects().map(function (s) { return '<option value="' + X(s.id) + '"' + (s.id === SF.sub ? ' selected' : '') + '>' + X(s.name) + '</option>'; }).join('') + '</select></label>'
+                    + '<label>الصف<select id="sf-cls"><option value="">— كل الصفوف —</option>' + cl.map(function (n) { return '<option value="' + X(n) + '"' + (n === SF.cls ? ' selected' : '') + '>' + X(n) + '</option>'; }).join('') + '</select></label></div></div><div id="sf-body"></div>';
+                $('sf-q').oninput = function () { SF.q = this.value; SF.sel = -1; body(); };
+                $('sf-sub').onchange = function () { SF.sub = this.value; SF.sel = -1; body(); };
+                $('sf-cls').onchange = function () { SF.cls = this.value; SF.sel = -1; body(); };
+                body();
+            }
+            function body() {
+                var el = $('sf-body'); if (!el) return;
+                if (SF.sel >= 0 && appData.students[SF.sel]) el.innerHTML = profile(appData.students[SF.sel]);
+                else el.innerHTML = SF.sub ? matrix() : table();
+            }
+
+            /* ---------- قائمة الطلاب ---------- */
+            function list() { return scope().filter(matches).map(info).sort(function (a, b) { return String(a.st.name).localeCompare(String(b.st.name), 'ar'); }); }
+            function table() {
+                var rows = list(), shown = rows.slice(0, 200);
+                if (!rows.length) return '<div class="pv-card"><p class="muted-small">لا يوجد طلاب مطابقون.</p></div>';
+                return '<div class="pv-card"><div class="sf-bar"><b>' + rows.length + ' طالب</b><button type="button" class="btn-action" onclick="quSfCsv()">⬇️ تصدير CSV</button></div><div class="sf-wrap"><table class="sf-tbl"><thead><tr><th>الطالب</th><th>الصف</th><th>المعدل</th><th>الغياب</th><th>ناجح</th><th>راسب</th></tr></thead><tbody>'
+                    + shown.map(function (r) {
+                        return '<tr onclick="quSfOpen(' + r.i + ')"><td><b>' + X(r.st.name) + '</b><small>' + gTxt(r.st.gender) + '</small></td><td>' + X(r.st.className || '—') + '</td><td>' + n1(r.avg) + '</td><td' + (r.att.mx >= 10 ? ' class="sf-bad"' : '') + '>' + r.att.abs + '</td><td>' + r.pass + '</td><td>' + r.fail + '</td></tr>';
+                    }).join('') + '</tbody></table></div>' + (rows.length > shown.length ? '<p class="muted-small">يُعرض أول 200 فقط، ضيّق البحث.</p>' : '') + '</div>';
+            }
+
+            /* ---------- مصفوفة مادة: كل طلابها × كل مراتبها ---------- */
+            function matrix() {
+                var sub = subjects().find(function (s) { return s.id === SF.sub; }); if (!sub) return '';
+                var lv = sub.levels || [], rows = list();
+                if (!rows.length) return '<div class="pv-card"><h3>' + X(sub.name) + '</h3><p class="muted-small">لا يوجد طلاب مسجّلون أو لهم نتائج في هذه المادة.</p></div>';
+                return '<div class="pv-card"><h3>📚 ' + X(sub.name) + ' — ' + rows.length + ' طالب</h3><div class="sf-wrap"><table class="sf-tbl"><thead><tr><th>الطالب</th>' + lv.map(function (l) { return '<th>' + X(l.name) + '</th>'; }).join('') + '</tr></thead><tbody>'
+                    + rows.map(function (r) { return '<tr onclick="quSfOpen(' + r.i + ')"><td><b>' + X(r.st.name) + '</b><small>' + X(r.st.className || '') + '</small></td>' + lv.map(function (l, k) { var s = statusOf(r.st, sub, k); return '<td class="sf-' + s.c + '">' + X(s.t) + '</td>'; }).join('') + '</tr>'; }).join('')
+                    + '</tbody></table></div></div>';
+            }
+
+            /* ---------- ملف الطالب ---------- */
+            function profile(st) {
+                var c = classOf(st), a = attOf(st), avg = avgOf(st), rk = rank(st), h = '<div id="sf-prof">';
+                var phone = String(st.phone || '').replace(/\D/g, '').replace(/^00/, '');
+                h += '<div class="pv-card"><div class="sf-bar"><h3 style="margin:0">' + X(st.name) + '</h3><span class="sf-no-print"><button type="button" class="btn-action" onclick="quSfBack()">← رجوع</button> <button type="button" class="btn-action" onclick="quSfPrint()">🖨️ كشف للطباعة</button>' + (phone ? ' <a class="btn-action" target="_blank" rel="noopener" href="https://wa.me/' + phone + '">💬 واتساب</a>' : '') + '</span></div>'
+                    + '<p class="muted-small">' + [st.id, gTxt(st.gender), st.email, st.phone, st.location].filter(Boolean).map(X).join(' · ') + '</p>'
+                    + '<div class="sf-stats"><div class="sf-stat"><b>' + n1(avg) + '</b>المعدل</div>'
+                    + '<div class="sf-stat"><b>' + (rk ? rk.pos + ' / ' + rk.n : '—') + '</b>الترتيب في الصف</div>'
+                    + '<div class="sf-stat' + (a.mx >= 10 ? ' sf-bad' : '') + '"><b>' + a.abs + '</b>غياب من ' + a.total + ' حصة</div>'
+                    + (can('payments') ? '<div class="sf-stat"><b>' + X(st.payment || '—') + '</b>السداد</div>' : '') + '</div>'
+                    + (a.mx >= 10 ? '<p class="sf-bad">⚠️ تجاوز حدّ الغياب الشهري (10)، وقد يُحرم من النجاح.</p>' : '') + '</div>';
+                /* العلامات التفصيلية */
+                var works = (typeof classGraded === 'function' && st.className) ? classGraded(st.className) : [];
+                h += '<div class="pv-card"><h4>📝 العلامات — ' + X(st.className || 'بلا صف') + '</h4>' + (works.length ? '<div class="sf-wrap"><table class="sf-tbl"><thead><tr><th>الاختبار / المهمة</th><th>العلامة</th><th>النسبة</th><th>الوزن</th></tr></thead><tbody>' + works.map(function (w) {
+                    var v = st.marks && st.marks[w.id], has = v != null && v !== '', p = has ? 100 * parseFloat(v) / w.points : null;
+                    return '<tr><td>' + X(w.title) + '</td><td>' + (has ? X(v) + ' / ' + w.points : '<span class="muted-small">لم تُرصد</span>') + '</td><td>' + n1(p) + '</td><td>' + (+w.weight > 0 ? w.weight + '%' : '—') + '</td></tr>';
+                }).join('') + '</tbody></table></div>' : '<p class="muted-small">لا توجد اختبارات أو مهام مرصودة لصفه.</p>')
+                    + (rk ? '<p class="muted-small">متوسط الصف: ' + n1(rk.avg) + '</p>' : '') + '</div>';
+                /* المواد والمراتب */
+                var sh = subjects().map(function (sub) {
+                    var lv = sub.levels || [], cells = lv.map(function (l, k) { var s = statusOf(st, sub, k); return s.t === '—' ? '' : '<tr><td>' + X(l.name) + '</td><td class="sf-' + s.c + '">' + X(s.t) + '</td><td>' + X(s.d || '') + '</td></tr>'; }).join('');
+                    return cells ? '<h5 style="margin:10px 0 4px">' + X(sub.name) + '</h5><table class="sf-tbl"><tbody>' + cells + '</tbody></table>' : '';
+                }).join('');
+                var done = Object.keys(st.completed || {}).map(function (id) { var cc = (appData.classes || []).find(function (x) { return x.id === id; }); return '<li>' + X(cc ? cc.name : id) + ' — ' + n1(st.completed[id].mark) + ' <small>' + X(st.completed[id].date || '') + '</small></li>'; }).join('');
+                h += '<div class="pv-card"><h4>📚 المواد والمراتب</h4>' + (sh || '<p class="muted-small">لا نتائج مسجّلة في المواد بعد.</p>') + (done ? '<h5 style="margin:10px 0 4px">دورات مكتملة</h5><ul style="margin:0;padding-inline-start:18px">' + done + '</ul>' : '') + '</div>';
+                /* المواعيد والحضور */
+                var sl = (c && c.slots || []).slice().sort(function (x, y) { return (x.d - y.d) || String(x.f).localeCompare(String(y.f)); });
+                h += '<div class="pv-card"><h4>🗓️ مواعيده</h4>' + (sl.length ? sl.map(function (s) { return '<div class="pv-li"><b>' + DAYS[s.d] + '</b> <bdi>' + fmt(s.f) + (s.t ? ' – ' + fmt(s.t) : '') + '</bdi> — ' + X(c.name) + (c.teacher ? ' <small>الأستاذ: ' + X(c.teacher) + '</small>' : '') + '</div>'; }).join('') : '<p class="muted-small">' + (c && c.schedule ? X(c.schedule) : 'لا موعد محدد.') + '</p>')
+                    + '<h4 style="margin-top:14px">🚫 أيام الغياب</h4>' + (a.dates.length ? '<p>' + a.dates.slice(-15).map(X).join('، ') + (a.dates.length > 15 ? ' <small>(آخر 15)</small>' : '') + '</p>' : '<p class="muted-small">لا غياب مسجّل.</p>') + '</div>';
+                return h + '</div>';
+            }
+
+            /* ---------- أوامر ---------- */
+            window.quSfOpen = function (i) { SF.sel = i; body(); window.scrollTo(0, 0); };
+            window.quSfBack = function () { SF.sel = -1; body(); };
+            window.quSfPrint = function () {
+                var el = $('sf-prof'); if (!el) return;
+                var w = window.open('', '_blank'); if (!w) { T('اسمح بالنوافذ المنبثقة'); return; }
+                w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف طالب</title><style>body{font-family:Tahoma,Arial;padding:18px}table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px}td,th{border:1px solid #bbb;padding:5px;text-align:right}.sf-no-print{display:none}.sf-stats{display:flex;gap:10px;flex-wrap:wrap}.sf-stat{border:1px solid #bbb;padding:6px 10px;border-radius:8px}.sf-stat b{display:block}.pv-li{padding:3px 0}</style></head><body>' + el.innerHTML + '<script>onload=function(){print()}<\/script></body></html>');
+                w.document.close();
+            };
+            window.quSfCsv = function () {
+                var rows = [['الاسم', 'الرقم', 'الجنس', 'الصف', 'المعدل %', 'الغياب', 'ناجح', 'راسب']].concat(list().map(function (r) { return [r.st.name, r.st.id, gTxt(r.st.gender), r.st.className, r.avg == null ? '' : Math.round(r.avg * 10) / 10, r.att.abs, r.pass, r.fail]; }));
+                var csv = '﻿' + rows.map(function (r) { return r.map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+                var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'students.csv'; document.body.appendChild(a); a.click(); a.remove();
+            };
+
+            /* ---------- القسم والتنسيق وعنصر القائمة ---------- */
+            var sec = document.createElement('section'); sec.id = 'pv-stfile'; sec.className = 'qu-pg';
+            var anchor = $('pv-myprog') || $('pv-set') || document.querySelector('.qu-pg');
+            if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(sec, anchor.nextSibling); else document.body.appendChild(sec);
+            var css = document.createElement('style'); css.id = 'qu-sf-css';
+            css.textContent = 'body.in-portal[data-view=stfile] #admin-dashboard,body.in-portal[data-view=stfile] #student-dashboard{display:none!important}body.in-portal[data-view=stfile] #pv-stfile{display:block!important}'
+                + '.sf-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:8px}'
+                + '.sf-wrap{overflow-x:auto}.sf-tbl{width:100%;border-collapse:collapse;font-size:.88rem}.sf-tbl th,.sf-tbl td{padding:8px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent);text-align:right}'
+                + '.sf-tbl tbody tr[onclick]{cursor:pointer}.sf-tbl tbody tr[onclick]:hover{background:color-mix(in srgb,var(--secondary-color) 10%,transparent)}.sf-tbl small{display:block;opacity:.65}'
+                + '.sf-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.sf-stat{flex:1;min-width:110px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--secondary-color) 12%,transparent);font-size:.8rem}.sf-stat b{display:block;font-size:1.2rem}'
+                + '.sf-ok{color:#15803d;font-weight:700}.sf-no{color:#b91c1c;font-weight:700}.sf-cur{color:#1d4ed8;font-weight:700}.sf-bad{color:#b91c1c;font-weight:700}';
+            document.head.appendChild(css);
+            setInterval(function () {
+                if (!currentUser || !staffNow()) return;
+                var base = document.querySelector('#pv-side .pv-it[data-id="results"]') || document.querySelector('#pv-side .pv-it[data-id="guide"]');
+                if (!base || document.querySelector('#pv-side .pv-it[data-id="stfile"]')) return;
+                var c = base.cloneNode(true); c.dataset.id = 'stfile'; c.setAttribute('onclick', "pvShow('stfile')");
+                var ic = c.querySelector('i'); if (ic) { ic.className = 'pv-emo'; ic.textContent = '🔎'; }
+                var tn = Array.prototype.filter.call(c.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn) tn.textContent = 'بحث وسجل الطلاب';
+                base.parentNode.insertBefore(c, base.nextSibling);
+            }, 1000);
+            var _pv = window.pvShow;
+            window.pvShow = function (v) {
+                if (v === 'stfile' && !staffNow()) { T('هذه الصفحة للمسؤولين'); return; }
+                var r = _pv.apply(this, arguments);
+                if (v === 'stfile') { try { SF.sel = -1; shell(); var t = $('pv-title'); if (t) t.innerText = 'بحث وسجل الطلاب'; } catch (e) { console.error(e); } }
+                return r;
+            };
         })();
 
     </script>
