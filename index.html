@@ -9448,7 +9448,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
     function frDraw() {
         var box = $('fr-box'); if (!box) return; var im = F.imgs[F.i], nav = $('fr-nav');
         box.style.aspectRatio = ratioCss(); box.className = 'fr-box' + (F.ratio === 'o' ? ' fr-o' : '');
-        if (!im) { box.innerHTML = '<span class="fr-ph" id="fr-ph">ارفع صوراً لمعاينتها هنا</span>'; nav.style.display = 'none'; return; }
+        if (!im) { box.innerHTML = '<span class="fr-ph" id="fr-ph-gen">ارفع صوراً لمعاينتها هنا</span>'; nav.style.display = 'none'; return; }
         nav.style.display = F.imgs.length > 1 ? 'flex' : 'none'; $('fr-cnt').textContent = 'صورة ' + (F.i + 1) + ' من ' + F.imgs.length;
         box.innerHTML = '<img class="fr-photo" src="' + im.src + '" alt=""><div class="fr-pillar"><div class="fr-strip"></div><div class="fr-logo">' + staticLogo() + '</div><div class="fr-tag">' + TAG + '</div></div><div class="fr-badge" id="fr-badge">' + occ().replace(/</g, '&lt;') + '</div>';
     }
@@ -11243,7 +11243,7 @@ window.QC={show:qcShow,leave:qcLeave,update:updateView,refresh:refreshStudents};
 </script>
 <script type="module" id="qu-push-mod">
 /* تفعيل Firebase Cloud Messaging: يحتاج مفتاح VAPID من Firebase Console ← Project settings ← Cloud Messaging ← Web Push certificates */
-const QU_VAPID = ""; /* ضع المفتاح هنا */
+const QU_VAPID = "BH1Wf9od7nCwGIVMLP2YfPxZSTX775OOjeb5sSiajDQHIJo_Y9UmvnDiD6mpv_YnsAtyMckXl9u3FEI0cIucBac"; /* ضع المفتاح هنا */
 const QU_FB = { apiKey: "AIzaSyAvEUiZ0hse2O1gDUhgN26yj6juNRXvdZY", authDomain: "platform-ac62f.firebaseapp.com", projectId: "platform-ac62f", storageBucket: "platform-ac62f.firebasestorage.app", messagingSenderId: "540766277775", appId: "1:540766277775:web:e85c531a728824d23de0fa" };
 window.__quPushRequest = async function () {
     const msg = (t) => { const el = document.getElementById("qu-push-msg"); if (el) el.textContent = t; try { showToast(t); } catch (e) {} };
@@ -11263,7 +11263,154 @@ window.__quPushRequest = async function () {
     } catch (e) { msg("تعذّر التفعيل: " + (e && e.message ? e.message : e)); }
 };
 </script>
-    <script src="push-notifications.js"></script>
+<script id="qu-ext33">
+/* ===== المعلّم من المنتسبين فقط، وجنس الصف = جنس المعلّم ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function people() { return (appData.students || []).concat(appData.users || []).filter(function (x) { return x && x.email; }); }
+    function staffPeople() {
+        var list = (typeof quStaffList === 'function') ? quStaffList() : [];
+        if (currentUser && !list.some(function (p) { return lc(p.email) === lc(currentUser.email); })) { var me = people().find(function (p) { return lc(p.email) === lc(currentUser.email); }); if (me) list.push(me); }
+        return list;
+    }
+    function byName(n) { n = String(n || '').trim(); return staffPeople().find(function (p) { return String(p.name || '').trim() === n; }) || null; }
+    /* قائمة المنتسبين في حقل المعلّم */
+    function fillTeacherList() {
+        var inp = document.getElementById('qc-teacher'); if (!inp) return;
+        var dl = document.getElementById('qc-teachers');
+        if (!dl) { dl = document.createElement('datalist'); dl.id = 'qc-teachers'; document.body.appendChild(dl); }
+        inp.setAttribute('list', 'qc-teachers');
+        dl.innerHTML = staffPeople().map(function (p) { return '<option value="' + String(p.name || '').replace(/"/g, '') + '">' + (p.gender === 'm' ? 'ذكر' : (p.gender === 'f' ? 'أنثى' : 'بلا جنس')) + '</option>'; }).join('');
+        if (!inp.value && currentUser) { var me = byName(currentUser.name) || staffPeople().find(function (p) { return lc(p.email) === lc(currentUser.email); }); if (me) inp.value = me.name; }
+        syncGender();
+    }
+    /* جنس الصف يتبع جنس المعلّم، والاختيار اليدوي معطّل */
+    function syncGender() {
+        var inp = document.getElementById('qc-teacher'); if (!inp) return;
+        var t = byName(inp.value); var g = t && t.gender;
+        document.querySelectorAll('input[name=qc-gender]').forEach(function (r) { r.checked = !!g && r.value === g; r.disabled = true; });
+        var note = document.getElementById('qc-gender-note');
+        if (!note) { var box = document.getElementById('qc-gender'); if (box) { note = document.createElement('small'); note.id = 'qc-gender-note'; note.className = 'muted-small'; box.appendChild(note); } }
+        if (note) note.textContent = !inp.value ? 'اختر المعلّم من المنتسبين أولاً.' : (!t ? 'المعلّم غير مسجّل بين المنتسبين.' : (!g ? 'هذا المنتسب بدون جنس. حدّد جنسه من تعديل بياناته أولاً.' : 'جنس الصف: ' + (g === 'm' ? 'ذكور' : 'إناث') + ' (حسب جنس المعلّم).'));
+    }
+    var _pv = window.pvShow;
+    window.pvShow = function (v) {
+        var r = _pv.apply(this, arguments);
+        if (v === 'course') setTimeout(function () {
+            var inp = document.getElementById('qc-teacher');
+            if (inp && !inp.dataset.pick) { inp.dataset.pick = '1'; inp.addEventListener('input', syncGender); inp.addEventListener('change', syncGender); }
+            fillTeacherList();
+        }, 50);
+        return r;
+    };
+    /* الحفظ: لا صف بدون معلّم منتسب له جنس، والجنس يُؤخذ من المعلّم */
+    var _qs = window.qcSave;
+    if (typeof _qs === 'function') window.qcSave = function () {
+        var inp = document.getElementById('qc-teacher'); var tn = inp ? inp.value.trim() : '';
+        var t = byName(tn);
+        if (inp) {
+            if (!t) { try { showToast('اختر معلّماً من المنتسبين (القائمة المنسدلة في حقل المعلّم)'); } catch (e) { } return; }
+            if (!t.gender) { try { showToast('هذا المنتسب بدون جنس. حدّد جنسه أولاً من تعديل بياناته'); } catch (e) { } return; }
+            document.querySelectorAll('input[name=qc-gender]').forEach(function (r) { r.disabled = false; r.checked = r.value === t.gender; });
+        }
+        var r = _qs.apply(this, arguments);
+        try { var nm = document.getElementById('qc-name') ? document.getElementById('qc-name').value.trim() : ''; var c = (appData.classes || []).find(function (x) { return x && x.name === nm; }); if (c && t) { c.gender = t.gender; c.teacherEmail = lc(t.email); c.teacher = t.name; saveData(); } } catch (e) { }
+        return r;
+    };
+})();
+
+</script>
+<script id="qu-ext34">
+/* ===== الجدول الأسبوعي، ألوان الخطة، وإصلاح حذف الرسائل المرسلة ===== */
+(function () {
+    function lc(s) { return String(s || '').trim().toLowerCase(); }
+    function X(s) { return esc(s); }
+    function T(m) { try { showToast(m); } catch (e) { alert(m); } }
+    var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    function staffNow() { try { return !!currentUser && (isOwner() || hasStaffAccess(currentUser)); } catch (e) { return false; } }
+    function meP() { return currentUser && (appData.students || []).concat(appData.users || []).find(function (x) { return x && lc(x.email) === lc(currentUser.email); }) || null; }
+    /* ---------- إصلاح الرسائل المرسلة ---------- */
+    var _os = window.obSend;
+    if (typeof _os === 'function') window.obSend = function (id) {
+        var r = _os.apply(this, arguments);
+        try { var o = (appData.outbox || []).find(function (x) { return x.id === id; }); if (o) { o.done = true; o.sentAt = Date.now(); saveData(); } } catch (e) { }
+        return r;
+    };
+    function addOutboxDelete() {
+        document.querySelectorAll('#pv-outbox .pv-li, #pv-outbox [data-ob]').forEach(function (row) {
+            if (row.querySelector('.qu-obdel')) return;
+            var m = (row.innerHTML.match(/obSend\(\\?'([^'\\]+)/) || [])[1]; if (!m) return;
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn-action qu-obdel'; b.textContent = '🗑️ حذف';
+            b.style.cssText = 'padding:4px 10px;font-size:.75rem;margin-inline-start:6px';
+            b.onclick = function () { if (!confirm('حذف هذه الرسالة من السجل؟')) return; appData.outbox = (appData.outbox || []).filter(function (x) { return x.id !== m; }); saveData(); try { pvShow('outbox'); } catch (e) { } T('تم الحذف'); };
+            row.appendChild(b);
+        });
+    }
+    setInterval(function () { try { if (document.body.dataset.view === 'outbox') addOutboxDelete(); } catch (e) { } }, 700);
+    /* ---------- الجدول الأسبوعي على الصف ---------- */
+    function slotsBox() {
+        var pv = document.getElementById('pv-course'); if (!pv || document.getElementById('qc-slots')) return;
+        var h3 = pv.querySelector('.pv-card h3'); if (!h3) return; var c = h3.closest('.pv-card'); if (!c) return;
+        var ce = (typeof cE !== 'undefined' && cE && cE.i >= 0) ? (appData.classes[cE.i] || {}) : {};
+        var rows = (ce.slots || []).map(function (sl) { return rowHtml(sl); }).join('');
+        c.insertAdjacentHTML('beforeend', '<div id="qc-slots" style="margin-top:14px"><h4 style="margin:0 0 6px">🗓️ المواعيد الأسبوعية</h4><p class="muted-small">اختر اليوم والساعة، ومعها ملاحظة (مثل: بعد صلاة الجمعة).</p><div id="qs-rows">' + rows + '</div><button type="button" class="btn-action" id="qs-add">+ موعد</button></div>');
+        document.getElementById('qs-add').onclick = function () { document.getElementById('qs-rows').insertAdjacentHTML('beforeend', rowHtml({})); };
+        document.getElementById('qs-rows').addEventListener('click', function (e) { if (e.target.classList.contains('qs-del')) e.target.closest('.qs-row').remove(); });
+    }
+    function rowHtml(sl) {
+        return '<div class="qs-row" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><select class="qs-d">' + DAYS.map(function (d, i) { return '<option value="' + i + '"' + (String(sl.d) === String(i) ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select><input type="time" class="qs-f" value="' + X(sl.f || '') + '"><span>إلى</span><input type="time" class="qs-t" value="' + X(sl.t || '') + '"><input class="qs-n" placeholder="ملاحظة (مثال: بعد العصر)" value="' + X(sl.n || '') + '" style="flex:1;min-width:140px;padding:6px;border:1px solid #cbd5e1;border-radius:8px"><button type="button" class="btn-action qs-del" style="background:#b91c1c;color:#fff!important">حذف</button></div>';
+    }
+    function readSlots() { return Array.prototype.map.call(document.querySelectorAll('#qs-rows .qs-row'), function (r) { return { d: +r.querySelector('.qs-d').value, f: r.querySelector('.qs-f').value, t: r.querySelector('.qs-t').value, n: r.querySelector('.qs-n').value.trim() }; }).filter(function (x) { return x.f; }); }
+    var _pv = window.pvShow;
+    window.pvShow = function (v) {
+        var r = _pv.apply(this, arguments);
+        if (v === 'course') setTimeout(slotsBox, 80);
+        if (v === 'timetable') setTimeout(renderTT, 0);
+        if (v === 'plan' && !staffNow()) setTimeout(legend, 0);
+        return r;
+    };
+    var _qs = window.qcSave;
+    if (typeof _qs === 'function') window.qcSave = function () {
+        var sl = document.getElementById('qs-rows') ? readSlots() : null;
+        var r = _qs.apply(this, arguments);
+        try { if (sl) { var nm = document.getElementById('qc-name') ? document.getElementById('qc-name').value.trim() : ''; var c = (appData.classes || []).find(function (x) { return x && x.name === nm; }); if (c) { c.slots = sl; saveData(); } } } catch (e) { }
+        return r;
+    };
+    /* ---------- صفحة الجدول: للإداريين كل الصفوف، للأستاذ صفوفه، للطالب صفه ---------- */
+    function myClasses() {
+        var list = appData.classes || [];
+        if (staffNow() && (isOwner())) return list;
+        var me = meP(); if (!me) return [];
+        if (staffNow()) return list.filter(function (c) { return lc(c.teacherEmail) === lc(me.email); });
+        return list.filter(function (c) { return c.name === me.className || (me.plan && false); });
+    }
+    function renderTT() {
+        var b = document.getElementById('pv-timetable'); if (!b) return;
+        var rows = myClasses().filter(function (c) { return c.slots && c.slots.length; });
+        var all = []; rows.forEach(function (c) { c.slots.forEach(function (sl) { all.push({ c: c, sl: sl }); }); });
+        all.sort(function (a, b2) { return (a.sl.d - b2.sl.d) || String(a.sl.f).localeCompare(String(b2.sl.f)); });
+        var title = staffNow() && !isOwner() ? 'جدول صفوفي' : (isOwner() ? 'الجدول الأسبوعي لكل الصفوف' : 'جدولي');
+        b.innerHTML = '<div class="pv-card"><h3>🗓️ ' + title + '</h3>' + (all.map(function (x) { return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #eee"><b style="min-width:86px">' + DAYS[x.sl.d] + '</b><span dir="ltr">' + X(x.sl.f) + (x.sl.t ? ' - ' + X(x.sl.t) : '') + '</span><span>' + X(x.c.name) + '</span><small class="muted-small">' + (x.c.teacher ? 'الأستاذ: ' + X(x.c.teacher) : '') + (x.sl.n ? ' · ' + X(x.sl.n) : '') + '</small></div>'; }).join('') || '<p class="muted-small">لا توجد مواعيد مسجّلة بعد. حدّد المواعيد من محرر الصف.</p>') + '</div>';
+    }
+    /* ---------- شرح الألوان في خطة الطالب ---------- */
+    function legend() {
+        var box = document.getElementById('pv-plan'); if (!box || box.querySelector('#qu-legend')) return;
+        box.insertAdjacentHTML('afterbegin', '<div class="pv-card" id="qu-legend"><h3>دليل الألوان</h3><div style="display:flex;gap:8px;flex-wrap:wrap;font-size:.85rem"><span class="pl-a" style="padding:4px 10px;border-radius:10px">➕ متاحة للتسجيل الآن</span><span class="pl-e" style="padding:4px 10px;border-radius:10px">📖 مسجّل حالياً</span><span class="pl-p" style="padding:4px 10px;border-radius:10px">✔ ناجح (مكتملة)</span><span class="pl-f" style="padding:4px 10px;border-radius:10px">⚠ راسب: تقدر تعيدها</span><span class="pl-l" style="padding:4px 10px;border-radius:10px">🔒 مقفلة: تفتح بعد اجتياز السابقة</span></div><small class="muted-small">الدورة تُفتح للتسجيل من أسبوع قبل بدايتها حتى أسبوع بعدها.</small></div>');
+    }
+    /* صفحة الجدول تُضاف للقائمة */
+    var TT_SECTION = document.createElement('section'); TT_SECTION.id = 'pv-timetable'; TT_SECTION.className = 'qu-pg';
+    var anchor = document.getElementById('pv-set'); if (anchor) anchor.parentNode.insertBefore(TT_SECTION, anchor.nextSibling);
+    var css = document.createElement('style'); css.textContent = 'body.in-portal[data-view=timetable] #admin-dashboard,body.in-portal[data-view=timetable] #student-dashboard{display:flex!important}body.in-portal[data-view=timetable] #pv-timetable{display:block!important}'; document.head.appendChild(css);
+    setInterval(function () {
+        if (!currentUser) return;
+        var base = document.querySelector('#pv-side .pv-it[data-id="guide"]'); if (!base || document.querySelector('#pv-side .pv-it[data-id="timetable"]')) return;
+        var c = base.cloneNode(true); c.dataset.id = 'timetable'; c.setAttribute('onclick', "pvShow('timetable')"); var ic = c.querySelector('i'); if (ic) { ic.className = 'pv-emo'; ic.textContent = '🗓️'; }
+        var tn = Array.prototype.filter.call(c.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn) tn.textContent = 'الجدول الأسبوعي';
+        base.parentNode.insertBefore(c, base);
+    }, 1200);
+})();
+
+</script>
 </body>
 
 </html>
