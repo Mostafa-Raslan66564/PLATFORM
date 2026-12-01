@@ -1,5 +1,5 @@
 // ===== سيرفر بالقرآن نحيا: إشعارات الدفع (Web Push) + رسائل واتساب =====
-// كل المفاتيح والتوكنات تُقرأ من متغيرات البيئة فقط، ولا تُكتب في الكود أبداً.
+// كل المفاتيح والتوكنات تُقرأ من متغيرات البيئة فقط.
 
 const path = require('path');
 const fs = require('fs');
@@ -8,7 +8,7 @@ const webpush = require('web-push');
 
 const PORT = process.env.PORT || 3000;
 
-// مفاتيح VAPID (من متغيرات البيئة فقط)
+// مفاتيح VAPID
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:admin@example.com';
@@ -18,6 +18,9 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
   console.warn('تحذير: VAPID_PUBLIC_KEY أو VAPID_PRIVATE_KEY غير موجود، إشعارات الدفع معطّلة.');
 }
 
+// سر الإرسال (لحماية /api/push)
+const PUSH_SECRET = process.env.PUSH_SECRET;
+
 // إعدادات WaAPI (واتساب)
 const WAAPI_TOKEN = process.env.WAAPI_TOKEN;
 const WAAPI_INSTANCE_ID = process.env.WAAPI_INSTANCE_ID;
@@ -25,7 +28,7 @@ const WAAPI_URL = WAAPI_INSTANCE_ID
   ? `https://waapi.app/api/v1/instances/${WAAPI_INSTANCE_ID}/client/action/send-message`
   : null;
 
-// مكان حفظ الاشتراكات (ملف JSON بجانب السيرفر)
+// ملف حفظ الاشتراكات
 const SUBS_FILE = path.join(__dirname, 'subscriptions.json');
 function readSubs() {
   try { return JSON.parse(fs.readFileSync(SUBS_FILE, 'utf8')); } catch (e) { return []; }
@@ -38,7 +41,7 @@ const app = express();
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// الملفات العامة فقط من مجلد public (لا يُعرض server.js ولا المفاتيح)
+// الملفات العامة فقط من مجلد public
 app.use(express.static(path.join(__dirname, 'public')));
 
 // تسجيل جهاز جديد للإشعارات
@@ -55,8 +58,11 @@ app.post('/subscribe', (req, res) => {
   res.status(201).json({ success: true, message: 'تم تسجيل الاشتراك بنجاح' });
 });
 
-// إرسال إشعار دفع لكل الأجهزة المسجّلة
+// إرسال إشعار دفع لكل الأجهزة (محمي بالسر)
 app.post('/api/push', async (req, res) => {
+  if (!PUSH_SECRET || req.get('x-push-secret') !== PUSH_SECRET) {
+    return res.status(401).json({ success: false, message: 'غير مصرّح' });
+  }
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
     return res.status(503).json({ success: false, message: 'مفاتيح VAPID غير مضبوطة على السيرفر' });
   }
@@ -72,7 +78,7 @@ app.post('/api/push', async (req, res) => {
       sent++;
       alive.push(sub);
     } catch (err) {
-      // 404 أو 410 يعني أن الاشتراك انتهى، فنحذفه
+      // 404 أو 410 يعني أن الاشتراك انتهى
       if (err.statusCode !== 404 && err.statusCode !== 410) alive.push(sub);
     }
   }
@@ -80,7 +86,7 @@ app.post('/api/push', async (req, res) => {
   res.json({ success: true, sent, removed: list.length - alive.length });
 });
 
-// إرسال رسالة واتساب عبر WaAPI (يتطلب رقماً صريحاً في الطلب)
+// إرسال رسالة واتساب (يتطلب رقماً صريحاً، ومحمي بالسر)
 function formatChatId(to) {
   const t = String(to || '').trim();
   if (t.endsWith('@c.us') || t.endsWith('@g.us')) return t;
@@ -89,6 +95,9 @@ function formatChatId(to) {
 }
 
 app.post('/api/notify', async (req, res) => {
+  if (!PUSH_SECRET || req.get('x-push-secret') !== PUSH_SECRET) {
+    return res.status(401).json({ success: false, message: 'غير مصرّح' });
+  }
   const { to, chatId, body, message } = req.body || {};
   const chat = formatChatId(chatId || to);
   const text = body || message;
