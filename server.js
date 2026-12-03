@@ -1,135 +1,428 @@
-// ===== سيرفر بالقرآن نحيا: إشعارات الدفع (Web Push) + رسائل واتساب =====
-// كل المفاتيح والأسرار تُقرأ من متغيرات البيئة فقط.
-
+const express = require('express');
 const path = require('path');
 const fs = require('fs');
-const express = require('express');
-const webpush = require('web-push');
+const crypto = require('crypto');
+const os = require('os');
+const { promisify } = require('util');
 
-const PORT = process.env.PORT || 3000;
-
-// مفاتيح VAPID (تُولَّد مرة واحدة بالأمر: npx web-push generate-vapid-keys)
-const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:admin@example.com';
-const PUSH_READY = !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
-if (PUSH_READY) {
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
-} else {
-  console.warn('تحذير: مفاتيح VAPID غير مضبوطة، إشعارات الدفع معطّلة.');
-}
-
-// سر الإرسال: يجب أن يطابق QU_PUSH_SECRET داخل public/push-notifications.js
-const PUSH_SECRET = process.env.PUSH_SECRET || '';
-
-// إعدادات WaAPI (واتساب)
-const WAAPI_TOKEN = process.env.WAAPI_TOKEN;
-const WAAPI_INSTANCE_ID = process.env.WAAPI_INSTANCE_ID;
-const WAAPI_URL = WAAPI_INSTANCE_ID
-  ? `https://waapi.app/api/v1/instances/${WAAPI_INSTANCE_ID}/client/action/send-message`
-  : null;
-
-// ملف الاشتراكات (كل جهاز: endpoint + مفاتيح + بريد الحساب المسجَّل عليه)
-const SUBS_FILE = path.join(__dirname, 'subscriptions.json');
-function readSubs() {
-  try { return JSON.parse(fs.readFileSync(SUBS_FILE, 'utf8')); } catch (e) { return []; }
-}
-function writeSubs(list) {
-  fs.writeFileSync(SUBS_FILE, JSON.stringify(list, null, 2));
-}
-const lc = (s) => String(s || '').trim().toLowerCase();
-const authorized = (req) => !!PUSH_SECRET && req.get('x-push-secret') === PUSH_SECRET;
+// دعم fetch في بيئة Node.js (يعمل مباشرة في Node 18+، أو عبر node-fetch في النسخ الأقدم)
+const fetchFn =
+  typeof fetch === 'function'
+    ? fetch
+    : (...args) => import('node-fetch').then(({ default: f }) => f(...args));
 
 const app = express();
-app.use(express.json({ limit: '100kb' }));
-app.use(express.urlencoded({ extended: true }));
-
-// الملفات العامة فقط من مجلد public (index.html و sw.js و push-notifications.js و logo.png)
-app.use(express.static(path.join(__dirname, 'public')));
-
-// المفتاح العام يأتي من السيرفر، فيتطابق دائماً مع المفتاح الخاص
-app.get('/api/vapid-public-key', (req, res) => {
-  if (!PUSH_READY) return res.status(503).json({ success: false, message: 'مفاتيح VAPID غير مضبوطة' });
-  res.json({ key: VAPID_PUBLIC_KEY });
-});
-
-// تسجيل جهاز للإشعارات مع بريد الحساب الذي يستخدمه
-// يقبل { subscription, email } أو اشتراكاً مباشراً
-app.post('/subscribe', (req, res) => {
-  const body = req.body || {};
-  const sub = body.subscription && body.subscription.endpoint ? body.subscription : body;
-  if (!sub || !sub.endpoint) {
-    return res.status(400).json({ success: false, message: 'بيانات الاشتراك غير صالحة' });
+const PORT = process.env.PORT || 3000;
+const webPush = require('web-push');
+const pbkdf2 = promisify(crypto.pbkdf2);
+const SYNC_DB_URL = String(process.env.PUSH_SYNC_DB_URL || 'https://platform-ac62f-default-rtdb.firebaseio.com').replace(/\/+$/, '');
+const SYNC_DB_TOKEN = process.env.PUSH_SYNC_DB_TOKEN || '';
+const PUSH_DATA_DIR = process.env.PUSH_DATA_DIR || path.join(os.homedir(), '.qu-push-data');
+const PUSH_STATE_FILE = path.join(PUSH_DATA_DIR, 'state.json');
+const PUSH_AUTH_SECRET = process.env.PUSH_AUTH_SECRET || '';
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || '';
+let PUSH_READY = !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && VAPID_SUBJECT && PUSH_AUTH_SECRET.length >= 32);
+const TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
+const authAttempts = new Map();
+if (PUSH_READY) {
+  try {
+    webPush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  } catch (error) {
+    PUSH_READY = false;
+    console.error('إعدادات VAPID غير صالحة:', error.message);
   }
-  // الجهاز الواحد يرتبط بآخر حساب سجّل الدخول عليه
-  const list = readSubs().filter((s) => s.endpoint !== sub.endpoint);
-  list.push({ endpoint: sub.endpoint, keys: sub.keys, expirationTime: sub.expirationTime || null, email: lc(body.email), updated: Date.now() });
-  writeSubs(list);
-  res.status(201).json({ success: true, message: 'تم تسجيل الاشتراك بنجاح' });
-});
-
-// إرسال إشعار دفع (محمي بالسر)
-// to: قائمة بريدات. إن كانت فارغة يُرسل لكل الأجهزة.
-app.post('/api/push', async (req, res) => {
-  if (!authorized(req)) return res.status(401).json({ success: false, message: 'غير مصرّح' });
-  if (!PUSH_READY) return res.status(503).json({ success: false, message: 'مفاتيح VAPID غير مضبوطة على السيرفر' });
-
-  const { title, body, url, tag, to } = req.body || {};
-  const targets = (Array.isArray(to) ? to : (to ? [to] : [])).map(lc).filter(Boolean);
-  const payload = JSON.stringify({ title: title || 'بالقرآن نحيا', body: body || '', url: url || '/', tag: tag || undefined });
-
-  const list = readSubs();
-  const selected = targets.length ? list.filter((s) => targets.includes(lc(s.email))) : list;
-
-  const results = await Promise.allSettled(selected.map((sub) => webpush.sendNotification(sub, payload)));
-  const dead = new Set();
-  let sent = 0;
-  results.forEach((r, i) => {
-    if (r.status === 'fulfilled') { sent++; return; }
-    const code = r.reason && r.reason.statusCode;
-    // 404 أو 410 يعني أن الاشتراك انتهى
-    if (code === 404 || code === 410) dead.add(selected[i].endpoint);
-  });
-  if (dead.size) writeSubs(readSubs().filter((s) => !dead.has(s.endpoint)));
-  res.json({ success: true, sent, devices: selected.length, removed: dead.size });
-});
-
-// إرسال رسالة واتساب (محمي بالسر)
-function formatChatId(to) {
-  const t = String(to || '').trim();
-  if (t.endsWith('@c.us') || t.endsWith('@g.us')) return t;
-  const digits = t.replace(/\D/g, '');
-  return digits ? `${digits}@c.us` : null;
 }
 
-app.post('/api/notify', async (req, res) => {
-  if (!authorized(req)) return res.status(401).json({ success: false, message: 'غير مصرّح' });
-  const { to, chatId, body, message } = req.body || {};
-  const chat = formatChatId(chatId || to);
-  const text = body || message;
+// إعدادات WaAPI
+const WAAPI_TOKEN = process.env.WAAPI_TOKEN || 'YOUR_API_TOKEN';
+const WAAPI_INSTANCE_ID = process.env.WAAPI_INSTANCE_ID || '108518';
+const WAAPI_URL = `https://waapi.app/api/v1/instances/${WAAPI_INSTANCE_ID}/client/action/send-message`;
 
-  if (!chat) return res.status(400).json({ success: false, message: 'الرقم مطلوب' });
-  if (!text) return res.status(400).json({ success: false, message: 'نص الرسالة مطلوب' });
-  if (!WAAPI_URL || !WAAPI_TOKEN) {
-    return res.status(503).json({ success: false, message: 'إعدادات واتساب غير مضبوطة على السيرفر' });
-  }
+// قراءة بيانات JSON و x-www-form-urlencoded
+app.use(express.json({ limit: '32kb' }));
+app.use(express.urlencoded({ extended: true }));
 
+// تقديم ملفات الواجهة الأمامية (مثل index.html) إذا كانت في المجلد الرئيسي
+app.use(express.static(path.join(__dirname)));
+
+function loadPushState() {
   try {
-    const r = await fetch(WAAPI_URL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${WAAPI_TOKEN}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chatId: chat, message: text }),
-    });
-    const raw = await r.text();
-    let data; try { data = JSON.parse(raw); } catch (e) { data = raw; }
-    if (!r.ok) return res.status(502).json({ success: false, message: 'فشل إرسال الواتساب', waapi: data });
-    res.json({ success: true, message: 'تم إرسال الرسالة', waapi: data });
-  } catch (err) {
-    console.error('خطأ أثناء الإرسال:', err.message);
-    res.status(500).json({ success: false, message: 'خطأ في السيرفر أثناء الإرسال' });
+    const state = JSON.parse(fs.readFileSync(PUSH_STATE_FILE, 'utf8'));
+    return {
+      subscriptions: Array.isArray(state.subscriptions) ? state.subscriptions : [],
+      seenNotificationIds: Array.isArray(state.seenNotificationIds) ? state.seenNotificationIds : [],
+      delivered: state.delivered && typeof state.delivered === 'object' ? state.delivered : {},
+      initialized: state.initialized === true,
+    };
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.error('تعذّر قراءة بيانات Web Push:', error.message);
+    return { subscriptions: [], seenNotificationIds: [], delivered: {}, initialized: false };
+  }
+}
+
+const pushState = loadPushState();
+let persistQueue = Promise.resolve();
+
+function persistPushState() {
+  const snapshot = JSON.stringify(pushState);
+  persistQueue = persistQueue.catch(() => {}).then(async () => {
+    await fs.promises.mkdir(PUSH_DATA_DIR, { recursive: true, mode: 0o700 });
+    const temporaryFile = PUSH_STATE_FILE + '.tmp';
+    await fs.promises.writeFile(temporaryFile, snapshot, { encoding: 'utf8', mode: 0o600 });
+    await fs.promises.rename(temporaryFile, PUSH_STATE_FILE);
+  });
+  return persistQueue;
+}
+
+function base64Url(value) {
+  return Buffer.from(value).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+
+function decodeBase64Url(value) {
+  const normalized = String(value).replace(/-/g, '+').replace(/_/g, '/');
+  return Buffer.from(normalized + '='.repeat((4 - normalized.length % 4) % 4), 'base64');
+}
+
+function createPushToken(email) {
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const payload = base64Url(JSON.stringify({ sub: email, iat: now, exp: now + TOKEN_TTL_SECONDS }));
+  const body = header + '.' + payload;
+  const signature = crypto.createHmac('sha256', PUSH_AUTH_SECRET).update(body).digest();
+  return body + '.' + base64Url(signature);
+}
+
+function verifyPushToken(token) {
+  if (!PUSH_AUTH_SECRET || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const body = parts[0] + '.' + parts[1];
+  const expected = crypto.createHmac('sha256', PUSH_AUTH_SECRET).update(body).digest();
+  const actual = decodeBase64Url(parts[2]);
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return null;
+  try {
+    const claims = JSON.parse(decodeBase64Url(parts[1]).toString('utf8'));
+    if (!claims.sub || !Number.isFinite(claims.exp) || claims.exp <= Date.now() / 1000) return null;
+    return String(claims.sub).trim().toLowerCase();
+  } catch (error) {
+    return null;
+  }
+}
+
+function pushIdentity(req, res, next) {
+  const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') || '');
+  const email = match && verifyPushToken(match[1]);
+  if (!email) return res.status(401).json({ success: false, message: 'انتهت صلاحية التحقق. أعد تسجيل الدخول.' });
+  req.pushEmail = email;
+  next();
+}
+
+function authRateLimit(req, res, next) {
+  const now = Date.now();
+  const key = req.ip || req.socket.remoteAddress || 'unknown';
+  const entry = authAttempts.get(key);
+  if (entry && now - entry.started < 60000 && entry.count >= 10) {
+    return res.status(429).json({ success: false, message: 'محاولات كثيرة. حاول بعد دقيقة.' });
+  }
+  if (!entry || now - entry.started >= 60000) authAttempts.set(key, { started: now, count: 1 });
+  else entry.count++;
+  next();
+}
+
+function decodeFirebaseKeys(value) {
+  if (Array.isArray(value)) return value.map(decodeFirebaseKeys);
+  if (!value || typeof value !== 'object') return value;
+  const decoded = {};
+  Object.entries(value).forEach(([key, item]) => {
+    decoded[key.replace(/%2E|%24|%23|%5B|%5D|%2F/gi, part => ({
+      '%2E': '.', '%24': '$', '%23': '#', '%5B': '[', '%5D': ']', '%2F': '/',
+    })[part.toUpperCase()]) ] = decodeFirebaseKeys(item);
+  });
+  return decoded;
+}
+
+async function loadSharedAppData() {
+  const headers = { Accept: 'application/json' };
+  if (SYNC_DB_TOKEN) headers.Authorization = 'Bearer ' + SYNC_DB_TOKEN;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetchFn(SYNC_DB_URL + '/qu/data.json', { headers, signal: controller.signal });
+    if (!response.ok) throw new Error('تعذّر قراءة بيانات الحسابات من قاعدة المزامنة (' + response.status + ')');
+    return decodeFirebaseKeys(await response.json());
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function accountExists(data, email) {
+  return email === String(data.adminEmail || '').trim().toLowerCase()
+    || (Array.isArray(data.users) && data.users.some(user => user && String(user.email || '').trim().toLowerCase() === email))
+    || (Array.isArray(data.students) && data.students.some(student => student && String(student.email || '').trim().toLowerCase() === email));
+}
+
+async function verifyAccountPassword(data, email, password) {
+  const creds = data.creds && data.creds[email];
+  if (creds && /^[a-f0-9]{32}$/i.test(String(creds.salt || ''))
+      && /^[a-f0-9]{64}$/i.test(String(creds.hash || '')) && !creds.reset) {
+    const actual = await pbkdf2(String(password), Buffer.from(creds.salt, 'hex'), 120000, 32, 'sha256');
+    const expected = Buffer.from(creds.hash, 'hex');
+    return crypto.timingSafeEqual(actual, expected);
+  }
+  const people = (Array.isArray(data.users) ? data.users : []).concat(Array.isArray(data.students) ? data.students : []);
+  const account = people.find(person => person && String(person.email || '').trim().toLowerCase() === email);
+  if (!account || typeof account.pass !== 'string' || account.pass.length === 0) return false;
+  const actual = Buffer.from(String(password));
+  const expected = Buffer.from(account.pass);
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
+function cleanSubscription(value) {
+  if (!value || typeof value !== 'object' || typeof value.endpoint !== 'string') return null;
+  let endpoint;
+  try {
+    endpoint = new URL(value.endpoint);
+    const allowedHosts = ['fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'];
+    const trustedHost = allowedHosts.some(host => endpoint.hostname === host || endpoint.hostname.endsWith('.' + host));
+    if (endpoint.protocol !== 'https:' || endpoint.port || endpoint.username || endpoint.password
+        || endpoint.hash || !trustedHost || value.endpoint.length > 2048) return null;
+  } catch (error) {
+    return null;
+  }
+  const keys = value.keys;
+  if (!keys || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string') return null;
+  if (!/^[A-Za-z0-9_-]+$/.test(keys.p256dh) || !/^[A-Za-z0-9_-]+$/.test(keys.auth)) return null;
+  if (decodeBase64Url(keys.p256dh).length !== 65 || decodeBase64Url(keys.auth).length !== 16) return null;
+  return { endpoint: endpoint.href, keys: { p256dh: keys.p256dh, auth: keys.auth } };
+}
+
+app.get('/api/push/public-key', (req, res) => {
+  if (!PUSH_READY) return res.status(503).json({ success: false, message: 'إعدادات Web Push غير مكتملة على الخادم.' });
+  res.json({ success: true, publicKey: VAPID_PUBLIC_KEY });
+});
+
+app.post('/api/push/auth', authRateLimit, async (req, res) => {
+  if (!PUSH_READY) return res.status(503).json({ success: false, message: 'إعدادات Web Push غير مكتملة على الخادم.' });
+  const email = String(req.body && req.body.email || '').trim().toLowerCase();
+  const password = req.body && req.body.password;
+  if (!email || email.length > 254 || typeof password !== 'string' || password.length > 1024) {
+    return res.status(400).json({ success: false, message: 'أدخل البريد وكلمة المرور.' });
+  }
+  try {
+    const data = await loadSharedAppData();
+    if (!accountExists(data, email) || !(await verifyAccountPassword(data, email, password))) {
+      return res.status(401).json({ success: false, message: 'تعذّر التحقق من بيانات الحساب. تأكد من مزامنة كلمة المرور ثم أعد المحاولة.' });
+    }
+    return res.json({ success: true, token: createPushToken(email), expiresIn: TOKEN_TTL_SECONDS });
+  } catch (error) {
+    console.error('تعذّر التحقق من حساب Web Push:', error.message);
+    return res.status(503).json({ success: false, message: 'تعذّر الاتصال بقاعدة الحسابات المشتركة.' });
   }
 });
 
+app.post('/api/push/subscribe', pushIdentity, async (req, res) => {
+  const subscription = cleanSubscription(req.body && req.body.subscription);
+  if (!subscription) return res.status(400).json({ success: false, message: 'بيانات اشتراك الجهاز غير صالحة.' });
+  const existing = pushState.subscriptions.find(item => item.subscription.endpoint === subscription.endpoint);
+  const count = pushState.subscriptions.filter(item => item.email === req.pushEmail).length;
+  if (!existing && count >= 10) return res.status(429).json({ success: false, message: 'وصلت إلى حد 10 أجهزة لهذا الحساب.' });
+  const record = { email: req.pushEmail, subscription, updatedAt: Date.now() };
+  if (existing) Object.assign(existing, record);
+  else pushState.subscriptions.push(record);
+  try {
+    await persistPushState();
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('تعذّر حفظ اشتراك Web Push:', error.message);
+    return res.status(500).json({ success: false, message: 'تعذّر حفظ اشتراك هذا الجهاز.' });
+  }
+});
+
+app.post('/api/push/unsubscribe', pushIdentity, async (req, res) => {
+  const endpoint = String(req.body && req.body.endpoint || '');
+  const before = pushState.subscriptions.length;
+  pushState.subscriptions = pushState.subscriptions.filter(item => !(item.email === req.pushEmail && item.subscription.endpoint === endpoint));
+  if (before === pushState.subscriptions.length) return res.json({ success: true });
+  try {
+    await persistPushState();
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('تعذّر حذف اشتراك Web Push:', error.message);
+    return res.status(500).json({ success: false, message: 'تعذّر إيقاف اشتراك هذا الجهاز.' });
+  }
+});
+
+function inboxItems(data) {
+  const inbox = data && data.inbox && typeof data.inbox === 'object' ? data.inbox : {};
+  const result = [];
+  Object.entries(inbox).forEach(([email, value]) => {
+    const messages = Array.isArray(value) ? value : (value && typeof value === 'object' ? Object.values(value) : []);
+    messages.forEach(item => {
+      if (item && item.id && item.title && item.read !== true) {
+        result.push({ email: email.toLowerCase(), item });
+      }
+    });
+  });
+  return result;
+}
+
+async function deliverPush(email, item) {
+  const payload = JSON.stringify({
+    id: String(item.id),
+    title: String(item.title).slice(0, 120),
+    body: String(item.text || '').slice(0, 500),
+    url: './?quNotification=' + encodeURIComponent(String(item.id)),
+    icon: './شعار.png',
+    tag: String(item.id),
+    recipient: email,
+    timestamp: Number(item.ts) || Date.now(),
+    read: false,
+    data: item.ref || {},
+  });
+  const targets = pushState.subscriptions.filter(record => record.email === email);
+  for (const record of targets) {
+    const deliveryKey = crypto.createHash('sha256').update(record.subscription.endpoint + '|' + email + '|' + item.id).digest('hex');
+    if (pushState.delivered[deliveryKey]) continue;
+    try {
+      await webPush.sendNotification(record.subscription, payload, { TTL: 86400, urgency: 'normal' });
+      pushState.delivered[deliveryKey] = Date.now();
+    } catch (error) {
+      if (error.statusCode === 404 || error.statusCode === 410) {
+        pushState.subscriptions = pushState.subscriptions.filter(saved => saved.subscription.endpoint !== record.subscription.endpoint);
+        pushState.delivered[deliveryKey] = Date.now();
+      } else {
+        console.error('تعذّر إرسال Web Push:', error.statusCode || error.message);
+      }
+    }
+  }
+}
+
+let inboxPolling = false;
+async function pollNotificationInbox() {
+  if (!PUSH_READY || inboxPolling) return;
+  inboxPolling = true;
+  try {
+    const data = await loadSharedAppData();
+    const messages = inboxItems(data);
+    if (!pushState.initialized) {
+      pushState.seenNotificationIds = messages.map(entry => entry.email + ':' + entry.item.id).slice(-20000);
+      pushState.initialized = true;
+      await persistPushState();
+      return;
+    }
+    const seen = new Set(pushState.seenNotificationIds);
+    let changed = false;
+    for (const entry of messages) {
+      const key = entry.email + ':' + entry.item.id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pushState.seenNotificationIds.push(key);
+      changed = true;
+      await deliverPush(entry.email, entry.item);
+    }
+    if (pushState.seenNotificationIds.length > 20000) {
+      pushState.seenNotificationIds = pushState.seenNotificationIds.slice(-20000);
+      changed = true;
+    }
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    Object.keys(pushState.delivered).forEach(key => {
+      if (pushState.delivered[key] < cutoff) {
+        delete pushState.delivered[key];
+        changed = true;
+      }
+    });
+    if (changed) await persistPushState();
+  } catch (error) {
+    console.error('تعذّر فحص صندوق إشعارات Web Push:', error.message);
+  } finally {
+    inboxPolling = false;
+  }
+}
+
+// تنسيق الرقم إلى صيغة chatId الخاصة بـ WaAPI مثل 96179369895@c.us
+function formatChatId(to) {
+  if (!to) return '96179369895@c.us';
+  const trimmed = String(to).trim();
+  if (trimmed.endsWith('@c.us') || trimmed.endsWith('@g.us')) {
+    return trimmed;
+  }
+  const digitsOnly = trimmed.replace(/\D/g, '');
+  return `${digitsOnly}@c.us`;
+}
+
+// دالة إرسال رسالة واتساب عبر WaAPI
+async function sendWhatsAppMessage({ to, body }) {
+  const chatId = formatChatId(to);
+
+  const requestOptions = {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${WAAPI_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      chatId,
+      message: body,
+    }),
+  };
+
+  const response = await fetchFn(WAAPI_URL, requestOptions);
+  const resultText = await response.text();
+
+  try {
+    return { ok: response.ok, status: response.status, data: JSON.parse(resultText) };
+  } catch {
+    return { ok: response.ok, status: response.status, data: resultText };
+  }
+}
+
+// نقطة استقبال طلبات الدفع أو الإشعارات
+app.post('/api/notify', async (req, res) => {
+  const { to, chatId, body, message } = req.body || {};
+  const targetRecipient = chatId || to || '96179369895@c.us';
+  const messageText = body || message || 'Hello from the API';
+
+  try {
+    const whatsappResult = await sendWhatsAppMessage({
+      to: targetRecipient,
+      body: messageText,
+    });
+
+    console.log('نتيجة WaAPI:', whatsappResult);
+
+    if (!whatsappResult.ok) {
+      return res.status(502).json({
+        success: false,
+        message: 'تم استلام الطلب لكن فشل إرسال رسالة الواتساب',
+        waapi: whatsappResult.data,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'تم استلام الطلب وإرسال رسالة الواتساب بنجاح',
+      waapi: whatsappResult.data,
+    });
+  } catch (error) {
+    console.error('خطأ أثناء إرسال رسالة WaAPI:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'حدث خطأ في السيرفر أثناء محاولة الإرسال',
+      error: error.message,
+    });
+  }
+});
+
+// تشغيل السيرفر
 app.listen(PORT, () => {
   console.log(`السيرفر يعمل على المنفذ ${PORT}`);
+  if (!PUSH_READY) {
+    console.warn('إشعارات Web Push غير مفعّلة: اضبط مفاتيح VAPID وPUSH_AUTH_SECRET (32 حرفاً عشوائياً على الأقل).');
+    return;
+  }
+  pollNotificationInbox();
+  const timer = setInterval(pollNotificationInbox, 15000);
+  if (typeof timer.unref === 'function') timer.unref();
 });
