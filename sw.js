@@ -1,35 +1,37 @@
-/* Service worker: يعرض إشعارات المنصة في شريط إشعارات الهاتف ويفتح الموقع عند الضغط عليها */
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('push', e => {
-  let d = {};
-  try { d = e.data ? e.data.json() : {}; }
-  catch (error) { d = { title: 'بالقرآن نحيا', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (windows.some(client => client.visibilityState === 'visible')) return;
-    await self.registration.showNotification(d.title || 'بالقرآن نحيا', {
-      body: d.body || '',
-      dir: 'rtl',
+// عامل الخدمة: يستقبل إشعارات الدفع ويعرضها حتى لو الموقع مغلق
+self.addEventListener('install', () => { self.skipWaiting(); });
+self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
+
+self.addEventListener('push', (event) => {
+  let data = { title: 'بالقرآن نحيا', body: 'لديك تنبيه جديد من الموقع.', url: '/' };
+  if (event.data) {
+    try { data = { ...data, ...event.data.json() }; }
+    catch (e) { data.body = event.data.text(); }
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: '/logo.png',
+      badge: '/logo.png',
+      tag: data.tag || ('qu-' + Date.now()),
       lang: 'ar',
-      icon: d.icon || './شعار.png',
-      badge: d.icon || './شعار.png',
-      vibrate: [200, 100, 200],
-      tag: d.tag || d.id || undefined,
-      data: { url: d.url || './', id: d.id || '', recipient: d.recipient || '', ref: d.data || {} },
-    });
-  })());
+      dir: 'rtl',
+      data: { url: data.url || '/' }
+    })
+  );
 });
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  e.waitUntil((async () => {
-    const destination = new URL(e.notification.data && e.notification.data.url || './', self.registration.scope).href;
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const client of windows) {
-      if (new URL(client.url).origin !== new URL(destination).origin) continue;
-      if ('navigate' in client && client.url !== destination) await client.navigate(destination);
-      return client.focus();
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of list) {
+      if ('focus' in client) {
+        try { await client.navigate(targetUrl); } catch (e) { }
+        return client.focus();
+      }
     }
-    return self.clients.openWindow(destination);
+    if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
   })());
 });
