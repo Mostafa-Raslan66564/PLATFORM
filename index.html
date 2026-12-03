@@ -10,6 +10,25 @@
             cursor: pointer
         }
 
+        function primeSessionAccount(user) {
+            if ( !user || !user.email) return;
+            if (user.owner) appData.adminEmail=user.email;
+            const email=String(user.email).trim().toLowerCase();
+
+            if ( !(appData.students || []).some(record=> String(record.email || '').toLowerCase()===email) && !(appData.users || []).some(record=> String(record.email || '').toLowerCase()===email)) {
+                appData.students.push({
+                    email, name: user.name || '', role: user.role || 'طالب',
+                    accountStatus: 'approved', emailVerified: user.emailVerified===true
+                });
+        }
+
+        appData.creds[email]= {
+            must: ! !user.must, reset: ! !user.must
+        }
+
+        ;
+        }
+
         td.cell-email:active,
         td.cell-phone:active {
             opacity: .6
@@ -1287,6 +1306,94 @@
                 background: transparent;
                 border: 0;
                 box-shadow: none
+            }
+
+            @media (max-width: 768px) {
+                #admin-dashboard .table-container {
+                    overflow: visible !important;
+                    max-height: none !important;
+                }
+
+                #admin-dashboard .table-container>table {
+                    display: block !important;
+                    width: 100% !important;
+                    min-width: 0 !important;
+                    table-layout: fixed;
+                }
+
+                #admin-dashboard .table-container thead {
+                    display: none !important;
+                }
+
+                #admin-dashboard .table-container tbody {
+                    display: block;
+                    width: 100%;
+                }
+
+                #admin-dashboard .table-container tbody tr {
+                    display: flex;
+                    flex-direction: column;
+                    width: 100%;
+                    min-width: 0;
+                    margin: 0 0 14px;
+                    padding: 12px;
+                    border: 1px solid var(--border-color);
+                    border-top: 4px solid var(--gold-2, var(--accent-color));
+                    border-radius: 16px;
+                    background: var(--card-bg);
+                    box-shadow: var(--shadow);
+                }
+
+                #admin-dashboard .table-container tbody td {
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 12px;
+                    width: 100%;
+                    min-width: 0 !important;
+                    padding: 8px 2px;
+                    white-space: normal !important;
+                    overflow-wrap: anywhere;
+                    border: 0;
+                    border-bottom: 1px dashed var(--border-color);
+                    text-align: right;
+                }
+
+                #admin-dashboard .table-container tbody td::before {
+                    content: attr(data-label);
+                    flex: 0 0 auto;
+                    font-weight: 700;
+                    color: var(--text-muted);
+                }
+
+                #students-table-body td[data-c=avatar],
+                #students-table-body td[data-c=name],
+                #students-table-body td[data-c=actions] {
+                    justify-content: center;
+                }
+
+                #students-table-body td[data-c=avatar]::before,
+                #students-table-body td[data-c=name]::before,
+                #students-table-body td[data-c=actions]::before {
+                    display: none;
+                }
+
+                #admin-dashboard .table-container th,
+                #admin-dashboard .table-container td {
+                    position: static !important;
+                    left: auto !important;
+                    right: auto !important;
+                    box-shadow: none !important;
+                    background: transparent;
+                }
+
+                #students-table-body td[colspan] {
+                    display: block;
+                    text-align: center;
+                }
+
+                #students-table-body td[colspan]::before {
+                    display: none;
+                }
             }
 
             #admin-dashboard .table-container>table {
@@ -2622,6 +2729,99 @@
 
             body {
                 background: #fff
+            }
+
+            body.in-portal[data-view=students] header {
+                display: flex !important;
+                justify-content: center !important;
+                padding: 0 0 8mm !important;
+                color: #0f172a !important;
+                background: #fff !important;
+                border-bottom: 2px solid #1b4332;
+            }
+
+            body.in-portal[data-view=students] header .header-controls,
+            body.in-portal[data-view=students] #pv-burger,
+            body.in-portal[data-view=students] #pv-title,
+            body.in-portal[data-view=students] #pv-user {
+                display: none !important;
+            }
+
+            body.in-portal[data-view=students] header .logo-area {
+                display: flex !important;
+                align-items: center;
+                gap: 10px;
+            }
+
+            body.in-portal[data-view=students] header .platform-logo {
+                display: block !important;
+                width: 54px !important;
+                height: 54px !important;
+                object-fit: contain;
+            }
+
+            body.in-portal[data-view=students] #admin-dashboard .table-container {
+                overflow: visible !important;
+                max-height: none !important;
+                border: 0 !important;
+                box-shadow: none !important;
+            }
+
+            body.in-portal[data-view=students] #admin-dashboard .table-container>table {
+                display: table !important;
+                min-width: 0 !important;
+                table-layout: auto !important;
+                border-collapse: collapse !important;
+            }
+
+            body.in-portal[data-view=students] #admin-dashboard .table-container thead {
+                display: table-header-group !important;
+            }
+
+            body.in-portal[data-view=students] #admin-dashboard .table-container tbody,
+            body.in-portal[data-view=students] #admin-dashboard .table-container tbody tr,
+            body.in-portal[data-view=students] #admin-dashboard .table-container tbody td {
+                display: table-row-group !important;
+            }
+
+            body.in-portal[data-view=students] #admin-dashboard .table-container tbody tr {
+                display: table-row !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+            }
+
+            body.in-portal[data-view=students] #admin-dashboard .table-container tbody td {
+                display: table-cell !important;
+                padding: 5px !important;
+                border: 1px solid #cbd5e1 !important;
+                font-size: 8pt !important;
+                color: #111827 !important;
+            }
+
+            body.in-portal[data-view=students] #admin-dashboard .table-container tbody td::before {
+                display: none !important;
+            }
+
+            body.in-portal[data-view=students] #admin-dashboard .table-container th {
+                position: static !important;
+                padding: 6px !important;
+                background: #1b4332 !important;
+                color: #fff !important;
+                print-color-adjust: exact;
+            }
+
+            body.in-portal[data-view=students] #admin-dashboard .table-container th:nth-child(2),
+            body.in-portal[data-view=students] #admin-dashboard .table-container td:nth-child(2),
+            body.in-portal[data-view=students] #admin-dashboard .table-container th:nth-child(10),
+            body.in-portal[data-view=students] #admin-dashboard .table-container td:nth-child(10),
+            body.in-portal[data-view=students] #admin-dashboard .table-container th:nth-child(11),
+            body.in-portal[data-view=students] #admin-dashboard .table-container td:nth-child(11) {
+                display: none !important;
+            }
+
+            body.in-portal[data-view=students] #admin-dashboard .table-container tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
         }
     </style>
@@ -7788,6 +7988,21 @@
                     </div>
                 </div>
 
+                <div class="card" id="login-mfa-card" style="display:none;">
+                    <h3>التحقق بخطوتين</h3>
+                    <p class="muted-small">أدخل الرمز المرسل إلى البريد الإلكتروني المسجل للمسؤول.</p>
+                    <form onsubmit="handleAdminMfa(event)">
+                        <div class="form-group">
+                            <label for="login-mfa-code">رمز التحقق</label>
+                            <input type="text" id="login-mfa-code" inputmode="numeric" autocomplete="one-time-code"
+                                pattern="[0-9]{6}" maxlength="6" required placeholder="••••••">
+                        </div>
+                        <button type="submit" class="btn-primary">تحقق ودخول</button>
+                        <button type="button" class="btn-primary" style="background:#475569;margin-top:8px"
+                            onclick="cancelAdminMfa()">العودة لتسجيل الدخول</button>
+                    </form>
+                </div>
+
                 <div class="card" id="register-card" style="display: none;">
                     <h3>إنشاء حساب جديد بالمنصة</h3>
                     <form onsubmit="handleRegister(event)">
@@ -7800,7 +8015,7 @@
                             <input type="email" id="reg-email" required placeholder="name@example.com">
                         </div>
                         <div class="form-group">
-                            <label>كلمة المرور (افتراضي: 123)</label>
+                            <label>كلمة المرور (8 أحرف على الأقل)</label>
                             <input type="password" id="reg-pass" required minlength="8" autocomplete="new-password"
                                 placeholder="8 أحرف على الأقل">
                         </div>
@@ -7813,16 +8028,35 @@
 
                 <div class="card" id="forgot-card" style="display: none;">
                     <h3>استعادة كلمة المرور</h3>
-                    <form onsubmit="handleForgot(event)">
+                    <form id="forgot-request-form" onsubmit="handleForgot(event)">
                         <div class="form-group">
                             <label>البريد الإلكتروني المسجل</label>
                             <input type="email" id="forgot-target" required placeholder="أدخل البريد الإلكتروني">
                         </div>
-                        <button type="submit" class="btn-primary">إرسال كلمة المرور الافتتاحية (123)</button>
-                        <div class="auth-links">
-                            <a onclick="switchAuthForm('login')">العودة لتسجيل الدخول</a>
-                        </div>
+                        <button type="submit" class="btn-primary">إرسال رمز الاستعادة</button>
                     </form>
+                    <form id="forgot-reset-form" onsubmit="completePasswordReset(event)" style="display:none">
+                        <p class="muted-small">أدخل الرمز المرسل إلى بريدك، ثم اختر كلمة مرور جديدة.</p>
+                        <div class="form-group">
+                            <label for="forgot-code">رمز التحقق</label>
+                            <input type="text" id="forgot-code" inputmode="numeric" autocomplete="one-time-code"
+                                pattern="[0-9]{6}" maxlength="6" required placeholder="••••••">
+                        </div>
+                        <div class="form-group">
+                            <label for="forgot-new-pass">كلمة المرور الجديدة</label>
+                            <input type="password" id="forgot-new-pass" minlength="8" maxlength="256"
+                                autocomplete="new-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="forgot-new-pass-confirm">تأكيد كلمة المرور</label>
+                            <input type="password" id="forgot-new-pass-confirm" minlength="8" maxlength="256"
+                                autocomplete="new-password" required>
+                        </div>
+                        <button type="submit" class="btn-primary">تعيين كلمة المرور</button>
+                        <button type="button" class="btn-action" onclick="restartPasswordReset()">إرسال رمز
+                            جديد</button>
+                    </form>
+                    <div class="auth-links"><a onclick="switchAuthForm('login')">العودة لتسجيل الدخول</a></div>
                 </div>
             </div>
         </section>
@@ -7960,7 +8194,8 @@
                             <option value="blocked">محظور</option>
                             <option value="passed">ناجح (≥ 70)</option>
                             <option value="failed">راسب (&lt; 70)</option>
-                        </select><button type="button" class="btn-action" onclick="clearStudentFilters()">مسح الفلاتر</button>
+                        </select><button type="button" class="btn-action" onclick="clearStudentFilters()">مسح
+                            الفلاتر</button>
                         <span id="student-filter-count" class="muted-small" aria-live="polite"></span>
                     </div>
                 </div>
@@ -8120,10 +8355,10 @@
                 <button type="button" class="btn-primary" style="background:#64748b" onclick="fpEdit()">تعديل</button>
             </div>
             <form id="fp-edit" style="display:none" onsubmit="fpSave(event)">
-                <div class="form-group"><label>كلمة المرور الجديدة (4 أحرف على الأقل)</label><input type="password"
-                        id="fp-1" required minlength="4" autocomplete="new-password"></div>
+                <div class="form-group"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input type="password"
+                        id="fp-1" required minlength="8" maxlength="256" autocomplete="new-password"></div>
                 <div class="form-group"><label>أعد كتابة كلمة المرور الجديدة</label><input type="password" id="fp-2"
-                        required minlength="4" autocomplete="new-password"></div>
+                        required minlength="8" maxlength="256" autocomplete="new-password"></div>
                 <button type="submit" class="btn-primary">حفظ</button>
             </form>
         </div>
@@ -8135,10 +8370,10 @@
             <form onsubmit="pvChangePass(event)">
                 <div class="form-group"><label>كلمة المرور القديمة</label><input type="password" id="cp-old" required
                         autocomplete="current-password"></div>
-                <div class="form-group"><label>كلمة المرور الجديدة (4 أحرف على الأقل)</label><input type="password"
-                        id="cp-1" required minlength="4" autocomplete="new-password"></div>
+                <div class="form-group"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input type="password"
+                        id="cp-1" required minlength="8" maxlength="256" autocomplete="new-password"></div>
                 <div class="form-group"><label>أعد كتابة كلمة المرور الجديدة</label><input type="password" id="cp-2"
-                        required minlength="4" autocomplete="new-password"></div>
+                        required minlength="8" maxlength="256" autocomplete="new-password"></div>
                 <button type="submit" class="btn-primary">حفظ كلمة المرور</button>
             </form>
         </div>
@@ -8222,6 +8457,35 @@
         </div>
     </div>
 
+    <div id="email-verification-modal" class="modal" role="dialog" aria-modal="true"
+        aria-labelledby="email-verification-title" style="z-index:1000000;">
+        <div class="modal-content" style="max-width:480px;">
+            <h3 id="email-verification-title">تأكيد البريد الإلكتروني إلزامي</h3>
+            <p class="muted-small">أكّد بريدك الإلكتروني للمتابعة. لن تتمكن من استخدام المنصة قبل إتمام التحقق.</p>
+            <form id="required-email-form" onsubmit="requestRequiredEmailCode(event)">
+                <div class="form-group">
+                    <label for="required-email">البريد الإلكتروني</label>
+                    <input type="email" id="required-email" required autocomplete="email" maxlength="254">
+                </div>
+                <div class="form-group">
+                    <label for="required-email-password">كلمة المرور لتأكيد الحساب</label>
+                    <input type="password" id="required-email-password" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn-primary">إرسال رمز التأكيد</button>
+            </form>
+            <form id="required-email-code-form" style="display:none" onsubmit="verifyRequiredEmailCode(event)">
+                <div class="form-group">
+                    <label for="required-email-code">رمز التأكيد (6 أرقام)</label>
+                    <input type="text" id="required-email-code" inputmode="numeric" autocomplete="one-time-code"
+                        pattern="[0-9]{6}" maxlength="6" required>
+                </div>
+                <button type="submit" class="btn-primary">تأكيد البريد والمتابعة</button>
+                <button type="button" class="btn-action" style="margin-top:8px"
+                    onclick="restartRequiredEmailCode()">تغيير البريد أو إعادة الطلب</button>
+            </form>
+        </div>
+    </div>
+
     <!-- نافذة تعديل البيانات الشخصية -->
     <div id="edit-my-info-modal" class="modal">
         <div class="modal-content">
@@ -8231,6 +8495,21 @@
                 <div class="form-group">
                     <label>الاسم الكامل</label>
                     <input type="text" id="my-name-input" required>
+                </div>
+                <div class="form-group">
+                    <label>البريد الإلكتروني</label>
+                    <input type="email" id="my-email-input" required autocomplete="email">
+                </div>
+                <div class="form-group" id="my-email-current-pass-group" style="display:none">
+                    <label>كلمة المرور الحالية لتغيير البريد</label>
+                    <input type="password" id="my-email-current-pass" autocomplete="current-password">
+                </div>
+                <div class="form-group" id="my-email-code-group" style="display:none">
+                    <label>رمز تأكيد البريد (6 أرقام)</label>
+                    <input type="text" id="my-email-code" inputmode="numeric" autocomplete="one-time-code"
+                        pattern="[0-9]{6}" maxlength="6">
+                    <button type="button" class="btn-action" style="margin-top:8px" onclick="restartMyEmailCode()">إعادة
+                        طلب الرمز</button>
                 </div>
                 <div class="form-group">
                     <label>رقم الهاتف</label>
@@ -8467,6 +8746,7 @@
         }
 
         function switchAuthForm(formType) {
+            if (window.restartPasswordReset) window.restartPasswordReset(true);
             document.getElementById('login-card').style.display = formType === 'login' ? 'block' : 'none';
             document.getElementById('register-card').style.display = formType === 'register' ? 'block' : 'none';
             document.getElementById('forgot-card').style.display = formType === 'forgot' ? 'block' : 'none';
@@ -8474,30 +8754,8 @@
 
         const FEE_USD = 5;
         const EXEMPT_RE = /المؤسس|مفوض|مساعد إداري|مسؤول/;
-        // قاعدة البيانات الشاملة
-        let appData = loadAppData() || {
-            adminEmail: 'aboualhj8noor@gmail.com',
-            adminPass: '123',
-            users: [
-                { email: 'aboualhj8noor@gmail.com', pass: '123', name: 'مصطفى رسلان', role: 'المؤسس والمدير العام' },
-                { email: 'ghaguwhj@gmail.com', pass: '123', name: 'كريم توفيق عويل', role: 'مفوض عام (لبنان)' }
-            ],
-            classes: [
-                { id: 'C101', name: 'حلقة الإتقان والمنهاج', teacher: 'مصطفى رسلان', schedule: 'السبت والأربعاء 5:00 مساءً' },
-                { id: 'C102', name: 'حلقة حفظ الجزء الثلاثون', teacher: 'كريم توفيق عويل', schedule: 'الأحد والثلثاء 4:00 مساءً' }
-            ],
-            students: [
-                { id: 'QURAN-1001', name: 'محمد عبد القادر عتقي', email: 'etakymouhammad@gmail.com', role: 'طالب', className: 'حلقة الإتقان والمنهاج', phone: '963953218016', location: 'طرابلس', avatar: 'شعار.png', payment: 'مدفوع', grade: null, portion: '-', isBlocked: false, currentMonth: 'تشرين الأول 2026' },
-                { id: 'QURAN-1002', name: 'كريم توفيق عويل', email: 'ghaguwhj@gmail.com', role: 'مفوض عام (لبنان)', className: 'حلقة الإتقان والمنهاج', phone: '96181327673', location: 'طرابلس', avatar: 'شعار.png', payment: 'معفى', grade: null, portion: '-', isBlocked: false, currentMonth: 'تشرين الأول 2026' },
-                { id: 'QURAN-1003', name: 'نزار أحمد الصوفي', email: 'nizarsoufi03@gmail.com', role: 'طالب', className: 'حلقة حفظ الجزء الثلاثون', phone: '96176458626', location: 'أبو سمراء', avatar: 'شعار.png', payment: 'غير مدفوع', grade: null, portion: '-', isBlocked: false, currentMonth: 'تشرين الأول 2026' },
-                { id: 'QURAN-1004', name: 'فاضل محمد الحسين', email: 'fadelhssein069@gmail.com', role: 'طالب', className: 'حلقة حفظ الجزء الثلاثون', phone: '96181357727', location: 'طرابلس', avatar: 'شعار.png', payment: 'غير مدفوع', grade: null, portion: '-', isBlocked: false, currentMonth: 'تشرين الأول 2026' },
-                { id: 'QURAN-1005', name: 'يزن أحمد البابا', email: 'yazanbaba@gmail.com', role: 'طالب', className: 'غير معين', phone: '0096176442142', location: 'أبي سمراء', avatar: 'شعار.png', payment: 'غير مدفوع', grade: null, portion: '-', isBlocked: false, currentMonth: 'تشرين الأول 2026' }
-            ],
-            trash: [],
-            notifications: [
-                { id: 1, title: 'النظام يعمل بكفاءة', text: 'تمت معالجة جميع مسارات الدخول والتسجيل لضمان السلاسة.', time: 'الآن' }
-            ]
-        };
+        // تُحمّل البيانات المشتركة بعد إنشاء جلسة خادمية موثقة فقط.
+        let appData = loadAppData();
 
         function saveData() { applyPaymentRules(); clearTimeout(_saveT); _saveT = setTimeout(flushSave, 250); }
 
@@ -8514,7 +8772,7 @@
             saveData();
         }
 
-        // دالة تسجيل الدخول المحسنة (تسمح بالدخول المباشر كأدمن أو طالب أو بريد مسجل بكلمة 123)
+        // يتحقق الخادم من كلمة المرور والموافقة قبل إصدار جلسة HttpOnly.
         function resolveLoginId(v) {
             v = String(v || '').trim().toLowerCase(); if (!v || v.indexOf('@') >= 0) return v;
             const n = x => String(x || '').toLowerCase().replace(/[\s_]+/g, '-'), q = n(v), all = (appData.students || []).concat(appData.users || []);
@@ -8522,34 +8780,130 @@
             if (!r && /^\d+$/.test(q)) r = all.find(x => x && x.id && n(x.id).endsWith('-' + q));
             return r && r.email ? String(r.email).trim().toLowerCase() : v;
         }
-        async function handleLogin(e) {
-            e.preventDefault();
-            const now = Date.now();
-            if (now < _lockUntil) { showToast('محاولات كثيرة. انتظر ' + Math.ceil((_lockUntil - now) / 1000) + ' ثانية'); return; }
-            if (!window.crypto || !crypto.subtle) { showToast('المتصفح لا يدعم التشفير. افتح الموقع عبر https'); return; }
-            const email = resolveLoginId(document.getElementById('login-email').value);
-            const pass = document.getElementById('login-password').value;
-            try { if (window.__pullNow) await Promise.race([window.__pullNow(), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
-            const user = findAccount(email);
-            let ok = false, must = false;
-            if (user) {
-                const c = (appData.creds || {})[email];
-                const pend = (!c || c.reset) && email !== String(appData.adminEmail || '').toLowerCase();
-                if (pend) { if (window.__syncPending && window.__syncPending()) { showToast('تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم أعد المحاولة.'); return; } ok = true; }
-                else if (c) { ok = (await pbkdf2(pass, c.salt)) === c.hash; must = ok && !!c.must; }
-                else {
-                    const lp = legacyPass(email);
-                    ok = pass === lp;
-                    if (ok) { must = lp === '123'; await setCred(email, pass, must); (appData.users || []).concat(appData.students).forEach(x => { if (String(x.email).toLowerCase() === email) delete x.pass; }); saveData(); }
-                }
+        async function quEmailApi(path, body) {
+            const response = await fetch(path, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+                cache: 'no-store',
+                credentials: 'same-origin'
+            });
+            let result;
+            try { result = await response.json(); }
+            catch (error) { throw new Error('استجابة غير صالحة من خادم البريد.'); }
+            if (!response.ok || !result.success) throw new Error(result.message || 'تعذّر إكمال طلب البريد.');
+            return result;
+        }
+        async function verifyRemoteAccountApproval(email) {
+            const result = await quEmailApi('/api/account/approval-status', { email });
+            return result.status;
+        }
+        function isPrivilegedAccount(user, email) {
+            if (!user) return false;
+            const previous = currentUser;
+            currentUser = user;
+            const role = [user.role, user.title, user.staffTitle].filter(Boolean).join(' ').toLowerCase();
+            try {
+                return String(email || user.email || '').trim().toLowerCase() === String(appData.adminEmail || '').trim().toLowerCase()
+                    || isOwner() || hasStaffAccess(user)
+                    || /مفوض|مؤسس|مدير|إداري|مسؤول|مشرف|منسق|معلم|admin|manager|official|administrator/.test(role);
             }
-            if (!ok) { if (++_fails >= 5) { _lockUntil = Date.now() + 60000; _fails = 0; } showToast('البريد أو كلمة المرور غير صحيحة'); return; }
-            _fails = 0;
-            document.getElementById('login-password').value = '';
+            finally { currentUser = previous; }
+        }
+        let pendingAdminLogin = null;
+        function accountApprovalState(email) {
+            const normalizedEmail = String(email || '').trim().toLowerCase();
+            if (normalizedEmail === String(appData.adminEmail || '').trim().toLowerCase()) return 'approved';
+            const records = (appData.students || []).concat(appData.users || []).filter(record =>
+                record && String(record.email || '').trim().toLowerCase() === normalizedEmail
+            );
+            if (!records.length) return 'missing';
+            if (records.some(record => record.accountStatus === 'rejected')) return 'rejected';
+            if (records.some(record => record.accountStatus === 'pending_approval')) return 'pending_approval';
+            if (records.some(record => record.accountStatus && record.accountStatus !== 'approved')) return 'pending_approval';
+            return 'approved';
+        }
+        function accountApprovalMessage(state) {
+            if (state === 'pending_approval') return 'حسابك بانتظار موافقة الإدارة. لن تتمكن من الدخول قبل اعتماده.';
+            if (state === 'rejected') return 'تم رفض الحساب. تواصل مع إدارة المنصة.';
+            return 'تعذّر التحقق من حالة الحساب. تواصل مع إدارة المنصة.';
+        }
+        function finishLogin(user, must) {
+            const approvalState = accountApprovalState(user && user.email);
+            if (approvalState !== 'approved') {
+                currentUser = null;
+                showToast(accountApprovalMessage(approvalState));
+                return false;
+            }
             currentUser = user;
             showDashboardForRole();
             showToast('تم تسجيل الدخول بنجاح');
             if (must) openModal('setpass-modal');
+            return true;
+        }
+        async function handleLogin(e) {
+            e.preventDefault();
+            const now = Date.now();
+            if (now < _lockUntil) { showToast('محاولات كثيرة. انتظر ' + Math.ceil((_lockUntil - now) / 1000) + ' ثانية'); return; }
+            const email = resolveLoginId(document.getElementById('login-email').value);
+            const pass = document.getElementById('login-password').value;
+            try {
+                const result = await quEmailApi('/api/auth/login', { email, password: pass });
+                document.getElementById('login-password').value = '';
+                _fails = 0;
+                primeSessionAccount(result.user);
+                if (result.requiresMfa) {
+                    const challenge = await quEmailApi('/api/auth/mfa/start', { email: result.user.email, password: pass });
+                    pendingAdminLogin = { email: result.user.email, user: result.user, must: result.user.must, challengeId: challenge.challengeId };
+                    document.getElementById('login-card').style.display = 'none';
+                    document.getElementById('login-mfa-card').style.display = 'block';
+                    document.getElementById('login-mfa-code').value = '';
+                    document.getElementById('login-mfa-code').focus();
+                    showToast('أُرسل رمز التحقق إلى بريد المسؤول');
+                    return;
+                }
+                if (result.user.emailVerified === true) {
+                    await window.__activateSync();
+                    if (!window.__syncReady || !window.__syncReady()) throw new Error('تعذّر تحميل بيانات الحساب الآمنة من الخادم.');
+                    primeSessionAccount(result.user);
+                }
+                finishLogin(result.user, result.user.must);
+            } catch (error) {
+                try { await quEmailApi('/api/auth/logout', {}); } catch (logoutError) { }
+                if (window.__deactivateSync) window.__deactivateSync();
+                if (++_fails >= 5) { _lockUntil = Date.now() + 60000; _fails = 0; }
+                showToast(error.message || 'تعذّر تسجيل الدخول. لم يتم فتح بيانات المنصة.');
+            }
+        }
+        async function handleAdminMfa(e) {
+            e.preventDefault();
+            if (!pendingAdminLogin) { cancelAdminMfa(); return; }
+            const code = document.getElementById('login-mfa-code').value.trim();
+            try {
+                const result = await quEmailApi('/api/auth/mfa/verify', {
+                    challengeId: pendingAdminLogin.challengeId,
+                    code
+                });
+                if (result.email !== pendingAdminLogin.email) throw new Error('تعذّر مطابقة رمز التحقق مع الحساب.');
+                const pending = pendingAdminLogin;
+                pendingAdminLogin = null;
+                await window.__activateSync();
+                if (!window.__syncReady || !window.__syncReady()) throw new Error('تعذّر تحميل بيانات الحساب الآمنة من الخادم.');
+                primeSessionAccount(result.user || pending.user);
+                document.getElementById('login-mfa-card').style.display = 'none';
+                document.getElementById('login-mfa-code').value = '';
+                finishLogin(result.user || pending.user, (result.user || pending.user).must);
+            } catch (error) {
+                try { await quEmailApi('/api/auth/logout', {}); } catch (logoutError) { }
+                if (window.__deactivateSync) window.__deactivateSync();
+                showToast(error.message || 'رمز التحقق غير صحيح.');
+            }
+        }
+        function cancelAdminMfa() {
+            pendingAdminLogin = null;
+            document.getElementById('login-mfa-code').value = '';
+            document.getElementById('login-mfa-card').style.display = 'none';
+            document.getElementById('login-card').style.display = 'block';
         }
 
         function handleGoogleAuth() { showToast('الدخول عبر Google غير مفعّل'); }
@@ -8608,22 +8962,71 @@
             const pass = document.getElementById('reg-pass').value;
             if (name.length < 3) { showToast('أدخل الاسم الثلاثي'); return; }
             if (pass.length < 8) { showToast('كلمة المرور 8 أحرف على الأقل'); return; }
-            if (findAccount(email)) { showToast('هذا البريد مسجل مسبقاً'); return; }
-            if (!window.crypto || !crypto.subtle) { showToast('المتصفح لا يدعم التشفير. افتح الموقع عبر https'); return; }
-            const d = new Date();
-            const st = { id: nextStudentId(), name, email, role: 'طالب', className: 'غير معين', phone: '-', location: '-', avatar: 'شعار.png', payment: 'غير مدفوع', grade: null, portion: '-', isBlocked: false, currentMonth: monthLabel(), joinedAt: d.getTime() };
-            if (d.getDate() > 10) st.freeUntil = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
-            appData.students.push(st);
-            await setCred(email, pass, false);
-            saveData();
-            showToast(st.freeUntil ? 'تم إنشاء الحساب. شهرك الأول مجاني.' : 'تم إنشاء الحساب. يلزم سداد ' + FEE_USD + '$ لتفعيله.');
-            switchAuthForm('login');
+            try {
+                await quEmailApi('/api/auth/register', { name, email, password: pass });
+                document.getElementById('reg-pass').value = '';
+                showToast('تم إنشاء الحساب وهو بانتظار موافقة الإدارة. لن يُتاح الدخول أو عرض البيانات قبل الاعتماد.');
+                switchAuthForm('login');
+            } catch (error) {
+                showToast(error.message || 'تعذّر إنشاء الحساب.');
+            }
         }
 
-        function handleForgot(e) {
+        let passwordResetChallenge = null;
+        async function handleForgot(e) {
             e.preventDefault();
-            showToast('تواصل مع إدارة المنصة لإعادة تعيين كلمة المرور');
-            switchAuthForm('login');
+            const email = document.getElementById('forgot-target').value.trim().toLowerCase();
+            if (!email) { showToast('أدخل البريد الإلكتروني المسجل'); return; }
+            try {
+                const result = await quEmailApi('/api/password-reset/request', { email });
+                passwordResetChallenge = { id: result.challengeId, email };
+                document.getElementById('forgot-request-form').style.display = 'none';
+                document.getElementById('forgot-reset-form').style.display = 'block';
+                document.getElementById('forgot-code').focus();
+                showToast('أُرسل رمز الاستعادة إلى بريدك الإلكتروني');
+            } catch (error) {
+                showToast(error.message || 'تعذّر إرسال رمز الاستعادة');
+            }
+        }
+
+        window.restartPasswordReset = function (clearEmail) {
+            passwordResetChallenge = null;
+            const requestForm = document.getElementById('forgot-request-form');
+            const resetForm = document.getElementById('forgot-reset-form');
+            if (requestForm) requestForm.style.display = 'block';
+            if (resetForm) {
+                resetForm.style.display = 'none';
+                resetForm.reset();
+            }
+            if (clearEmail) {
+                const email = document.getElementById('forgot-target');
+                if (email) email.value = '';
+            }
+        };
+
+        async function completePasswordReset(e) {
+            e.preventDefault();
+            if (!passwordResetChallenge) { window.restartPasswordReset(); showToast('اطلب رمز استعادة جديداً'); return; }
+            const code = document.getElementById('forgot-code').value.trim();
+            const password = document.getElementById('forgot-new-pass').value;
+            const confirmation = document.getElementById('forgot-new-pass-confirm').value;
+            if (password.length < 8 || password.length > 256) { showToast('كلمة المرور يجب أن تكون من 8 إلى 256 حرفاً'); return; }
+            if (password !== confirmation) { showToast('كلمتا المرور الجديدتان غير متطابقتين'); return; }
+            try {
+                const result = await quEmailApi('/api/password-reset/verify', {
+                    challengeId: passwordResetChallenge.id,
+                    code,
+                    password
+                });
+                const email = passwordResetChallenge.email;
+                window.restartPasswordReset(true);
+                switchAuthForm('login');
+                document.getElementById('login-email').value = email;
+                document.getElementById('login-password').value = '';
+                showToast(result.message || 'تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.');
+            } catch (error) {
+                showToast(error.message || 'تعذّر تغيير كلمة المرور');
+            }
         }
 
         function renderStudentProfile(email) {
@@ -8788,12 +9191,13 @@
         let syncTimer = null, syncing = false, lastSyncError = '';
 
         /* ---------- تخزين آمن ---------- */
+        function emptyAppData() {
+            return { adminEmail: '', users: [], classes: [], students: [], trash: [], notifications: [], inbox: {}, creds: {}, qr: {}, _rev: 0 };
+        }
+
         function loadAppData() {
-            try {
-                const raw = localStorage.getItem('quran_univ_v9');
-                if (raw) return JSON.parse(raw);
-            } catch (e) { /* التخزين غير متاح أو تالف: نبدأ بالبيانات الافتراضية */ }
-            return null;
+            try { localStorage.removeItem('quran_univ_v9'); } catch (e) { console.error('تعذّر مسح النسخة المحلية القديمة من البيانات:', e); }
+            return emptyAppData();
         }
 
         function cfg() {
@@ -9142,7 +9546,7 @@
             const used = new Set([...appData.students, ...appData.trash].map(s => s.id));
             return {
                 id: (rec.id && !used.has(rec.id)) ? rec.id : nextStudentId(),
-                name: rec.name || rec.email.split('@')[0], email: rec.email, role: 'طالب',
+                name: rec.name || rec.email.split('@')[0], email: rec.email, role: 'طالب', accountStatus: 'pending_approval',
                 className: rec.className || 'غير معين', phone: rec.phone || '', location: rec.location || '',
                 birth: rec.birth || '', juz: rec.juz, juzRaw: rec.juzRaw || '', tajweed: rec.tajweed,
                 goal: rec.goal || '', help: rec.help || '', formScore: rec.formScore,
@@ -9441,21 +9845,70 @@
         function prefillMyInfo() {
             const st = myStudentRecord() || {};
             document.getElementById('my-name-input').value = st.name || (currentUser && currentUser.name) || '';
+            document.getElementById('my-email-input').value = currentUser && currentUser.email || st.email || '';
             document.getElementById('my-phone-input').value = st.phone || '';
             document.getElementById('my-location-input').value = st.location || '';
             document.getElementById('my-avatar-input').value = (st.avatar && st.avatar !== 'شعار.png') ? st.avatar : '';
             document.getElementById('my-new-pass').value = '';
+            document.getElementById('my-email-current-pass').value = '';
+            document.getElementById('my-email-code').value = '';
+            document.getElementById('my-email-current-pass-group').style.display = 'none';
+            document.getElementById('my-email-code-group').style.display = 'none';
+            profileEmailChallenge = null;
         }
 
+        let profileEmailChallenge = null;
+        function restartMyEmailCode() {
+            profileEmailChallenge = null;
+            document.getElementById('my-email-code').value = '';
+            document.getElementById('my-email-code-group').style.display = 'none';
+            document.getElementById('my-email-current-pass').value = '';
+            showToast('أعد حفظ التغييرات لطلب رمز جديد');
+        }
         async function saveMyPersonalProfile(e) {
             e.preventDefault();
             if (!currentUser) return;
+            const oldEmail = String(currentUser.email || '').trim().toLowerCase();
+            const newEmail = document.getElementById('my-email-input').value.trim().toLowerCase();
+            if (newEmail !== oldEmail) {
+                document.getElementById('my-email-current-pass-group').style.display = 'block';
+                if (!profileEmailChallenge || profileEmailChallenge.oldEmail !== oldEmail || profileEmailChallenge.newEmail !== newEmail) {
+                    const password = document.getElementById('my-email-current-pass').value;
+                    if (!password) { showToast('أدخل كلمة المرور الحالية لتأكيد تغيير البريد'); return; }
+                    try {
+                        const result = await quEmailApi('/api/email-otp/request', {
+                            accountEmail: oldEmail,
+                            email: newEmail,
+                            password
+                        });
+                        profileEmailChallenge = { challengeId: result.challengeId, oldEmail, newEmail };
+                        document.getElementById('my-email-code-group').style.display = 'block';
+                        document.getElementById('my-email-code').focus();
+                        showToast('أُرسل رمز التأكيد إلى البريد الجديد');
+                    } catch (error) { showToast(error.message || 'تعذّر إرسال رمز التأكيد'); }
+                    return;
+                }
+                try {
+                    const result = await quEmailApi('/api/email-otp/verify', {
+                        challengeId: profileEmailChallenge.challengeId,
+                        code: document.getElementById('my-email-code').value.trim()
+                    });
+                    if (result.email !== newEmail || result.previousEmail !== oldEmail) throw new Error('تعذّر مطابقة البريد المؤكد مع الحساب.');
+                    applyVerifiedEmail(oldEmail, newEmail);
+                    profileEmailChallenge = null;
+                } catch (error) { showToast(error.message || 'رمز التأكيد غير صحيح'); return; }
+            }
             const name = document.getElementById('my-name-input').value.trim();
             const phone = normPhone(document.getElementById('my-phone-input').value) || document.getElementById('my-phone-input').value.trim();
             const location = document.getElementById('my-location-input').value.trim();
             const avatar = safeUrl(document.getElementById('my-avatar-input').value);
             const pass = document.getElementById('my-new-pass').value;
             if (pass && pass.length < 8) { showToast('كلمة المرور 8 أحرف على الأقل'); return; }
+            if (pass && !currentUser.must && !document.getElementById('my-email-current-pass').value) {
+                document.getElementById('my-email-current-pass-group').style.display = 'block';
+                showToast('أدخل كلمة المرور الحالية لتغيير كلمة المرور');
+                return;
+            }
             const st = myStudentRecord();
             if (st) {
                 st.name = name; st.phone = phone; st.location = location;
@@ -9464,7 +9917,23 @@
             const u = (appData.users || []).find(x => String(x.email).toLowerCase() === String(currentUser.email).toLowerCase());
             if (u) { u.name = name; }
             currentUser.name = name;
-            if (pass) await setCred(currentUser.email, pass, false);
+            if (pass) {
+                try {
+                    if (currentUser.must) await setCred(currentUser.email, pass, false);
+                    else await quEmailApi('/api/password/change', {
+                        currentPassword: document.getElementById('my-email-current-pass').value,
+                        password: pass
+                    });
+                    currentUser.must = false;
+                } catch (error) {
+                    showToast(error.message || 'تعذّر تغيير كلمة المرور');
+                    return;
+                }
+            }
+            document.getElementById('my-email-current-pass').value = '';
+            document.getElementById('my-email-code').value = '';
+            document.getElementById('my-email-current-pass-group').style.display = 'none';
+            document.getElementById('my-email-code-group').style.display = 'none';
             saveData();
             const a = document.getElementById('admin-display-name'); if (a) a.innerText = name;
             if (st && document.getElementById('student-dashboard').style.display === 'flex') renderStudentProfile(currentUser.email);
@@ -9478,8 +9947,8 @@
         const PAGE_SIZE = 40;
         function flushSave() {
             clearTimeout(_saveT); _saveT = null;
-            try { localStorage.setItem('quran_univ_v9', JSON.stringify(appData)); }
-            catch (e) { showToast('تعذّر حفظ البيانات في المتصفح (المساحة ممتلئة أو التخزين معطّل)'); }
+            try { localStorage.removeItem('quran_univ_v9'); }
+            catch (e) { console.error('تعذّر مسح النسخة المحلية القديمة من البيانات:', e); }
         }
         window.addEventListener('pagehide', flushSave);
         document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
@@ -9501,16 +9970,26 @@
             return _hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, k, 256));
         }
         async function setCred(email, pass, must) {
-            const salt = _hex(crypto.getRandomValues(new Uint8Array(16)));
-            (appData.creds || (appData.creds = {}))[String(email).toLowerCase()] = { salt, hash: await pbkdf2(pass, salt), must: !!must, t: Date.now() };
+            const target = String(email || '').trim().toLowerCase();
+            if (!currentUser) throw new Error('يلزم تسجيل الدخول لتغيير كلمة المرور.');
+            if (target === String(currentUser.email || '').trim().toLowerCase()) {
+                await quEmailApi('/api/password/set', { password: pass });
+            } else {
+                await quEmailApi('/api/admin/password/set', { email: target, password: pass, must: !!must });
+            }
+            if (target === String(currentUser.email || '').trim().toLowerCase()) currentUser.must = false;
+            if (appData.creds && appData.creds[target]) appData.creds[target] = { must: !!must, reset: false, t: Date.now() };
         }
         function findAccount(email) {
             if (!email) return null;
-            if (email === String(appData.adminEmail).toLowerCase()) return { email: appData.adminEmail, name: 'مصطفى رسلان', role: 'المؤسس والمدير العام' };
+            if (email === String(appData.adminEmail).toLowerCase()) {
+                const adminRecord = (appData.users || []).concat(appData.students || []).find(x => String(x.email || '').toLowerCase() === email);
+                return { email: appData.adminEmail, name: adminRecord && adminRecord.name || 'مصطفى رسلان', role: adminRecord && adminRecord.role || 'المؤسس والمدير العام', emailVerified: !!(adminRecord && adminRecord.emailVerified === true) || appData.adminEmailVerified === true };
+            }
             const u = (appData.users || []).find(x => String(x.email).toLowerCase() === email);
-            if (u) return { email: u.email, name: u.name, role: u.role };
+            if (u) return { email: u.email, name: u.name, role: u.role, emailVerified: u.emailVerified === true };
             const s = appData.students.find(x => String(x.email).toLowerCase() === email);
-            return s ? { email: s.email, name: s.name, role: s.role } : null;
+            return s ? { email: s.email, name: s.name, role: s.role, emailVerified: s.emailVerified === true } : null;
         }
         function legacyPass(email) {
             const u = (appData.users || []).find(x => String(x.email).toLowerCase() === email && x.pass);
@@ -9972,6 +10451,13 @@
             const noEmail = document.getElementById('no-email').checked, noPhone = document.getElementById('no-phone').checked;
             const name = g('new-name').trim(), email = noEmail ? '' : g('new-email').trim().toLowerCase();
             if (!name) { showToast('اكتب الاسم'); return; }
+            if (editIdx >= 0) {
+                const currentEmail = String(appData.students[editIdx] && appData.students[editIdx].email || '').trim().toLowerCase();
+                if (currentEmail && currentEmail !== email) {
+                    showToast('تغيير البريد يتطلب رمز تحقق على البريد الجديد؛ استخدم إعدادات حساب الشخص.');
+                    return;
+                }
+            }
             if (!noEmail && !email) { showToast('اكتب البريد أو حدّد «لا يوجد بريد»'); return; }
             const className = g('new-class-select'), role = editIdx >= 0 ? (appData.students[editIdx].role || 'طالب') : 'طالب', payment = g('new-payment');
             const phone = noPhone ? '' : g('new-phone').trim(), location = g('new-location').trim() || 'طرابلس';
@@ -9987,8 +10473,8 @@
                 Object.assign(st, { name, email, className, role, phone, location, noPhone }); showToast('تم التحديث بنجاح');
                 if (payment !== st.payment) setCurrentMonthPay(st, payment);
             } else {
-                st = { id: nextStudentId(), name, email, className, role, avatar: 'شعار.png', phone, location, noPhone, isBlocked: false, currentMonth: monthLabel(), payMonths: {}, marks: {} };
-                setCurrentMonthPay(st, payment); appData.students.push(st); showToast('تمت الإضافة بنجاح');
+                st = { id: nextStudentId(), name, email, className, role, avatar: 'شعار.png', phone, location, noPhone, accountStatus: 'pending_approval', isBlocked: false, currentMonth: monthLabel(), payMonths: {}, marks: {} };
+                setCurrentMonthPay(st, payment); appData.students.push(st); showToast('تمت الإضافة؛ الحساب بانتظار موافقة الإدارة');
             }
             saveData(); renderClassesList(); renderStudentsTable(); closeModal('add-student-modal');
         }
@@ -9996,7 +10482,13 @@
         /* ---------- صف الجدول ---------- */
         function rowHtml(st) {
             const index = _idx.get(st), ex = isExempt(st), cur = ymKey(), r = pmOf(st, cur);
+            const approvalState = !st.accountStatus || st.accountStatus === 'approved'
+                ? 'approved'
+                : (st.accountStatus === 'rejected' ? 'rejected' : 'pending_approval');
             const badgeClass = st.payment === 'مدفوع' ? 'badge-paid' : (st.payment === 'معفى' ? 'badge-exempt' : 'badge-unpaid');
+            const approvalBadge = approvalState === 'pending_approval'
+                ? '<span class="badge badge-unpaid">بانتظار الموافقة</span>'
+                : (approvalState === 'rejected' ? '<span class="badge badge-blocked">مرفوض</span>' : '');
             const payBadge = ex ? `<span class="badge badge-exempt" title="حساب إداري">معفى (إداري)</span>`
                 : `<span class="badge ${badgeClass}" style="cursor:pointer;" title="تحديد الأشهر المدفوعة والمبلغ والعملة" onclick="openPayModal(${index})">${esc(st.exemptForever ? 'معفى دائماً' : st.payment)}${r && r.status === 'paid' ? ' · ' + esc(fmtMoney(r.amount, r.currency)) : ''}</span>`;
             const blockBadge = st.isBlocked && !ex ? `<span class="badge badge-blocked">محظور</span>` : `<span class="badge badge-paid">نشط</span>`;
@@ -10023,16 +10515,32 @@
                 <td data-label="الحفظ / التجويد" data-c="memo" style="font-size:0.85rem;">${esc(memoText(st))}</td>
                 <td data-label="الهاتف" data-c="phone" class="cell-phone">${cleanPhone ? esc(st.phone) : '<span class="muted-small">' + (st.noPhone ? 'لا يوجد' : '-') + '</span>'}</td>
                 <td data-label="سداد الشهر" data-c="pay">${payBadge}</td>
-                <td data-label="حالة الحساب / النتيجة" data-c="state">${blockBadge} ${resultBadge}</td>
+                <td data-label="حالة الحساب / النتيجة" data-c="state">${approvalBadge} ${blockBadge} ${resultBadge}</td>
                 <td data-label="تواصل" data-c="contact"><div class="comm-btns">
                     ${st.email ? `<a href="mailto:${esc(st.email)}" class="btn-comm btn-email" title="إيميل"><i class="fa-solid fa-envelope"></i></a>` : ''}
                     ${cleanPhone ? `<a href="https://wa.me/${cleanPhone}" target="_blank" rel="noopener" class="btn-comm btn-whatsapp" title="واتساب"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
                 </div></td>
                 <td data-label="إدارة" data-c="actions">
+                    ${isOwner() && approvalState !== 'approved' ? `<button type="button" class="btn-action" onclick="setAccountApproval(${index},'approved')" style="padding:3px 6px;font-size:.75rem;background:#15803d" title="اعتماد الحساب">اعتماد</button> ${approvalState === 'pending_approval' ? `<button type="button" class="btn-action" onclick="setAccountApproval(${index},'rejected')" style="padding:3px 6px;font-size:.75rem;background:#b91c1c" title="رفض الحساب">رفض</button> ` : ''}` : ''}
                     <button class="btn-action" onclick="openEditStudent(${index})" style="padding: 3px 6px; font-size: 0.75rem; background:#2d6a4f;" title="تعديل"><i class="fa-solid fa-pen"></i></button>
                     <button class="btn-comm btn-delete" onclick="moveToTrash(${index})" title="حذف"><i class="fa-solid fa-trash"></i></button>
                 </td></tr>`;
         }
+
+        window.setAccountApproval = function (index, status) {
+            if (!currentUser || !isOwner()) { showToast('اعتماد الحسابات متاح للإدارة فقط'); return; }
+            if (status !== 'approved' && status !== 'rejected') return;
+            const student = appData.students[index];
+            if (!student || student.accountStatus === status) return;
+            const action = status === 'approved' ? 'اعتماد' : 'رفض';
+            if (!confirm('هل تريد ' + action + ' حساب ' + student.name + '؟')) return;
+            student.accountStatus = status;
+            student.approvalUpdatedAt = Date.now();
+            student.approvalUpdatedBy = String(currentUser.email || '').trim().toLowerCase();
+            saveData();
+            renderStudentsTable();
+            showToast(status === 'approved' ? 'تم اعتماد الحساب ويمكنه تسجيل الدخول' : 'تم رفض الحساب ومنع تسجيل دخوله');
+        };
 
         /* ---------- الأدوار والصلاحيات ---------- */
         const PERM_SECTIONS = [['students', 'بيانات الطلاب والإحصائيات'], ['payments', 'السداد'], ['grades', 'العلامات داخل الصفوف'], ['classes', 'الصفوف'], ['importexport', 'الاستيراد والتصدير والمزامنة'], ['trash', 'سلة المحذوفات'], ['staff', 'الأدوار والصلاحيات']];
@@ -10410,11 +10918,15 @@
             'use strict';
             /* ---------- الجلسة الدائمة (تبقى حتى الضغط على تسجيل الخروج) ---------- */
             if (typeof window.buildBrowse !== 'function') window.buildBrowse = function () { }; /* كانت مفقودة وتوقف السكربت كله */
-            function getSess() { try { const v = localStorage.getItem('qu_session'); if (v) return v; } catch (e) { } const m = document.cookie.match(/(?:^|; )qu_session=([^;]*)/); return m ? decodeURIComponent(m[1]) : null; }
-            function setSess(v) { try { localStorage.setItem('qu_session', v); } catch (e) { } try { document.cookie = 'qu_session=' + encodeURIComponent(v) + '; max-age=31536000; path=/; SameSite=Lax'; } catch (e) { } }
-            function clrSess() { try { localStorage.removeItem('qu_session'); } catch (e) { } try { document.cookie = 'qu_session=; max-age=0; path=/'; } catch (e) { } }
+            function setSess() {
+                try { localStorage.removeItem('qu_session'); } catch (e) { }
+            }
+            function clrSess() {
+                setSess();
+                if (window.__deactivateSync) window.__deactivateSync();
+                fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin' }).catch(() => { });
+            }
             try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
-            const SYNC_DB_URL = 'https://platform-ac62f-default-rtdb.firebaseio.com'; /* ضع هنا رابط قاعدة Firebase Realtime Database ليعمل التزامن الجماعي على كل الأجهزة */
             const $ = id => document.getElementById(id);
             const isAdm = () => !!currentUser && (isOwner() || hasStaffAccess(currentUser));
             const myRec = () => currentUser && appData.students.find(s => lc(s.email) === lc(currentUser.email));
@@ -10493,8 +11005,8 @@
             }
             function offPortal() { document.body.classList.remove('in-portal', 'qu-side-layout'); delete document.body.dataset.view; pvSide(false); }
             /* ---------- الجلسة: لا تسجيل خروج إلا بتأكيد ---------- */
-            const _sd = window.showDashboardForRole; window.showDashboardForRole = function () { try { setSess(currentUser.email) } catch (e) { } const r = _sd.apply(this, arguments); onPortal(); const guest = document.getElementById('guest-view'); if (!document.body.classList.contains('in-portal') || !document.getElementById('pv-side') || !document.getElementById('pv-home')) throw new Error('Portal UI failed to initialize'); if (guest) guest.style.display = 'none'; document.documentElement.classList.remove('has-sess'); try { showWelcome(); } catch (e) { } setTimeout(() => { try { if (needsFirstPass()) openFirstPass(); } catch (e) { } }, 5400); return r; };
-            const _lo = window.logout; window.logout = function () { if (!confirm('هل تريد تسجيل الخروج من هذا الحساب؟')) return; clrSess(); document.documentElement.classList.remove('has-sess'); _lo.apply(this, arguments); offPortal(); buildBrowse(); };
+            const _sd = window.showDashboardForRole; window.showDashboardForRole = function () { const r = _sd.apply(this, arguments); onPortal(); const guest = document.getElementById('guest-view'); if (!document.body.classList.contains('in-portal') || !document.getElementById('pv-side') || !document.getElementById('pv-home')) throw new Error('Portal UI failed to initialize'); if (guest) guest.style.display = 'none'; document.documentElement.classList.remove('has-sess'); try { showWelcome(); } catch (e) { } setTimeout(() => { try { if (needsFirstPass()) openFirstPass(); } catch (e) { } }, 5400); return r; };
+            const _lo = window.logout; window.logout = function () { if (!confirm('هل تريد تسجيل الخروج من هذا الحساب؟')) return; clrSess(); document.documentElement.classList.remove('has-sess'); _lo.apply(this, arguments); offPortal(); appData = emptyAppData(); buildBrowse(); };
             /* ---------- الرفع بالسحب فقط ---------- */
             function tuneIntake() {
                 const st = document.querySelector('#intake-card'); if (!st) return; const t = st.previousElementSibling; if (t) t.innerHTML = '<i class="fa-solid fa-file-arrow-up"></i> رفع الملفات (اسحب وأفلت)';
@@ -10544,21 +11056,37 @@
                 const b = $('pv-set'); if (!b) return; const cur = (localStorage.getItem('qu_theme') || '');
                 b.innerHTML = `<div class="pv-card"><h3>🎨 لون المنصة</h3><div class="pv-pal">${Object.keys(PAL).map(n => `<button title="${n}" style="background:${PAL[n][1]}" onclick="pvPal('${n}')"></button>`).join('')}<input type="color" onchange="pvCustom(this.value)" title="لون مخصص" style="width:46px;height:46px;border:0;background:none"></div><h3>🖌️ النمط</h3><div class="pv-pal" style="gap:8px"><button class="btn-action" style="width:auto;height:auto;border-radius:8px" onclick="pvStyle('classic')">كلاسيكي</button><button class="btn-action" style="width:auto;height:auto;border-radius:8px" onclick="pvStyle('soft')">ناعم</button><button class="btn-action" style="width:auto;height:auto;border-radius:8px" onclick="pvStyle('sharp')">حاد</button><button class="btn-action" style="width:auto;height:auto;border-radius:8px" onclick="toggleTheme()">فاتح / داكن</button></div></div>
 <div class="pv-card"><h3>🔔 إشعارات الهاتف</h3><p style="font-size:.85rem;color:var(--text-muted)">فعّلها على كل جهاز. تصلك الإشعارات والاهتزاز والصوت أثناء فتح الموقع أو بقائه في الخلفية.</p><button class="btn-action" onclick="enableWebNotify()">تفعيل الإشعارات</button> <button class="btn-action" onclick="sendTestNotif()" style="background:var(--secondary-color)">إشعار تجريبي</button></div>
-<div class="pv-card"><h3>🔄 المزامنة الجماعية</h3><p style="font-size:.85rem;color:var(--text-muted)">ألصق رابط قاعدة Firebase Realtime Database (مرة واحدة لكل جهاز) لتتحدّث كل الحسابات والأجهزة معاً.</p><input type="url" id="pv-sync-url" placeholder="https://اسم-مشروعك-default-rtdb.firebaseio.com" value="${esc(syncUrl())}"><button class="btn-action" onclick="pvSaveSync()">حفظ وتشغيل</button> <span id="pv-sync-st"></span></div>
+<div class="pv-card"><h3>🔄 المزامنة الجماعية</h3><p style="font-size:.85rem;color:var(--text-muted)">تتم المزامنة عبر جلسة آمنة وخادم المنصة؛ لا يتصل المتصفح بقاعدة Firebase مباشرة.</p><input type="text" value="خادم المنصة — اتصال محمي" readonly aria-label="حالة خادم المزامنة"><button class="btn-action" onclick="pvSaveSync()">إعادة الاتصال</button> <span id="pv-sync-st"></span></div>
 <div class="pv-card"><h3>💾 نسخة احتياطية</h3><button class="btn-action" onclick="pvBackup()"><i class="fa-solid fa-download"></i> تنزيل نسخة JSON</button> ${isAdm() ? '<button class="btn-action" style="background:var(--secondary-color)" onclick="pvAttCsv()">تصدير الحضور CSV</button>' : ''}</div>`;
             }
             window.pvBackup = () => downloadFile('backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(appData), 'application/json');
             window.pvAttCsv = () => { const r = [['الصف', 'التاريخ', 'الطالب', 'الحالة']]; (appData.classes || []).forEach(c => Object.keys(c.attendance || {}).forEach(d => { const a = c.attendance[d]; (a.all || []).forEach(id => { const s = appData.students.find(x => x.id === id); r.push([c.name, d, s ? s.name : id, (a.absent || []).includes(id) ? 'غائب' : 'حاضر']); }); })); downloadFile('attendance.csv', '\ufeff' + r.map(x => x.map(csvCell).join(',')).join('\n'), 'text/csv'); };
-            /* ---------- المزامنة الجماعية (Firebase REST) ---------- */
-            const ESCK = { '.': '%2E', '$': '%24', '#': '%23', '[': '%5B', ']': '%5D', '/': '%2F' }, UNK = { '%2E': '.', '%24': '$', '%23': '#', '%5B': '[', '%5D': ']', '%2F': '/' };
-            const enc = o => Array.isArray(o) ? o.map(enc) : (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k.replace(/[.$#\[\]\/]/g, c => ESCK[c]), enc(v)])) : (o === undefined ? null : o));
-            const dec = o => Array.isArray(o) ? o.map(dec) : (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k.replace(/%2E|%24|%23|%5B|%5D|%2F/g, m => UNK[m]), dec(v)])) : o);
-            function syncUrl() { return String(SYNC_DB_URL || localStorage.getItem('qu_sync') || '').trim().replace(/\/$/, ''); }
+            /* ---------- مزامنة محمية عبر واجهات الخادم فقط ---------- */
+            function syncUrl() { return '/api/data'; }
             let _lastSer = null; function ser() { const c = Object.assign({}, appData); delete c._rev; return JSON.stringify(c); }
-            let _app = false, _my = 0, _pt, _es, _esT, _base = 0, _pulled = false, _retry = 0, _dirty = false, _pulling = null;
-            function setSync(m) { const t = !syncUrl() ? 'التزامن: غير مفعّل' : m ? 'التزامن: تعذّر الاتصال — ' + (m === 'err' ? 'تحقق من الإنترنت' : m) : 'التزامن: مفعّل ✓'; const a = $('pv-sync'); if (a) a.innerText = t; const b = $('pv-sync-st'); if (b) b.innerText = t; }
-            function norm(x) { ['users', 'classes', 'students', 'trash', 'classwork', 'stream'].forEach(k => { if (!Array.isArray(x[k])) x[k] = x[k] ? Object.values(x[k]) : []; });['inbox', 'creds', 'qr'].forEach(k => { if (!x[k]) x[k] = {}; }); return x; }
-            async function chk(r) { if (r.ok) return; let m = 'خطأ ' + r.status; if (r.status === 401 || r.status === 403) m = 'القواعد (Rules) ترفض الوصول - انشر قواعد القراءة والكتابة'; else if (r.status === 404) m = 'القاعدة غير موجودة أو الرابط غير صحيح'; throw new Error(m); }
+            let _app = false, _pt, _base = 0, _pulled = false, _retry = 0, _dirty = false, _pulling = null, _authenticated = false;
+            function setSync(message) {
+                const text = message ? 'المزامنة الآمنة: ' + message : (_authenticated ? 'المزامنة الآمنة: مفعّلة ✓' : 'المزامنة الآمنة: سجّل الدخول');
+                const a = $('pv-sync'); if (a) a.innerText = text;
+                const b = $('pv-sync-st'); if (b) b.innerText = text;
+            }
+            function norm(x) {
+                ['users', 'classes', 'students', 'trash', 'classwork', 'stream'].forEach(k => { if (!Array.isArray(x[k])) x[k] = x[k] ? Object.values(x[k]) : []; });
+                ['inbox', 'creds', 'qr'].forEach(k => { if (!x[k]) x[k] = {}; });
+                return x;
+            }
+            async function chk(response) {
+                if (response.ok) return;
+                let payload = {};
+                try { payload = await response.json(); } catch (error) { }
+                if (response.status === 401) {
+                    _authenticated = false; _pulled = false; _dirty = false; currentUser = null; appData = emptyAppData();
+                    document.body.classList.remove('in-portal', 'qu-email-required');
+                    document.body.dataset.role = 'guest';
+                    showDashboardForRole();
+                }
+                throw new Error(payload.message || ('تعذّر الوصول الآمن إلى البيانات (' + response.status + ').'));
+            }
             function credMerge(a, b) { const o = Object.assign({}, a || {}); Object.keys(b || {}).forEach(k => { const x = o[k], y = b[k]; if (!x || (y && (y.t || 0) > (x.t || 0))) o[k] = y; }); return o; }
             function mergeData(loc, rem) {
                 const m = Object.assign({}, rem), goneIds = new Set((rem.trash || []).map(t => t && t.id).filter(Boolean)), goneMail = new Set((rem.deletedEmails || []).concat((rem.trash || []).map(t => t && t.email)).map(e => String(e || '').toLowerCase()).filter(Boolean));
@@ -10575,32 +11103,36 @@
             }
             function schedPush(ms) { clearTimeout(_pt); _pt = setTimeout(push, ms); }
             async function push() {
-                const u = syncUrl(); if (!u || _app) return;
+                if (!_authenticated || _app) return;
                 if (!_pulled) { schedPush(1500); pull(); return; } /* لا نكتب فوق السحابة قبل قراءتها */
                 if (!navigator.onLine) { _dirty = true; setSync('لا يوجد اتصال — سيُرسل تلقائياً عند عودته'); return; }
                 try {
-                    const rr = await fetch(u + '/qu/data/_rev.json', { cache: 'no-store' }); await chk(rr); const remRev = await rr.json();
+                    const rr = await fetch('/api/data/revision', { cache: 'no-store', credentials: 'same-origin' }); await chk(rr); const revision = await rr.json(); const remRev = Number(revision.revision) || 0;
                     if (remRev && remRev > _base && remRev !== appData._rev) { await pull(); if (_dirty) schedPush(500); return; } /* جهاز آخر كتب قبلنا: ادمج أولاً */
-                    const r = await fetch(u + '/qu/data.json', { method: 'PUT', body: JSON.stringify(enc(appData)) }); await chk(r);
-                    _base = appData._rev || _base; _dirty = false; _retry = 0; _lastSer = ser(); try { localStorage.setItem('qu_base', String(_base)); } catch (e) { } setSync();
-                } catch (e) { _dirty = true; setSync(e.message || 'err'); if (!/القواعد|غير موجودة/.test(e.message || '')) { _retry = Math.min(_retry + 1, 6); schedPush(Math.min(60000, 2000 * Math.pow(2, _retry))); } }
+                    appData._rev = Math.max(Date.now(), _base + 1);
+                    const r = await fetch(syncUrl(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(appData), credentials: 'same-origin', cache: 'no-store' }); await chk(r);
+                    const saved = await r.json(); _base = Number(saved.revision) || appData._rev; appData._rev = _base; _dirty = false; _retry = 0; _lastSer = ser(); setSync();
+                } catch (e) { _dirty = true; setSync(e.message || 'تحقق من الاتصال'); if (_authenticated) { _retry = Math.min(_retry + 1, 6); schedPush(Math.min(60000, 2000 * Math.pow(2, _retry))); } }
             }
-            const _fs = window.flushSave; window.flushSave = function () { if (!_pulled && (window.__fresh || !window.__touched)) return _fs.apply(this, arguments); if (_lastSer !== null && !_app && ser() === _lastSer) return _fs.apply(this, arguments); if (syncUrl() && !_app) { appData._rev = _my = Date.now(); _dirty = true; } _fs.apply(this, arguments); if (syncUrl() && !_app) schedPush(700); };
+            const _fs = window.flushSave; window.flushSave = function () {
+                _fs.apply(this, arguments);
+                if (!_authenticated || !_pulled || _app || (_lastSer !== null && ser() === _lastSer)) return;
+                appData._rev = Date.now(); _dirty = true; schedPush(700);
+            };
             function applyRemote(r) {
-                _app = true; const seen = new Set(myInbox().map(n => n.id)); appData = norm(r); try { localStorage.setItem('quran_univ_v9', JSON.stringify(appData)); } catch (e) { } _app = false; _lastSer = ser();
+                _app = true; const seen = new Set(myInbox().map(n => n.id)); appData = norm(r); _app = false; _lastSer = ser();
                 if (currentUser) { const u = findAccount(currentUser.email); if (u) currentUser = u; }
                 myInbox().filter(n => !n.read && !seen.has(n.id)).reverse().forEach(deliver); refreshBell(); renderNotifications();
                 if (currentUser) { if (isAdm()) { renderClassesList(); renderStudentsTable(); } else renderStudentProfile(currentUser.email); if (_roomOpen) renderClassroom(); if (document.body.dataset.view === 'home') renderHome(); } else buildBrowse();
             }
             function pull() {
+                if (!_authenticated) return Promise.resolve();
                 if (_pulling) return _pulling;
                 return _pulling = (async () => {
-                    const u = syncUrl(); if (!u) return;
                     try {
-                        const r = await fetch(u + '/qu/data.json', { cache: 'no-store' }); await chk(r); const d = await r.json(); setSync();
+                        const r = await fetch(syncUrl(), { cache: 'no-store', credentials: 'same-origin' }); await chk(r); const d = await r.json(); setSync();
                         if (!d) { _pulled = true; _base = 0; window.__fresh = false; _dirty = true; push(); return; }
-                        const rm = norm(dec(d)), rr = rm._rev || 0, lr = appData._rev || 0; _pulled = true;
-                        if (window.__fresh) { window.__fresh = false; _base = rr; _dirty = false; applyRemote(rm); return; }
+                        const rm = norm(d), rr = Number(rm._rev) || 0, lr = Number(appData._rev) || 0; _pulled = true;
                         if (_dirty && rr > _base && rr !== lr) { /* تعديل محلي غير مُرسل + تعديل من جهاز آخر: دمج */
                             const kc = credMerge(appData.creds, rm.creds), kq = credMerge(appData.qr, rm.qr); if (lr >= rr) { appData.creds = kc; appData.qr = kq; _base = rr; _dirty = true; schedPush(200); } else { rm.creds = kc; rm.qr = kq; _base = rr; applyRemote(rm); _dirty = false; } return;
                         }
@@ -10609,17 +11141,22 @@
                             if (diff) { _dirty = true; window.flushSave(); }
                         } else if (rr < lr) { _base = rr; _dirty = true; schedPush(300); }
                         else { _base = rr; _lastSer = ser(); }
-                    } catch (e) { setSync(e.message || 'err'); }
-                    finally { _pulling = null; if (_pulled) { try { localStorage.setItem('qu_base', String(_base)); } catch (e) { } } }
+                    } catch (e) { setSync(e.message || 'تحقق من الاتصال'); }
+                    finally { _pulling = null; }
                 })();
             }
-            window.__pullNow = pull; window.__syncPending = function () { return !!syncUrl() && !_pulled; };
-            function openStream() { const u = syncUrl(); if (!u) return; try { if (_es) _es.close(); _es = new EventSource(u + '/qu/data/_rev.json'); let t; const go = () => { clearTimeout(t); t = setTimeout(pull, 400); }; _es.addEventListener('put', go); _es.addEventListener('patch', go); _es.onerror = () => { if (_es && _es.readyState === 2) { clearTimeout(_esT); _esT = setTimeout(openStream, 5000); } }; } catch (e) { } }
-            function startSync() { const u = syncUrl(); if (!u) return; pull(); openStream(); }
+            window.__pullNow = pull;
+            window.__activateSync = function () { _authenticated = true; _pulled = false; _dirty = false; return pull(); };
+            window.__deactivateSync = function () { _authenticated = false; _pulled = false; _dirty = false; clearTimeout(_pt); appData = emptyAppData(); setSync(); };
+            window.__pushNow = function () { clearTimeout(_pt); return push(); };
+            window.__syncPending = function () { return _authenticated && !_pulled; };
+            window.__syncReady = function () { return _authenticated && _pulled; };
+            function openStream() { }
+            function startSync() { if (!_authenticated) return; pull(); }
             setInterval(() => { if (_dirty) push(); else pull(); }, 30000);
-            document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); openStream(); } });
-            window.addEventListener('online', () => { pull(); if (_dirty) schedPush(300); openStream(); }); window.addEventListener('focus', () => pull());
-            window.pvSaveSync = function () { const v = ($('pv-sync-url').value || '').trim(); localStorage.setItem('qu_sync', v); startSync(); setSync(); showToast(v ? 'تم تشغيل المزامنة' : 'تم إيقاف المزامنة'); };
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+            window.addEventListener('online', () => { pull(); if (_dirty) schedPush(300); }); window.addEventListener('focus', () => pull());
+            window.pvSaveSync = function () { startSync(); setSync(); showToast(_authenticated ? 'تمت إعادة الاتصال الآمن بالخادم' : 'سجّل الدخول لتفعيل المزامنة الآمنة'); };
             /* ---------- الإشعارات: شارة الجرس + إشعار عند تعديل بياناتي ---------- */
             const _rb = window.refreshBell; window.refreshBell = function () { _rb.apply(this, arguments); const e = $('pv-nbadge'), c = unreadCount(); if (e) { e.innerText = c > 99 ? '99+' : c; e.style.display = c ? '' : 'none'; } };
             /* ---------- تغيير كلمة المرور (القديمة + الجديدة مرتين) ---------- */
@@ -10627,26 +11164,28 @@
                 e.preventDefault(); if (!currentUser) return; if (needsFirstPass()) { closeModal('cp-modal'); openFirstPass(); return; }
                 const em = lc(currentUser.email), o = $('cp-old').value, n1 = $('cp-1').value, n2 = $('cp-2').value;
                 if (n1 !== n2) { showToast('كلمتا المرور الجديدتان غير متطابقتين'); return; }
-                if (n1.length < 4) { showToast('كلمة المرور الجديدة 4 أحرف على الأقل'); return; }
+                if (n1.length < 8 || n1.length > 256) { showToast('كلمة المرور الجديدة من 8 إلى 256 حرفاً'); return; }
                 if (n1 === o) { showToast('الكلمة الجديدة مطابقة للقديمة'); return; }
-                if (!window.crypto || !crypto.subtle) { showToast('المتصفح لا يدعم التشفير. افتح الموقع عبر https'); return; }
-                try { if (window.__pullNow) await Promise.race([window.__pullNow(), new Promise(r => setTimeout(r, 2000))]); } catch (x) { }
-                const c = (appData.creds || {})[em]; let ok;
-                if (c) ok = (await pbkdf2(o, c.salt)) === c.hash; else ok = o === legacyPass(em);
-                if (!ok) { showToast('كلمة المرور القديمة غير صحيحة'); return; }
-                await setCred(em, n1, false);
-                (appData.users || []).concat(appData.students || []).forEach(x => { if (lc(x.email) === em) delete x.pass; });
-                saveData(); closeModal('cp-modal');['cp-old', 'cp-1', 'cp-2'].forEach(i => $(i).value = ''); showToast('تم تغيير كلمة المرور بنجاح');
+                try {
+                    await quEmailApi('/api/password/change', { currentPassword: o, password: n1 });
+                    currentUser.must = false;
+                    if (appData.creds && appData.creds[em]) appData.creds[em] = { must: false, reset: false, t: Date.now() };
+                    closeModal('cp-modal');['cp-old', 'cp-1', 'cp-2'].forEach(i => $(i).value = '');
+                    showToast('تم تغيير كلمة المرور بنجاح');
+                } catch (error) { showToast(error.message || 'تعذّر تغيير كلمة المرور'); }
             };
             /* ---------- إعادة تعيين كلمات مرور الجميع إلى 123 (للمدير فقط، ما عدا حسابه) ---------- */
             window.pvResetAll = async function () {
                 if (!currentUser || !isOwner()) return;
                 if (!confirm('سيتم تصفير كلمات المرور لكل الحسابات ما عدا حسابك. أول دخول لكل شخص يكون بالبريد فقط بدون كلمة سر، ثم يختار كلمة مرور. متابعة؟')) return;
-                const me = lc(currentUser.email), admin = lc(appData.adminEmail);
-                const t = Date.now();
-                const mails = new Set(); (appData.users || []).concat(appData.students || []).forEach(x => { const m = lc(x.email); if (m && m !== me && m !== admin) { mails.add(m); delete x.pass; } });
-                if (!appData.creds) appData.creds = {}; mails.forEach(m => { appData.creds[m] = { reset: true, t }; });
-                saveData(); showToast('تم تصفير كلمة المرور (الدخول القادم بالبريد فقط) لـ ' + mails.size + ' حساب');
+                try {
+                    const result = await quEmailApi('/api/admin/passwords/reset', {});
+                    (appData.users || []).concat(appData.students || []).forEach(record => {
+                        const email = lc(record.email);
+                        if (email && email !== lc(currentUser.email)) appData.creds[email] = { reset: true, t: Date.now() };
+                    });
+                    showToast('تم تصفير كلمات المرور لـ ' + result.count + ' حساب');
+                } catch (error) { showToast(error.message || 'تعذّر تصفير كلمات المرور'); }
             };
             /* ---------- نسخ البريد بنقرة واحدة ---------- */
             function copyText(t) { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).catch(() => fb(t)); fb(t); function fb(x) { const a = document.createElement('textarea'); a.value = x; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) { } a.remove(); } }
@@ -10667,21 +11206,47 @@
             window.pvSide = function (o) { if (wide()) { if (o !== undefined) return; const c = document.body.classList.toggle('pv-collapsed'); try { localStorage.setItem('qu_side', c ? 'c' : 'o'); } catch (e) { } return; } return _pvSide.apply(this, arguments); };
             /* ---------- أول دخول: بدون كلمة سر، ثم تظهر كلمة مرور للنسخ مع «تم» أو «تعديل» ---------- */
             let _fpCode = '';
-            function genPass() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(6)); return Array.from(r, x => a[x % a.length]).join(''); }
-            function needsFirstPass() { if (!currentUser) return false; const em = lc(currentUser.email); if (em === lc(appData.adminEmail)) return false; const c = (appData.creds || {})[em]; return !c || !!c.reset; }
+            function genPass() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(12)); return Array.from(r, x => a[x % a.length]).join(''); }
+            function needsFirstPass() { return !!currentUser && !!currentUser.must; }
             window.needsFirstPass = needsFirstPass;
             window.openFirstPass = function () { _fpCode = genPass(); $('fp-code').textContent = _fpCode; $('fp-edit').style.display = 'none'; $('fp-actions').style.display = 'flex'; openModal('fp-modal'); };
             window.fpCopy = function () { copyText(_fpCode); showToast('تم نسخ كلمة المرور'); };
             window.fpEdit = function () { $('fp-actions').style.display = 'none'; $('fp-edit').style.display = 'block'; $('fp-1').focus(); };
-            async function fpStore(pw) { const em = lc(currentUser.email); await setCred(em, pw, false); (appData.users || []).concat(appData.students || []).forEach(x => { if (lc(x.email) === em) delete x.pass; }); saveData(); closeModal('fp-modal'); showToast('تم حفظ كلمة المرور: ' + pw + ' — ادخل بها المرة القادمة'); }
+            async function fpStore(pw) {
+                try {
+                    const em = lc(currentUser.email);
+                    await setCred(em, pw, false);
+                    currentUser.must = false;
+                    if (appData.creds && appData.creds[em]) appData.creds[em] = { must: false, reset: false, t: Date.now() };
+                    closeModal('fp-modal');
+                    showToast('تم حفظ كلمة المرور الجديدة');
+                } catch (error) { showToast(error.message || 'تعذّر حفظ كلمة المرور'); }
+            }
             window.fpDone = function () { fpStore(_fpCode); };
-            window.fpSave = function (e) { e.preventDefault(); const a = $('fp-1').value, b = $('fp-2').value; if (a !== b) { showToast('كلمتا المرور غير متطابقتين'); return; } if (a.length < 4) { showToast('كلمة المرور 4 أحرف على الأقل'); return; } $('fp-1').value = $('fp-2').value = ''; fpStore(a); };
+            window.fpSave = function (e) { e.preventDefault(); const a = $('fp-1').value, b = $('fp-2').value; if (a !== b) { showToast('كلمتا المرور غير متطابقتين'); return; } if (a.length < 8 || a.length > 256) { showToast('كلمة المرور من 8 إلى 256 حرفاً'); return; } $('fp-1').value = $('fp-2').value = ''; fpStore(a); };
             /* ---------- تشغيل ---------- */
             buildBrowse();
             /* استرجاع الجلسة: لا تُحذف أبداً إلا بالضغط على تسجيل الخروج؛ إن لم يوجد الحساب محلياً ننتظر أول مزامنة */
-            function restoreSession(n) { const em = getSess(); if (!em || currentUser) return; const u = findAccount(String(em).toLowerCase()); if (u) { currentUser = u; showDashboardForRole(); return; } if (n < 10) setTimeout(() => restoreSession(n + 1), 1500); else document.documentElement.classList.remove('has-sess'); }
-            restoreSession(0);
-            startSync();
+            async function restoreSession() {
+                try {
+                    const result = await quEmailApi('/api/auth/session', {});
+                    primeSessionAccount(result.user);
+                    currentUser = result.user;
+                    if (result.emailVerified) {
+                        await window.__activateSync();
+                        if (!window.__syncReady || !window.__syncReady()) throw new Error('تعذّر تحميل بيانات الحساب الآمنة من الخادم.');
+                        primeSessionAccount(result.user);
+                    }
+                    showDashboardForRole();
+                    startSync();
+                } catch (error) {
+                    setSess();
+                    if (window.__deactivateSync) window.__deactivateSync();
+                    document.documentElement.classList.remove('has-sess');
+                    if (error.message !== 'سجّل الدخول للمتابعة.') showToast(error.message || 'تعذّر استعادة جلسة آمنة.');
+                }
+            }
+            restoreSession();
         })();
 
     </script>
@@ -10808,12 +11373,16 @@
                 var m = window.qrNorm(text).split('|');
                 if (m.length !== 3 || m[0] !== 'QURAN') { status('هذا ليس رمز دخول صالح'); window.qrsStop(); setTimeout(function () { if ($('qrs-modal').classList.contains('active')) window.qrsOpen(); }, 1200); return; }
                 window.qrsStop(); status('جارٍ التحقق…');
-                try { if (window.__pullNow) await Promise.race([window.__pullNow(), new Promise(function (r) { setTimeout(r, 3000); })]); } catch (e) { }
-                var em = lc(m[1]), q = appData.qr && appData.qr[em];
-                if (em === lc(appData.adminEmail) || !q || q.k !== m[2]) { status('الرمز غير صالح أو تم تجديده. اطلب رمزاً جديداً من المدير.'); return; }
-                var u = findAccount(em); if (!u) { status('الحساب غير موجود'); return; }
+                try {
+                    var result = await quEmailApi('/api/auth/qr', { email: lc(m[1]), key: m[2] });
+                    primeSessionAccount(result.user);
+                    await window.__activateSync();
+                    if (!window.__syncReady || !window.__syncReady()) throw new Error('تعذّر تحميل بيانات الحساب الآمنة.');
+                    primeSessionAccount(result.user);
+                    currentUser = result.user;
+                } catch (error) { status(error.message || 'تعذّر التحقق من رمز الدخول.'); return; }
                 closeModal('qrs-modal'); try { $('login-password').value = ''; } catch (e) { }
-                currentUser = u; showDashboardForRole(); toast('تم تسجيل الدخول بالرمز');
+                showDashboardForRole(); toast('تم تسجيل الدخول بالرمز');
             };
             var _cm = window.closeModal; window.closeModal = function (id) { if (id === 'qrs-modal') window.qrsStop(); return _cm.apply(this, arguments); };
 
@@ -11013,7 +11582,14 @@
                     + '<div class="table-container"><table class="qu-tbl"><thead><tr><th>الاسم</th><th>البريد</th><th>الحالة</th><th></th></tr></thead><tbody>' + ls.filter(function (x) { return !q || lc(x.name).indexOf(q) >= 0 || lc(x.email).indexOf(q) >= 0; }).map(function (x) { var c = (appData.creds || {})[lc(x.email)], p = !c || c.reset; return '<tr><td>' + X(x.name) + '</td><td>' + X(x.email) + '</td><td>' + (p ? '<span class="badge badge-unpaid">بانتظار أول دخول</span>' : '<span class="badge badge-paid">لديه كلمة مرور</span>') + '</td><td>' + (p ? '' : '<button class="btn-action" onclick="resetOne(\'' + X(lc(x.email)).replace(/'/g, '') + '\')">تصفير</button>') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
             }
             window.renderResetKeep = function () { var v = $('rs-q').value; renderReset(); var e = $('rs-q'); e.focus(); e.setSelectionRange(v.length, v.length); };
-            window.resetOne = function (em) { if (!owner()) return; if (!confirm('تصفير كلمة مرور هذا الشخص؟')) return; appData.creds[lc(em)] = { reset: true, t: Date.now() }; saveData(); T('تم التصفير'); renderReset(); };
+            window.resetOne = async function (em) {
+                if (!owner() || !confirm('تصفير كلمة مرور هذا الشخص؟')) return;
+                try {
+                    await quEmailApi('/api/admin/passwords/reset-one', { email: lc(em) });
+                    appData.creds[lc(em)] = { reset: true, t: Date.now() };
+                    T('تم التصفير'); renderReset();
+                } catch (error) { T(error.message || 'تعذّر تصفير كلمة المرور'); }
+            };
             var _pra = window.pvResetAll; window.pvResetAll = async function () { await _pra.apply(this, arguments); if (document.body.dataset.view === 'reset') renderReset(); };
 
             /* ---------- صفحة رموز QR ---------- */
@@ -11045,7 +11621,7 @@
             function msgText(o) { return '*' + o.title + '*\n' + o.text + '\n— بالقرآن نحيا'; }
             function renderOutbox() {
                 var b = $('pv-outbox'), ls = myOut().sort(function (a, c) { return c.ts - a.ts; });
-                b.innerHTML = '<div class="pv-card"><h3>📤 الرسائل الصادرة (واتساب / بريد)</h3><p class="muted-small">كل مرة تسوي شي يخص طالباً اختار الإرسال بواتساب أو بالبريد، تظهر الرسالة هنا جاهزة. اضغط «إرسال» ليفتح التطبيق بالرسالة جاهزة وتضغط إرسال منك. (المنصة ما تقدر ترسل لحالها بدون خدمة مدفوعة.)</p><div style="display:flex;gap:8px;margin:8px 0"><button class="btn-action" onclick="obClear()">حذف المُرسَل</button></div>'
+                b.innerHTML = '<div class="pv-card"><h3 style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">📤 الرسائل الصادرة (واتساب / بريد)' + (currentUser && (isOwner() || hasStaffAccess(currentUser)) ? '<button type="button" class="btn-action qu-wipe" style="background:#b91c1c;color:#fff!important" onclick="obWipe()">حذف الكل</button>' : '') + '</h3><p class="muted-small">كل مرة تسوي شي يخص طالباً اختار الإرسال بواتساب أو بالبريد، تظهر الرسالة هنا جاهزة. اضغط «إرسال» ليفتح التطبيق بالرسالة جاهزة وتضغط إرسال منك. (المنصة ما تقدر ترسل لحالها بدون خدمة مدفوعة.)</p><div style="display:flex;gap:8px;margin:8px 0"><button class="btn-action" onclick="obClear()">حذف المُرسَل</button></div>'
                     + (ls.map(function (o) { return '<div class="pv-li" style="' + (o.done ? 'opacity:.55' : '') + ';align-items:flex-start;gap:10px"><span>' + (o.ch === 'wa' ? '🟢 واتساب' : '✉️ بريد') + '</span><div style="flex:1"><b>' + X(o.name) + '</b><div style="font-size:.85rem">' + X(o.title) + ' — ' + X(o.text) + '</div><small class="muted-small">' + new Date(o.ts).toLocaleString('ar') + '</small></div><button class="btn-action" onclick="obSend(\'' + o.id + '\')">' + (o.done ? 'إعادة إرسال' : 'إرسال') + '</button></div>'; }).join('') || '<p class="muted-small">لا توجد رسائل. اطلب من الطلاب اختيار قناة الإشعار من «الإعدادات والمظهر».</p>') + '</div>'; badge();
             }
             window.obSend = function (id) { var o = (appData.outbox || []).find(function (x) { return x.id === id; }); if (!o) return; var u = o.ch === 'wa' ? 'https://wa.me/' + o.phone + '?text=' + encodeURIComponent(msgText(o)) : 'mailto:' + encodeURIComponent(o.email) + '?subject=' + encodeURIComponent(o.title) + '&body=' + encodeURIComponent(o.text + '\n\n— بالقرآن نحيا'); window.open(u, '_blank'); o.done = true; saveData(); renderOutbox(); };
@@ -11136,7 +11712,7 @@
                         + (t.status === 'closed' ? '<button class="btn-action" onclick="tkSet(\'open\')">إعادة فتح</button>' : '') + '<div style="margin-top:10px"><button class="btn-action" onclick="tkBack()">رجوع للقائمة</button></div></div>'; return;
                 }
                 var ls = visible().filter(function (t) { return filt === 'all' || t.status === filt; }).sort(function (x, y) { return y.updated - x.updated; });
-                b.innerHTML = '<div class="pv-card"><h3>' + (admin() ? '🎫 الطلبات الواردة من الطلاب' : '🎫 طلباتي إلى الإدارة') + '</h3><p class="muted-small">' + (admin() ? 'تصلك هنا طلبات الطلاب (إذن غياب، استرحام، إعادة امتحان، بلاغ خلل…). افتح الطلب وردّ عليه أو غيّر حالته.' : 'قدّم طلبك هنا ليصل إلى الإدارة، وتابع حالته وردودها. لكل طلب رقم مرجعي.') + '</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0">' + (admin() ? '' : '<button class="btn-primary" style="width:auto;padding:8px 20px" onclick="tkNew()">+ طلب جديد</button>') + '<div class="qu-chips">' + [['all', 'الكل']].concat(Object.keys(ST).map(function (k) { return [k, ST[k]]; })).map(function (f) { return '<button class="' + (filt === f[0] ? 'on' : '') + '" onclick="tkFilt(\'' + f[0] + '\')">' + f[1] + '</button>'; }).join('') + '</div></div>'
+                b.innerHTML = '<div class="pv-card"><h3 style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">' + (admin() ? '🎫 الطلبات الواردة من الطلاب' : '🎫 طلباتي إلى الإدارة') + (admin() ? '<button type="button" class="btn-action qu-wipe" style="background:#b91c1c;color:#fff!important" onclick="tkWipe()">حذف الكل</button>' : '') + '</h3><p class="muted-small">' + (admin() ? 'تصلك هنا طلبات الطلاب (إذن غياب، استرحام، إعادة امتحان، بلاغ خلل…). افتح الطلب وردّ عليه أو غيّر حالته.' : 'قدّم طلبك هنا ليصل إلى الإدارة، وتابع حالته وردودها. لكل طلب رقم مرجعي.') + '</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0">' + (admin() ? '' : '<button class="btn-primary" style="width:auto;padding:8px 20px" onclick="tkNew()">+ طلب جديد</button>') + '<div class="qu-chips">' + [['all', 'الكل']].concat(Object.keys(ST).map(function (k) { return [k, ST[k]]; })).map(function (f) { return '<button class="' + (filt === f[0] ? 'on' : '') + '" onclick="tkFilt(\'' + f[0] + '\')">' + f[1] + '</button>'; }).join('') + '</div></div>'
                     + '<div class="table-container"><table class="qu-tbl"><thead><tr><th>الرقم</th><th>النوع</th><th>الموضوع</th>' + (admin() ? '<th>مقدّم الطلب</th>' : '') + '<th>الحالة</th><th>آخر تحديث</th></tr></thead><tbody>' + (ls.map(function (t) { return '<tr style="cursor:pointer" onclick="tkView(\'' + t.id + '\')"><td><b>' + X(t.id) + '</b></td><td>' + X(t.type) + '</td><td>' + X(t.subject) + '</td>' + (admin() ? '<td>' + X(t.name) + '</td>' : '') + '<td>' + badge(t) + '</td><td>' + fmt(t.updated) + '</td></tr>'; }).join('') || '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:20px">لا توجد طلبات.</td></tr>') + '</tbody></table></div></div>';
             };
             window.tkNew = function () { if (admin()) { T('الطلبات تُقدَّم من الطلاب إليك، وأنت تستقبلها وتردّ عليها'); return; } mode = 'new'; renderTickets(); }; window.tkBack = function () { cur = null; mode = ''; renderTickets(); };
@@ -12203,26 +12779,35 @@
             function softOut() { var c = window.confirm; window.confirm = function () { return true; }; soft = true; try { logout(); } finally { window.confirm = c; soft = false; } }
             function prefill(e) { if (currentUser) softOut(); setTimeout(function () { var i = $('login-email'); if (i) { i.value = e; } var p = $('login-password'); if (p) { p.value = ''; p.focus(); } }, 120); }
             window.qPrefill = prefill;
-            window.qSwitch = function (e) {
-                e = lc(e); var x = load().find(function (a) { return a.e === e; }), u = findAccount(e); if (!u) { T('الحساب غير موجود على هذا الجهاز'); return; }
-                if (!x || !x.a) { prefill(e); T('أدخل كلمة مرور هذا الحساب'); return; }
-                currentUser = u; try { $('login-password').value = ''; } catch (x2) { } showDashboardForRole(); try { pvShow('home'); } catch (x3) { } T('تم التبديل إلى ' + u.name);
+            window.qSwitch = async function (e) {
+                e = lc(e);
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { T('الحساب المحفوظ غير صالح.'); return; }
+                prefill(e);
+                T('أدخل كلمة مرور الحساب؛ لن يتم تبديل الحساب اعتماداً على بيانات محفوظة في المتصفح.');
             };
             window.qAddAccount = function () { if (!currentUser) return; softOut(); T('سجّل دخول الحساب الآخر. حسابك السابق ما زال محفوظاً للتبديل السريع.'); };
             window.qForget = function (e) { e = lc(e); if (currentUser && lc(currentUser.email) === e) { T('لا يمكن إزالة الحساب الحالي. سجّل الخروج منه أولاً.'); return; } save(load().filter(function (x) { return x.e !== e; })); renderSaved(); if (document.body.dataset.view === 'accounts') renderAccounts(); };
+            window.qForgetOthers = function () {
+                if (!currentUser) return;
+                var active = lc(currentUser.email);
+                save(load().filter(function (x) { return x.e === active; }));
+                renderSaved();
+                renderAccounts();
+                T('تمت إزالة الحسابات الأخرى المحفوظة على هذا الهاتف.');
+            };
             function ini(n) { return String(n || '؟').trim().charAt(0); }
             /* قائمة الحسابات على صفحة الدخول */
             function renderSaved() {
                 var f = document.querySelector('#guest-view form'); if (!f) return; var box = $('qu-saved'); if (!box) { box = document.createElement('div'); box.id = 'qu-saved'; f.parentNode.insertBefore(box, f); }
                 var l = load(); if (!l.length) { box.innerHTML = ''; return; }
-                box.innerHTML = '<div class="qs-t">الحسابات على هذا الجهاز</div>' + l.map(function (x) { return '<div class="qs-row"><button type="button" class="qs-b' + (x.a ? '' : ' off') + '" onclick="' + (x.a ? 'qSwitch' : 'qPrefill') + '(\'' + X(x.e) + '\')"><span class="qs-av">' + X(ini(x.n)) + '</span><span class="qs-n">' + (x.a ? 'متابعة كـ ' : '') + X(x.n) + '<small>' + X(x.r) + (x.a ? '' : ' — أدخل كلمة المرور') + '</small></span></button><i class="qs-x" title="إزالة" onclick="qForget(\'' + X(x.e) + '\')">×</i></div>'; }).join('');
+                box.innerHTML = '<div class="qs-t">الحسابات على هذا الجهاز</div>' + l.map(function (x) { return '<div class="qs-row"><button type="button" class="qs-b' + (x.a ? '' : ' off') + '" onclick="qPrefill(\'' + X(x.e) + '\')"><span class="qs-av">' + X(ini(x.n)) + '</span><span class="qs-n">' + X(x.n) + '<small>' + X(x.r) + ' — أدخل كلمة المرور</small></span></button><i class="qs-x" title="إزالة" onclick="qForget(\'' + X(x.e) + '\')">×</i></div>'; }).join('');
             }
             window.renderSavedAccounts = renderSaved;
             /* صفحة تبديل الحساب */
             var a0 = $('pv-set'); if (a0) a0.insertAdjacentHTML('afterend', '<section id="pv-accounts" class="qu-pg"></section>');
             function renderAccounts() {
                 var b = $('pv-accounts'); if (!b) return; var l = load(), cur = currentUser && lc(currentUser.email);
-                b.innerHTML = '<div class="pv-card"><h3>👥 تبديل الحساب</h3><p class="muted-small">يمكنك تسجيل الدخول بأكثر من حساب على هذا الهاتف والتبديل بينها بضغطة واحدة دون كتابة كلمة المرور. الحسابات التي سجّلت منها الخروج تحتاج كلمة المرور من جديد. ولحماية خصوصيتك، سجّل الخروج من أي حساب لا تريد أن يُفتح من هذا الجهاز.</p><div class="qa-list">' + l.map(function (x) { var me = x.e === cur; return '<div class="qa-row' + (me ? ' me' : '') + '"><span class="qs-av">' + X(ini(x.n)) + '</span><div class="qa-i"><b>' + X(x.n) + '</b><small>' + X(x.r) + ' · ' + (me ? 'الحساب الحالي' : (x.a ? 'مسجَّل الدخول' : 'يحتاج كلمة المرور')) + '</small></div>' + (me ? '' : '<button class="btn-action" onclick="qSwitch(\'' + X(x.e) + '\')">' + (x.a ? 'التبديل' : 'تسجيل الدخول') + '</button><button class="btn-action" style="background:#64748b" onclick="qForget(\'' + X(x.e) + '\')">إزالة</button>') + '</div>'; }).join('') + '</div><div style="margin-top:14px"><button class="btn-primary" style="width:auto;padding:10px 24px" onclick="qAddAccount()">+ إضافة حساب آخر</button></div></div>';
+                b.innerHTML = '<div class="pv-card"><h3>👥 تبديل الحساب</h3><p class="muted-small">يمكنك إدارة الحسابات المحفوظة على هذا الهاتف. يتطلب كل تبديل كلمة المرور ورمز التحقق للحسابات الإدارية.</p><div class="qa-list">' + l.map(function (x) { var me = x.e === cur; return '<div class="qa-row' + (me ? ' me' : '') + '"><span class="qs-av">' + X(ini(x.n)) + '</span><div class="qa-i"><b>' + X(x.n) + '</b><small>' + X(x.r) + ' · ' + (me ? 'الحساب الحالي' : 'محفوظ محلياً؛ يتطلب كلمة المرور') + '</small></div>' + (me ? '' : '<button class="btn-action" onclick="qSwitch(\'' + X(x.e) + '\')">تسجيل الدخول</button><button class="btn-action" style="background:#64748b" onclick="qForget(\'' + X(x.e) + '\')">إزالة</button>') + '</div>'; }).join('') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn-primary" style="width:auto;padding:10px 24px" onclick="qAddAccount()">+ إضافة حساب آخر</button><button class="btn-action" style="background:#b91c1c" onclick="qForgetOthers()">إزالة الحسابات الأخرى من هذا الهاتف</button></div></div>';
             }
             var _ps = window.pvShow; window.pvShow = function (v) { _ps.apply(this, arguments); try { if (v === 'accounts') renderAccounts(); } catch (e) { console.error(e); } };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderSaved); else renderSaved();
@@ -12985,8 +13570,8 @@
             setInterval(relabel, 500);
 
             /* ---------- حذف الرسائل والطلبات (للإدارة) ---------- */
-            window.obWipe = function () { if (!isStaffNow()) return; if (!confirm('حذف كل الرسائل الصادرة نهائياً؟')) return; appData.outbox = []; saveData(); try { pvShow('outbox'); } catch (e) { } };
-            window.tkWipe = function () { if (!isStaffNow()) return; if (!confirm('حذف كل الطلبات والعرائض نهائياً؟')) return; appData.tickets = []; saveData(); try { pvShow('tickets'); } catch (e) { } };
+            window.obWipe = function () { if (!isStaffNow()) return; if (!confirm('حذف كل الرسائل الصادرة نهائياً؟')) return; appData.outbox = []; saveData(); if (typeof flushSave === 'function') flushSave(); if (window.__pushNow) window.__pushNow(); try { pvShow('outbox'); } catch (e) { } };
+            window.tkWipe = function () { if (!isStaffNow()) return; if (!confirm('حذف كل الطلبات والعرائض نهائياً؟')) return; appData.tickets = []; saveData(); if (typeof flushSave === 'function') flushSave(); if (window.__pushNow) window.__pushNow(); try { pvShow('tickets'); } catch (e) { } };
             /* زر الحذف يُضاف لعناوين الصفحات بعد رسمها */
             var _ps2 = window.pvShow;
             window.pvShow = function (v) {
@@ -13095,12 +13680,9 @@
                     });
                     var email = m[b64(a.rawId)];
                     if (!email) { toast('بصمة غير معروفة على هذا الجهاز'); return; }
-                    try { if (window.__pullNow) await Promise.race([window.__pullNow(), new Promise(function (r) { setTimeout(r, 2500); })]); } catch (e) { }
-                    var user = findAccount(email);
-                    if (!user) { toast('الحساب غير موجود. سجّل الدخول بكلمة المرور'); return; }
-                    currentUser = user;
-                    showDashboardForRole();
-                    toast('تم تسجيل الدخول بالبصمة');
+                    if (window.qPrefill) window.qPrefill(email);
+                    else { var input = document.getElementById('login-email'); if (input) input.value = email; }
+                    toast('تم التعرف على البصمة. أدخل كلمة المرور لإصدار جلسة آمنة.');
                 } catch (e) { toast(cleanErr(e)); }
                 finally { busy = false; }
             };
@@ -13164,12 +13746,11 @@
     </script>
 
     <script type="module">
-        /* إعداد Firebase (الاتصال بقاعدة البيانات يتم عبر نظام المزامنة أعلاه، وهذا لتهيئة المشروع والتحليلات) */
+        /* تهيئة Firebase للتحليلات فقط؛ جميع بيانات المنصة تُقرأ وتُكتب عبر واجهات الخادم المحمية. */
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
         const firebaseConfig = {
             apiKey: "AIzaSyAvEUiZ0hse2O1gDUhgN26yj6juNRXvdZY",
             authDomain: "platform-ac62f.firebaseapp.com",
-            databaseURL: "https://platform-ac62f-default-rtdb.firebaseio.com",
             projectId: "platform-ac62f",
             storageBucket: "platform-ac62f.firebasestorage.app",
             messagingSenderId: "540766277775",
@@ -15134,7 +15715,9 @@
                 'body.in-portal #admin-dashboard .table-container>table th:last-child,body.in-portal #admin-dashboard .table-container>table td[data-c=actions]{position:sticky;left:0;z-index:4;min-width:110px;background:var(--card-bg,#fff);box-shadow:-6px 0 12px -8px rgba(15,23,42,.55)}' +
                 'body.in-portal #admin-dashboard .table-container>table th:last-child{z-index:5;background:#0b3d2e;color:#fff}' +
                 'body.in-portal[data-role=admin] #student-dashboard{display:none!important;visibility:hidden!important;max-height:0!important;overflow:hidden!important}' +
-                '@media(max-width:860px){.qt-wrap{max-height:62vh;min-height:48vh;width:100%;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}.qt-head .qt-dayhd,.qt-day{flex-basis:210px}.qt-corner,.qt-gutter{flex-basis:76px}.qt-blk{min-height:62px;padding:6px;font-size:.8rem;overflow:auto}.qt-blk b,.qt-blk small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}#admin-dashboard .search-box input{flex:1 1 190px}#admin-dashboard .search-box select{flex:1 1 140px}}';
+                '@media(max-width:860px){.qt-wrap{max-height:62vh;min-height:48vh;width:100%;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}.qt-head .qt-dayhd,.qt-day{flex-basis:210px}.qt-corner,.qt-gutter{flex-basis:76px}.qt-blk{min-height:62px;padding:6px;font-size:.8rem;overflow:auto}.qt-blk b,.qt-blk small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}#admin-dashboard .search-box input{flex:1 1 190px}#admin-dashboard .search-box select{flex:1 1 140px}}' +
+                '@media(max-width:768px){body.in-portal #admin-dashboard .table-container{max-height:none!important;overflow:visible!important}body.in-portal #admin-dashboard .table-container>table{min-width:0!important;width:100%!important;display:block!important;table-layout:fixed!important}body.in-portal #admin-dashboard .table-container thead{display:none!important}body.in-portal #admin-dashboard .table-container tbody{display:block;width:100%}body.in-portal #admin-dashboard .table-container tbody tr{display:flex;flex-direction:column;min-width:0;margin:0 0 14px;padding:12px;border:1px solid var(--border-color);border-radius:16px;background:var(--card-bg)}body.in-portal #admin-dashboard .table-container tbody td{display:flex;justify-content:space-between;gap:12px;min-width:0!important;padding:8px 2px;white-space:normal!important;overflow-wrap:anywhere;border:0;border-bottom:1px dashed var(--border-color)}body.in-portal #admin-dashboard .table-container tbody td:before{content:attr(data-label);font-weight:700;color:var(--text-muted)}body.in-portal #admin-dashboard .table-container th,body.in-portal #admin-dashboard .table-container td{position:static!important;left:auto!important;right:auto!important;box-shadow:none!important}#students-table-body td[data-c=avatar],#students-table-body td[data-c=name],#students-table-body td[data-c=actions]{justify-content:center}#students-table-body td[data-c=avatar]:before,#students-table-body td[data-c=name]:before,#students-table-body td[data-c=actions]:before{display:none}}' +
+                '@media(max-width:768px){body.in-portal .table-container{max-width:100%;overflow-x:hidden!important;-webkit-overflow-scrolling:auto}body.in-portal .table-container>table{width:100%!important;min-width:0!important;table-layout:fixed!important}body.in-portal .table-container th,body.in-portal .table-container td{white-space:normal!important;overflow-wrap:anywhere;word-break:normal}}';
             document.head.appendChild(css);
 
             var _roleShow = window.showDashboardForRole;
@@ -15273,6 +15856,217 @@
             console.info('qu-ext37 جاهز');
         })();
 
+    </script>
+    <script id="qu-email-verification">
+        (function () {
+            'use strict';
+            var style = document.createElement('style');
+            style.textContent = 'body.qu-email-required{overflow:hidden!important}#email-verification-modal{z-index:1000000!important}#email-verification-modal .modal-content{max-height:calc(100vh - 32px);overflow-y:auto}' +
+                '@media(min-width:861px) and (max-width:1023px){body:not(.in-portal) main{flex:1;display:flex;align-items:center;width:100%;max-width:none;padding:24px 32px}body:not(.in-portal) #guest-view{width:100%;min-height:78vh;min-height:78svh;justify-content:center;align-content:center;gap:14px;padding:24px 0}body:not(.in-portal) #guest-view .auth-container{width:min(100%,560px)}}' +
+                '@media(min-width:1024px){body:not(.in-portal) main{flex:1;display:flex;align-items:stretch;width:100%;max-width:none;padding:20px clamp(36px,6vw,100px)}body:not(.in-portal) #guest-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(390px,520px);grid-template-rows:minmax(0,1fr) auto;align-items:center;column-gap:clamp(48px,8vw,140px);row-gap:0;width:100%;max-width:min(100%,1800px);min-height:78vh;min-height:78svh;margin:auto;padding:20px 0 28px}body:not(.in-portal) #qu-hero{grid-column:1;grid-row:1;align-self:end;width:100%;padding:0}body:not(.in-portal) #qu-hero .qu-hero-logo{width:min(34vw,420px)}body:not(.in-portal) #guest-view .hero-banner{grid-column:1;grid-row:2;align-self:start;width:100%;margin:0;padding:8px 0 16px!important;text-align:center}body:not(.in-portal) #guest-view .hero-banner>*{display:block!important}body:not(.in-portal) #guest-view .hero-banner::before{font-size:clamp(1.3rem,2vw,1.8rem)!important;margin:0 0 8px!important}body:not(.in-portal) #guest-view .hero-banner h1{font-size:clamp(2rem,3vw,3rem)!important;margin:0}body:not(.in-portal) #guest-view .hero-banner::after{display:block!important;margin-top:16px}body:not(.in-portal) #guest-view .auth-container{grid-column:2;grid-row:1/3;align-self:center;width:100%;max-width:520px;margin:0}body:not(.in-portal) #guest-view .auth-container>.card{width:100%;max-width:none;padding:clamp(32px,3vw,48px)}}';
+            document.head.appendChild(style);
+            var requiredChallenge = null;
+            var requiredOpen = false;
+            function emailOk(value) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim()) && String(value).length <= 254; }
+            function accountRecords(email) {
+                var normalized = String(email || '').trim().toLowerCase();
+                return (appData.students || []).concat(appData.users || []).filter(function (record) {
+                    return record && String(record.email || '').trim().toLowerCase() === normalized;
+                });
+            }
+            function isVerified() {
+                if (!currentUser || !emailOk(currentUser.email)) return false;
+                return currentUser.emailVerified === true || accountRecords(currentUser.email).some(function (record) {
+                    return record.emailVerified === true;
+                });
+            }
+            function lockForEmail() {
+                var modal = document.getElementById('email-verification-modal');
+                if (!modal || !currentUser) return;
+                requiredOpen = true;
+                document.body.classList.add('qu-email-required');
+                document.getElementById('guest-view').style.display = 'none';
+                document.getElementById('admin-dashboard').style.display = 'none';
+                document.getElementById('student-dashboard').style.display = 'none';
+                document.getElementById('logout-btn').style.display = 'none';
+                modal.style.display = 'flex';
+                var email = document.getElementById('required-email');
+                if (email && !email.value) email.value = currentUser.email || '';
+                setTimeout(function () {
+                    var target = document.getElementById('required-email');
+                    if (target) target.focus();
+                }, 0);
+            }
+            function unlock() {
+                requiredOpen = false;
+                requiredChallenge = null;
+                document.body.classList.remove('qu-email-required');
+                document.getElementById('email-verification-modal').style.display = 'none';
+                document.getElementById('required-email-password').value = '';
+                document.getElementById('required-email-code').value = '';
+                document.getElementById('required-email-form').style.display = 'block';
+                document.getElementById('required-email-code-form').style.display = 'none';
+            }
+            window.applyVerifiedEmail = function (oldEmail, newEmail) {
+                oldEmail = String(oldEmail || '').trim().toLowerCase();
+                newEmail = String(newEmail || '').trim().toLowerCase();
+                accountRecords(oldEmail).forEach(function (record) {
+                    record.email = newEmail;
+                    record.emailVerified = true;
+                });
+                if (String(appData.adminEmail || '').trim().toLowerCase() === oldEmail) appData.adminEmail = newEmail;
+                if (String(appData.adminEmail || '').trim().toLowerCase() === newEmail) appData.adminEmailVerified = true;
+                if (appData.creds && appData.creds[oldEmail] && oldEmail !== newEmail) {
+                    appData.creds[newEmail] = appData.creds[oldEmail];
+                    delete appData.creds[oldEmail];
+                }
+                if (appData.inbox && oldEmail !== newEmail && appData.inbox[oldEmail]) {
+                    var oldInbox = appData.inbox[oldEmail];
+                    var newInbox = appData.inbox[newEmail];
+                    appData.inbox[newEmail] = Array.isArray(oldInbox) && Array.isArray(newInbox)
+                        ? newInbox.concat(oldInbox)
+                        : (newInbox || oldInbox);
+                    delete appData.inbox[oldEmail];
+                }
+                if (currentUser) {
+                    currentUser.email = newEmail;
+                    currentUser.emailVerified = true;
+                }
+                try {
+                    var accounts = JSON.parse(localStorage.getItem('qu_accounts') || '[]');
+                    accounts.forEach(function (record) { if (record.e === oldEmail) record.e = newEmail; });
+                    localStorage.setItem('qu_accounts', JSON.stringify(accounts));
+                    localStorage.removeItem('qu_session');
+                } catch (error) { console.error('تعذّر تحديث الحسابات المحفوظة محلياً:', error); }
+                saveData();
+            };
+            window.requestRequiredEmailCode = async function (event) {
+                event.preventDefault();
+                if (!currentUser || !emailOk(currentUser.email)) {
+                    showToast('تعذّر تحديد الحساب الحالي. سجّل الدخول مجدداً.');
+                    return;
+                }
+                var email = document.getElementById('required-email').value.trim().toLowerCase();
+                var password = document.getElementById('required-email-password').value;
+                if (!emailOk(email) || !password) { showToast('أدخل بريداً صالحاً وكلمة المرور الحالية'); return; }
+                try {
+                    var result = await quEmailApi('/api/email-otp/request', {
+                        accountEmail: currentUser.email,
+                        email: email,
+                        password: password
+                    });
+                    requiredChallenge = { id: result.challengeId, oldEmail: currentUser.email, email: email };
+                    document.getElementById('required-email-form').style.display = 'none';
+                    document.getElementById('required-email-code-form').style.display = 'block';
+                    document.getElementById('required-email-password').value = '';
+                    document.getElementById('required-email-code').focus();
+                    showToast('أُرسل رمز التأكيد إلى البريد الذي أدخلته');
+                } catch (error) { showToast(error.message || 'تعذّر إرسال رمز التأكيد'); }
+            };
+            window.restartRequiredEmailCode = function () {
+                requiredChallenge = null;
+                document.getElementById('required-email-code').value = '';
+                document.getElementById('required-email-code-form').style.display = 'none';
+                document.getElementById('required-email-form').style.display = 'block';
+                document.getElementById('required-email-password').value = '';
+            };
+            window.verifyRequiredEmailCode = async function (event) {
+                event.preventDefault();
+                if (!requiredChallenge || !currentUser) { window.restartRequiredEmailCode(); return; }
+                try {
+                    var result = await quEmailApi('/api/email-otp/verify', {
+                        challengeId: requiredChallenge.id,
+                        code: document.getElementById('required-email-code').value.trim()
+                    });
+                    if (result.email !== requiredChallenge.email || result.previousEmail !== requiredChallenge.oldEmail) {
+                        throw new Error('تعذّر مطابقة البريد المؤكد مع الحساب.');
+                    }
+                    window.applyVerifiedEmail(requiredChallenge.oldEmail, requiredChallenge.email);
+                    await window.__activateSync();
+                    if (!window.__syncReady || !window.__syncReady()) throw new Error('تم تأكيد البريد لكن تعذّر تحميل بيانات الحساب الآمنة.');
+                    unlock();
+                    showDashboardForRole();
+                    showToast('تم تأكيد البريد الإلكتروني بنجاح');
+                } catch (error) {
+                    showToast(error.message || 'رمز التأكيد غير صحيح');
+                }
+            };
+            var showDashboard = window.showDashboardForRole;
+            window.showDashboardForRole = function () {
+                if (currentUser && !isVerified()) {
+                    lockForEmail();
+                    return;
+                }
+                if (requiredOpen) unlock();
+                return showDashboard.apply(this, arguments);
+            };
+            var closeModal = window.closeModal;
+            window.closeModal = function (id) {
+                if (id === 'email-verification-modal' && requiredOpen) return;
+                return closeModal.apply(this, arguments);
+            };
+            document.addEventListener('keydown', function (event) {
+                if (requiredOpen && event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                }
+            }, true);
+        })();
+    </script>
+    <script id="qu-account-approval-gate">
+        (function () {
+            'use strict';
+            function removeStoredSession() {
+                try { localStorage.removeItem('qu_session'); } catch (error) { console.error('تعذّر مسح جلسة الحساب:', error); }
+                fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin' }).catch(function () { });
+                document.documentElement.classList.remove('has-sess');
+            }
+            function denyAccount(state) {
+                const message = accountApprovalMessage(state);
+                const originalConfirm = window.confirm;
+                window.confirm = function () { return true; };
+                try {
+                    if (typeof window.logout === 'function') window.logout();
+                    else currentUser = null;
+                } finally {
+                    window.confirm = originalConfirm;
+                }
+                currentUser = null;
+                removeStoredSession();
+                document.body.classList.remove('in-portal', 'qu-email-required');
+                document.body.dataset.role = 'guest';
+                const guest = document.getElementById('guest-view');
+                const admin = document.getElementById('admin-dashboard');
+                const student = document.getElementById('student-dashboard');
+                const emailModal = document.getElementById('email-verification-modal');
+                if (guest) guest.style.display = 'flex';
+                if (admin) admin.style.display = 'none';
+                if (student) student.style.display = 'none';
+                if (emailModal) emailModal.style.display = 'none';
+                showToast(message);
+            }
+            const showDashboard = window.showDashboardForRole;
+            window.showDashboardForRole = function () {
+                if (currentUser) {
+                    const state = accountApprovalState(currentUser.email);
+                    if (state !== 'approved') { denyAccount(state); return; }
+                }
+                return showDashboard.apply(this, arguments);
+            };
+            const pvShow = window.pvShow;
+            if (typeof pvShow === 'function') window.pvShow = function () {
+                if (currentUser && accountApprovalState(currentUser.email) !== 'approved') {
+                    denyAccount(accountApprovalState(currentUser.email));
+                    return;
+                }
+                return pvShow.apply(this, arguments);
+            };
+            window.setInterval(function () {
+                if (!currentUser) return;
+                const state = accountApprovalState(currentUser.email);
+                if (state !== 'approved') denyAccount(state);
+            }, 1000);
+        })();
     </script>
 </body>
 

@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "express": "^4.18.2",
+    "firebase-admin": "^14.5.1",
+    "nodemailer": "^10.6.3",
     "web-push": "^3.6.7"
   }
 }
