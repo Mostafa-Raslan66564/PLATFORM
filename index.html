@@ -8295,16 +8295,13 @@
             </div>
             <section class="pv-card" aria-label="إشعارات الجهاز" style="margin-top:12px">
                 <h4 style="margin:0 0 6px">إشعارات النظام خارج التطبيق</h4>
-                <p class="muted-small">فعّل Web Push على هذا الجهاز. يتطلب HTTPS أو localhost وكلمة مرور حسابك لربطه
-                    بأمان.</p>
+                <p class="muted-small">فعّل Web Push على هذا الجهاز. يتطلب HTTPS أو localhost وكلمة مرور حسابك لربطه بأمان.</p>
                 <label for="qu-push-password" class="muted-small">كلمة مرور الحساب</label>
-                <input id="qu-push-password" type="password" autocomplete="current-password"
-                    style="display:block;width:100%;max-width:360px;margin:6px 0 10px;padding:10px;border:1px solid var(--border-color,#d1d5db);border-radius:8px">
+                <input id="qu-push-password" type="password" autocomplete="current-password" style="display:block;width:100%;max-width:360px;margin:6px 0 10px;padding:10px;border:1px solid var(--border-color,#d1d5db);border-radius:8px">
                 <div class="row-actions">
                     <button type="button" class="btn-action" onclick="quEnablePush()">تفعيل على هذا الجهاز</button>
                     <button type="button" class="btn-action" onclick="quPushTest()">اختبار إشعار النظام</button>
-                    <button type="button" class="btn-action" style="background:#64748b" onclick="quDisablePush()">إيقاف
-                        على هذا الجهاز</button>
+                    <button type="button" class="btn-action" style="background:#64748b" onclick="quDisablePush()">إيقاف على هذا الجهاز</button>
                 </div>
                 <p id="qu-push-status" class="muted-small" role="status" aria-live="polite"></p>
                 <p id="qu-push-msg" class="muted-small" role="status" aria-live="polite"></p>
@@ -10384,7 +10381,7 @@
                 const item = { id, type: n.type || 'info', title: n.title, text, body: text, ts, timestamp: ts, read: false, ref, data: ref, url: './?quNotification=' + encodeURIComponent(id), icon: window.LOGO_URL || 'شعار.png', tag: id, recipient: e };
                 arr.unshift(item); if (arr.length > 100) arr.length = 100; if (e === me) mine = item;
             });
-            if (list.length) saveData(); refreshBell(); if (mine) deliver(mine);
+            if (list.length) { saveData(); renderNotifications(); } else refreshBell(); if (mine) deliver(mine);
         }
         function notifySuccessfulLogin(user) {
             if (!user || !user.email) return;
@@ -10398,10 +10395,11 @@
         function sysNotify(n) {
             try {
                 if (!('Notification' in window) || Notification.permission !== 'granted') return;
-                if (document.visibilityState === 'visible') return;
-                const o = { body: n.text, tag: n.id, dir: 'rtl', lang: 'ar', vibrate: [200, 100, 200], icon: window.LOGO_URL || 'شعار.png', badge: window.LOGO_URL || undefined, renotify: true };
+                const visible = document.visibilityState === 'visible';
+                if (visible && document.hasFocus()) return;
+                const o = { body: n.text, tag: n.id, dir: 'rtl', lang: 'ar', vibrate: [200, 100, 200], icon: window.LOGO_URL || 'شعار.png', badge: window.LOGO_URL || undefined, renotify: false };
                 const fb = () => { try { const x = new Notification(n.title, o); x.onclick = () => { window.focus(); x.close(); }; } catch (e) { } };
-                if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) Promise.race([navigator.serviceWorker.ready, new Promise((_, rj) => setTimeout(rj, 2500))]).then(async r => { if (r.pushManager && await r.pushManager.getSubscription()) return; await r.showNotification(n.title, o); }).catch(fb); else fb();
+                if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) Promise.race([navigator.serviceWorker.ready, new Promise((_, rj) => setTimeout(rj, 2500))]).then(async r => { if (r.pushManager && await r.pushManager.getSubscription() && !visible) return; await r.showNotification(n.title, o); }).catch(fb); else fb();
             } catch (e) { }
         }
         function deliver(n) { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { } sysNotify(n); beep(); showToast('🔔 ' + n.title); }
@@ -10785,6 +10783,15 @@
                 })();
             }
             window.__pullNow = pull; window.__syncPending = function () { return !!syncUrl() && !_pulled; };
+            if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', event => {
+                if (!event.data) return;
+                if (event.data.type === 'qu-push-check') {
+                    const active = !!currentUser && lc(currentUser.email) === lc(event.data.recipient) && document.visibilityState === 'visible';
+                    if (event.ports[0]) event.ports[0].postMessage({ active });
+                } else if (event.data.type === 'qu-push-received') {
+                    pull();
+                }
+            });
             function openStream() { const u = syncUrl(); if (!u) return; try { if (_es) _es.close(); _es = new EventSource(u + '/qu/data/_rev.json'); let t; const go = () => { clearTimeout(t); t = setTimeout(pull, 400); }; _es.addEventListener('put', go); _es.addEventListener('patch', go); _es.onerror = () => { if (_es && _es.readyState === 2) { clearTimeout(_esT); _esT = setTimeout(openStream, 5000); } }; } catch (e) { } }
             function startSync() { const u = syncUrl(); if (!u) return; pull(); openStream(); }
             setInterval(() => { if (_dirty) push(); else pull(); }, 30000);
@@ -16003,8 +16010,7 @@
             <img src="شعار.png" alt="شعار بالقرآن نحيا">
             <div>
                 <strong id="qu-connection-title">انقطع الاتصال بالإنترنت</strong>
-                <p id="qu-connection-message">العمل مستمر بالبيانات المحفوظة، وسنعاود الاتصال والمزامنة تلقائياً عند
-                    عودة الإنترنت.</p>
+                <p id="qu-connection-message">العمل مستمر بالبيانات المحفوظة، وسنعاود الاتصال والمزامنة تلقائياً عند عودة الإنترنت.</p>
             </div>
         </div>
     </div>
