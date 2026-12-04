@@ -1,13 +1,70 @@
 /* Service worker: يعرض إشعارات المنصة في شريط إشعارات الهاتف ويفتح الموقع عند الضغط عليها */
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+const APP_CACHE = 'qu-app-shell-v1';
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(APP_CACHE);
+      await cache.addAll(['./', './index.html', './شعار.png', './push-notifications.js']);
+    } catch (error) {
+      console.error('تعذّر حفظ ملفات التطبيق للعمل دون اتصال:', error);
+    }
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith('qu-app-shell-') && key !== APP_CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          const cache = await caches.open(APP_CACHE);
+          await cache.put(new URL('./', self.registration.scope).href, response.clone());
+          await cache.put(new URL('./index.html', self.registration.scope).href, response.clone());
+        }
+        return response;
+      } catch (error) {
+        const cache = await caches.open(APP_CACHE);
+        const cached = await cache.match(new URL('./', self.registration.scope).href)
+          || await cache.match(new URL('./index.html', self.registration.scope).href);
+        if (cached) return cached;
+        throw error;
+      }
+    })());
+    return;
+  }
+
+  const decodedPath = decodeURIComponent(url.pathname);
+  if (decodedPath.endsWith('/شعار.png') || decodedPath.endsWith('/push-notifications.js')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(APP_CACHE);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) await cache.put(request, response.clone());
+      return response;
+    })());
+  }
+});
+
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; }
   catch (error) { d = { title: 'بالقرآن نحيا', body: e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (windows.some(client => client.visibilityState === 'visible')) return;
     await self.registration.showNotification(d.title || 'بالقرآن نحيا', {
       body: d.body || '',
       dir: 'rtl',

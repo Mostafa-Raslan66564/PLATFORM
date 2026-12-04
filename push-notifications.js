@@ -1,79 +1,194 @@
-/* ===== الإشعارات: تسجيل الجهاز + إرسال طابور الإشعارات إلى السيرفر ===== */
+/* Web Push client for the authenticated /api/push routes in server.js. */
 (function () {
     'use strict';
 
-    /* ضع هنا نفس PUSH_SECRET الموجود في إعدادات السيرفر. */
-    var QU_PUSH_SECRET = '';
-
-    function lc(s) { return String(s || '').trim().toLowerCase(); }
-    function b64ToU8(b) {
-        var pad = '='.repeat((4 - b.length % 4) % 4), base = (b + pad).replace(/-/g, '+').replace(/_/g, '/');
-        var raw = atob(base), out = new Uint8Array(raw.length);
-        for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-        return out;
+    function showMessage(text) {
+        ['qu-push-msg', 'qu-push-device-msg'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = text;
+        });
+        if (typeof window.showToast === 'function') window.showToast(text);
     }
-    function msg(t, silent) {
-        var el = document.getElementById('qu-push-msg'); if (el) el.textContent = t;
-        if (!silent) { try { showToast(t); } catch (e) { } }
-    }
-    function myEmail() { try { return currentUser ? lc(currentUser.email) : ''; } catch (e) { return ''; } }
 
-    /* تفعيل الجهاز: يطلب الإذن، يشترك عبر المفتاح الذي يعطيه السيرفر، ثم يسجّل الاشتراك مع بريد الحساب */
-    window.__quPushWeb = async function (silent) {
+    function showStatus(text, failed) {
+        ['qu-push-status', 'qu-push-device-status'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text;
+            el.style.color = failed ? '#b91c1c' : '';
+        });
+    }
+
+    function passwordInput() {
+        var inputs = ['qu-push-password', 'qu-push-device-password'].map(function (id) {
+            return document.getElementById(id);
+        }).filter(Boolean);
+        return inputs.find(function (input) { return input.value; }) || inputs[0] || null;
+    }
+
+    function clearPasswords() {
+        ['qu-push-password', 'qu-push-device-password'].forEach(function (id) {
+            var input = document.getElementById(id);
+            if (input) input.value = '';
+        });
+    }
+
+    function securePushContext() {
+        return window.isSecureContext && (location.protocol === 'https:'
+            || (location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].indexOf(location.hostname) >= 0));
+    }
+
+    function base64Bytes(value) {
+        var padding = '='.repeat((4 - value.length % 4) % 4);
+        var decoded = atob((value + padding).replace(/-/g, '+').replace(/_/g, '/'));
+        return Uint8Array.from(decoded, function (character) { return character.charCodeAt(0); });
+    }
+
+    async function api(path, body, token) {
+        var response = await fetch(path, {
+            method: body ? 'POST' : 'GET',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
+            body: body ? JSON.stringify(body) : undefined,
+            cache: 'no-store'
+        });
+        var result;
         try {
-            if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window))
-                return msg('هذا المتصفح لا يدعم إشعارات الموقع المغلق.', silent);
-            if (location.protocol !== 'https:' && location.hostname !== 'localhost')
-                return msg('الإشعارات تعمل فقط على رابط HTTPS.', silent);
-            if (!silent) {
-                var perm = await Notification.requestPermission();
-                if (perm !== 'granted') return msg('لم تُسمح الإشعارات على هذا الجهاز.', silent);
-            } else if (Notification.permission !== 'granted') return;
+            result = await response.json();
+        } catch (error) {
+            throw new Error('استجابة غير صالحة من خادم الإشعارات.');
+        }
+        if (!response.ok || !result.success) throw new Error(result.message || 'تعذّر إكمال طلب الإشعارات.');
+        return result;
+    }
 
-            var reg = await navigator.serviceWorker.register('/sw.js');
-            await navigator.serviceWorker.ready;
+    async function authorize() {
+        var email = typeof window.quCurrentEmail === 'function' ? window.quCurrentEmail() : '';
+        var input = passwordInput();
+        var password = input && input.value;
+        if (!email) throw new Error('سجّل الدخول أولاً.');
+        if (!password) throw new Error('أدخل كلمة مرور حسابك.');
+        try {
+            return (await api('./api/push/auth', { email: email, password: password })).token;
+        } finally {
+            clearPasswords();
+        }
+    }
 
-            var kr = await fetch('/api/vapid-public-key'), kj = await kr.json().catch(function () { return {}; });
-            if (!kr.ok || !kj.key) return msg('السيرفر لم يُضبط بمفاتيح الإشعارات بعد.', silent);
+    async function registration() {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+            throw new Error('هذا المتصفح لا يدعم إشعارات الموقع المغلق.');
+        }
+        if (!securePushContext()) throw new Error('إشعارات الموقع المغلق تتطلب HTTPS أو localhost.');
+        var reg = await navigator.serviceWorker.register('./sw.js');
+        await navigator.serviceWorker.ready;
+        return reg;
+    }
 
-            var sub = await reg.pushManager.getSubscription();
-            if (sub) await sub.unsubscribe();
-            sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(kj.key) });
+    async function refreshStatus() {
+        if (!('Notification' in window)) {
+            showStatus('إشعارات النظام غير مدعومة في هذا المتصفح.', true);
+            return;
+        }
+        if (!securePushContext()) {
+            showStatus('يلزم فتح الموقع عبر HTTPS أو localhost لتفعيل Web Push.', true);
+            return;
+        }
+        if (!navigator.onLine) {
+            showStatus('لا يوجد اتصال بالإنترنت؛ ستُحدّث حالة الإشعارات تلقائياً عند عودته.', true);
+            return;
+        }
+        if (Notification.permission === 'denied') {
+            showStatus('الإشعارات محظورة من إعدادات المتصفح أو الجهاز.', true);
+            return;
+        }
+        try {
+            await api('./api/push/public-key');
+        } catch (error) {
+            showStatus('خدمة Web Push غير جاهزة على الخادم: ' + (error.message || error), true);
+            return;
+        }
+        try {
+            var reg = await navigator.serviceWorker.getRegistration('./');
+            var subscription = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+            if (subscription && Notification.permission === 'granted') {
+                showStatus('يوجد اشتراك على هذا الجهاز. يمكنك إرسال اختبار نظام الآن.', false);
+            } else if (Notification.permission === 'granted') {
+                showStatus('إذن المتصفح مفعّل؛ أكمل ربط الجهاز بكلمة مرور حسابك.', false);
+            } else {
+                showStatus('غير مفعّلة على هذا الجهاز. استخدم زر التفعيل أدناه.', false);
+            }
+        } catch (error) {
+            showStatus('تعذّر فحص تسجيل Service Worker: ' + (error.message || error), true);
+        }
+    }
 
-            var r = await fetch('/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: sub, email: myEmail() }) });
-            if (!r.ok) return msg('تعذّر حفظ الاشتراك في السيرفر.', silent);
-            msg('تم تفعيل الإشعارات على هذا الجهاز ✔', silent);
-        } catch (e) { msg('تعذّر التفعيل: ' + (e && e.message ? e.message : e), silent); }
+    window.quPushRefreshStatus = refreshStatus;
+
+    window.__quPushRequest = async function () {
+        try {
+            if (!('Notification' in window)) throw new Error('هذا المتصفح لا يدعم إشعارات الموقع المغلق.');
+            if (!securePushContext()) throw new Error('إشعارات الموقع المغلق تتطلب HTTPS أو localhost.');
+            var permission = await Notification.requestPermission();
+            if (permission !== 'granted') throw new Error('لم يُمنح إذن الإشعارات على هذا الجهاز.');
+
+            var config = await api('./api/push/public-key');
+            var token = await authorize();
+            var reg = await registration();
+            var key = base64Bytes(config.publicKey);
+            var subscription = await reg.pushManager.getSubscription();
+            if (subscription) {
+                var serverKey = subscription.options.applicationServerKey;
+                var existingKey = serverKey ? new Uint8Array(serverKey) : new Uint8Array();
+                if (existingKey.length !== key.length || existingKey.some(function (value, index) { return value !== key[index]; })) {
+                    await api('./api/push/unsubscribe', { endpoint: subscription.endpoint }, token);
+                    await subscription.unsubscribe();
+                    subscription = null;
+                }
+            }
+            if (!subscription) {
+                subscription = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+            }
+            await api('./api/push/subscribe', { subscription: subscription.toJSON() }, token);
+            showMessage('تم تفعيل Web Push وربط هذا الجهاز بحسابك.');
+            await refreshStatus();
+        } catch (error) {
+            showMessage('تعذّر تفعيل الإشعارات: ' + (error && error.message ? error.message : error));
+            await refreshStatus();
+        }
     };
 
-    /* إرسال طابور الإشعارات: كل إشعار أنشأه التطبيق يُرسل مرة واحدة إلى بريدات مستلميه */
-    var busy = false;
-    async function flushQueue() {
-        if (busy || !QU_PUSH_SECRET) return;
-        if (typeof appData === 'undefined' || !appData || !Array.isArray(appData.pushQueue)) return;
-        var cutoff = Date.now() - 3 * 864e5; /* لا نرسل إشعارات أقدم من 3 أيام */
-        var items = appData.pushQueue.filter(function (x) { return x && !x.sent && x.to && x.to.length && x.t > cutoff; });
-        if (!items.length) return;
-        busy = true;
-        var changed = false;
+    window.__quPushDisable = async function () {
         try {
-            for (var i = 0; i < items.length; i++) {
-                var it = items[i];
-                var r = await fetch('/api/push', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'x-push-secret': QU_PUSH_SECRET },
-                    body: JSON.stringify({ to: it.to, title: it.title, body: it.text, url: '/', tag: it.id })
-                });
-                if (r.status === 401) break;
-                if (r.ok) { it.sent = true; it.sentAt = Date.now(); changed = true; }
-            }
-            if (changed && typeof saveData === 'function') saveData();
-        } catch (e) { } finally { busy = false; }
-    }
-    setInterval(flushQueue, 15000);
+            var reg = await navigator.serviceWorker.getRegistration('./');
+            var subscription = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+            if (!subscription) throw new Error('لا يوجد اشتراك مفعّل على هذا الجهاز.');
+            var token = await authorize();
+            await api('./api/push/unsubscribe', { endpoint: subscription.endpoint }, token);
+            await subscription.unsubscribe();
+            showMessage('تم إيقاف إشعارات هذا الجهاز.');
+            await refreshStatus();
+        } catch (error) {
+            showMessage('تعذّر إيقاف الإشعارات: ' + (error && error.message ? error.message : error));
+        }
+    };
 
-    /* الجهاز الذي سبق أن أذن للإشعارات يُسجَّل تلقائياً عند الدخول */
-    setTimeout(function () {
-        try { if ('Notification' in window && Notification.permission === 'granted' && myEmail()) window.__quPushWeb(true); } catch (e) { }
-    }, 4000);
+    window.quPushTest = async function () {
+        try {
+            var token = await authorize();
+            var result = await api('./api/push/test', {}, token);
+            showMessage('أُرسل إشعار النظام التجريبي إلى ' + result.devices + ' جهاز.');
+        } catch (error) {
+            showMessage('تعذّر إرسال اختبار Web Push: ' + (error && error.message ? error.message : error));
+        }
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', refreshStatus);
+    } else {
+        refreshStatus();
+    }
+    window.addEventListener('online', refreshStatus);
+    window.addEventListener('offline', function () {
+        showStatus('لا يوجد اتصال بالإنترنت؛ ستُحدّث حالة الإشعارات تلقائياً عند عودته.', true);
+    });
 })();

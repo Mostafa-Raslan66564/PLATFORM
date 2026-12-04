@@ -254,6 +254,33 @@ app.post('/api/push/unsubscribe', pushIdentity, async (req, res) => {
   }
 });
 
+app.post('/api/push/test', pushIdentity, async (req, res) => {
+  if (!PUSH_READY) return res.status(503).json({ success: false, message: 'إعدادات Web Push غير مكتملة على الخادم.' });
+  const notificationId = 'push-test-' + Date.now().toString(36) + '-' + crypto.randomBytes(6).toString('hex');
+  const result = await sendPushToEmail(req.pushEmail, {
+    id: notificationId,
+    title: 'اختبار إشعارات بالقرآن نحيا',
+    body: 'هذا اختبار لإشعار النظام خارج مركز الإشعارات.',
+    url: './',
+    icon: './شعار.png',
+    tag: notificationId,
+    recipient: req.pushEmail,
+    timestamp: Date.now(),
+    data: {},
+  });
+  if (result.changed) {
+    try {
+      await persistPushState();
+    } catch (error) {
+      console.error('تعذّر حفظ نتيجة اختبار Web Push:', error.message);
+      return res.status(500).json({ success: false, message: 'تعذّر حفظ حالة إرسال الاختبار.' });
+    }
+  }
+  if (!result.targets) return res.status(409).json({ success: false, message: 'لا يوجد جهاز مشترك لهذا الحساب. فعّل الإشعارات أولاً.' });
+  if (!result.delivered) return res.status(502).json({ success: false, message: 'تعذّر إيصال الاختبار إلى أي جهاز. تحقق من الاشتراك وحاول مجدداً.' });
+  return res.json({ success: true, devices: result.delivered });
+});
+
 function inboxItems(data) {
   const inbox = data && data.inbox && typeof data.inbox === 'object' ? data.inbox : {};
   const result = [];
@@ -261,15 +288,46 @@ function inboxItems(data) {
     const messages = Array.isArray(value) ? value : (value && typeof value === 'object' ? Object.values(value) : []);
     messages.forEach(item => {
       if (item && item.id && item.title && item.read !== true) {
-        result.push({ email: email.toLowerCase(), item });
+        result.push({ email: email.trim().toLowerCase(), item });
       }
     });
   });
   return result;
 }
 
+async function sendPushToEmail(email, message) {
+  const targets = pushState.subscriptions.filter(record => record.email === email);
+  let delivered = 0;
+  let failed = 0;
+  let changed = false;
+  for (const record of targets) {
+    const deliveryKey = crypto.createHash('sha256').update(record.subscription.endpoint + '|' + email + '|' + message.id).digest('hex');
+    if (pushState.delivered[deliveryKey]) {
+      delivered++;
+      continue;
+    }
+    try {
+      await webPush.sendNotification(record.subscription, JSON.stringify(message), { TTL: 86400, urgency: 'normal' });
+      pushState.delivered[deliveryKey] = Date.now();
+      delivered++;
+      changed = true;
+    } catch (error) {
+      if (error.statusCode === 404 || error.statusCode === 410) {
+        pushState.subscriptions = pushState.subscriptions.filter(saved => saved.subscription.endpoint !== record.subscription.endpoint);
+        pushState.delivered[deliveryKey] = Date.now();
+        delivered++;
+        changed = true;
+      } else {
+        console.error('تعذّر إرسال Web Push:', error.statusCode || error.message);
+        failed++;
+      }
+    }
+  }
+  return { targets: targets.length, delivered, failed, changed };
+}
+
 async function deliverPush(email, item) {
-  const payload = JSON.stringify({
+  return sendPushToEmail(email, {
     id: String(item.id),
     title: String(item.title).slice(0, 120),
     body: String(item.text || '').slice(0, 500),
@@ -281,22 +339,6 @@ async function deliverPush(email, item) {
     read: false,
     data: item.ref || {},
   });
-  const targets = pushState.subscriptions.filter(record => record.email === email);
-  for (const record of targets) {
-    const deliveryKey = crypto.createHash('sha256').update(record.subscription.endpoint + '|' + email + '|' + item.id).digest('hex');
-    if (pushState.delivered[deliveryKey]) continue;
-    try {
-      await webPush.sendNotification(record.subscription, payload, { TTL: 86400, urgency: 'normal' });
-      pushState.delivered[deliveryKey] = Date.now();
-    } catch (error) {
-      if (error.statusCode === 404 || error.statusCode === 410) {
-        pushState.subscriptions = pushState.subscriptions.filter(saved => saved.subscription.endpoint !== record.subscription.endpoint);
-        pushState.delivered[deliveryKey] = Date.now();
-      } else {
-        console.error('تعذّر إرسال Web Push:', error.statusCode || error.message);
-      }
-    }
-  }
 }
 
 let inboxPolling = false;
@@ -317,10 +359,13 @@ async function pollNotificationInbox() {
     for (const entry of messages) {
       const key = entry.email + ':' + entry.item.id;
       if (seen.has(key)) continue;
-      seen.add(key);
-      pushState.seenNotificationIds.push(key);
-      changed = true;
-      await deliverPush(entry.email, entry.item);
+      const delivery = await deliverPush(entry.email, entry.item);
+      if (delivery.changed) changed = true;
+      if (delivery.failed === 0) {
+        seen.add(key);
+        pushState.seenNotificationIds.push(key);
+        changed = true;
+      }
     }
     if (pushState.seenNotificationIds.length > 20000) {
       pushState.seenNotificationIds = pushState.seenNotificationIds.slice(-20000);
