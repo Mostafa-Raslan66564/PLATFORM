@@ -8295,13 +8295,16 @@
             </div>
             <section class="pv-card" aria-label="إشعارات الجهاز" style="margin-top:12px">
                 <h4 style="margin:0 0 6px">إشعارات النظام خارج التطبيق</h4>
-                <p class="muted-small">فعّل Web Push على هذا الجهاز. يتطلب HTTPS أو localhost وكلمة مرور حسابك لربطه بأمان.</p>
+                <p class="muted-small">فعّل Web Push على هذا الجهاز. يتطلب HTTPS أو localhost وكلمة مرور حسابك لربطه
+                    بأمان.</p>
                 <label for="qu-push-password" class="muted-small">كلمة مرور الحساب</label>
-                <input id="qu-push-password" type="password" autocomplete="current-password" style="display:block;width:100%;max-width:360px;margin:6px 0 10px;padding:10px;border:1px solid var(--border-color,#d1d5db);border-radius:8px">
+                <input id="qu-push-password" type="password" autocomplete="current-password"
+                    style="display:block;width:100%;max-width:360px;margin:6px 0 10px;padding:10px;border:1px solid var(--border-color,#d1d5db);border-radius:8px">
                 <div class="row-actions">
                     <button type="button" class="btn-action" onclick="quEnablePush()">تفعيل على هذا الجهاز</button>
                     <button type="button" class="btn-action" onclick="quPushTest()">اختبار إشعار النظام</button>
-                    <button type="button" class="btn-action" style="background:#64748b" onclick="quDisablePush()">إيقاف على هذا الجهاز</button>
+                    <button type="button" class="btn-action" style="background:#64748b" onclick="quDisablePush()">إيقاف
+                        على هذا الجهاز</button>
                 </div>
                 <p id="qu-push-status" class="muted-small" role="status" aria-live="polite"></p>
                 <p id="qu-push-msg" class="muted-small" role="status" aria-live="polite"></p>
@@ -10710,7 +10713,7 @@
             const ESCK = { '.': '%2E', '$': '%24', '#': '%23', '[': '%5B', ']': '%5D', '/': '%2F' }, UNK = { '%2E': '.', '%24': '$', '%23': '#', '%5B': '[', '%5D': ']', '%2F': '/' };
             const enc = o => Array.isArray(o) ? o.map(enc) : (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k.replace(/[.$#\[\]\/]/g, c => ESCK[c]), enc(v)])) : (o === undefined ? null : o));
             const dec = o => Array.isArray(o) ? o.map(dec) : (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k.replace(/%2E|%24|%23|%5B|%5D|%2F/g, m => UNK[m]), dec(v)])) : o);
-            function syncUrl() { return String(SYNC_DB_URL || localStorage.getItem('qu_sync') || '').trim().replace(/\/$/, ''); }
+            function syncUrl() { return String(SYNC_DB_URL || localStorage.getItem('qu_sync') || '').trim().replace(/\/$/, ''); } window.__quSyncUrl = syncUrl;
             window.__syncHealthCheck = async function (signal) {
                 const url = syncUrl();
                 if (!url) return true;
@@ -10721,7 +10724,11 @@
             let _lastSer = null; function ser() { const c = Object.assign({}, appData); delete c._rev; return JSON.stringify(c); }
             let _app = false, _my = 0, _pt, _es, _esT, _base = 0, _pulled = false, _retry = 0, _dirty = false, _pulling = null;
             function setSync(m) { const t = !syncUrl() ? 'التزامن: غير مفعّل' : m ? 'التزامن: تعذّر الاتصال — ' + (m === 'err' ? 'تحقق من الإنترنت' : m) : 'التزامن: مفعّل ✓'; const a = $('pv-sync'); if (a) a.innerText = t; const b = $('pv-sync-st'); if (b) b.innerText = t; }
-            function norm(x) { ['users', 'classes', 'students', 'trash', 'classwork', 'stream'].forEach(k => { if (!Array.isArray(x[k])) x[k] = x[k] ? Object.values(x[k]) : []; });['inbox', 'creds', 'qr'].forEach(k => { if (!x[k]) x[k] = {}; }); return x; }
+            /* شواهد حذف الطلبات (ticketTomb): تمنع المزامنة من إرجاع طلب حُذف بعد دمج نسخة جهاز قديم */
+            const tkKey = t => t && (t.id + '@' + (t.created || 0));
+            function dropDeletedTickets(list, tomb) { const T = tomb || {}; return (Array.isArray(list) ? list : []).filter(t => t && !T[tkKey(t)]); }
+            window.quMergeTicketTombs = function (target, other) { target.ticketTomb = Object.assign({}, (other && other.ticketTomb) || {}, target.ticketTomb || {}); target.tickets = dropDeletedTickets(target.tickets, target.ticketTomb); return target; };
+            function norm(x) { ['users', 'classes', 'students', 'trash', 'classwork', 'stream', 'tickets', 'outbox'].forEach(k => { if (!Array.isArray(x[k])) x[k] = x[k] ? Object.values(x[k]) : []; });['inbox', 'creds', 'qr', 'ticketTomb'].forEach(k => { if (!x[k]) x[k] = {}; }); x.tickets = dropDeletedTickets(x.tickets, x.ticketTomb); return x; }
             async function chk(r) { if (r.ok) return; let m = 'خطأ ' + r.status; if (r.status === 401 || r.status === 403) m = 'القواعد (Rules) ترفض الوصول - انشر قواعد القراءة والكتابة'; else if (r.status === 404) m = 'القاعدة غير موجودة أو الرابط غير صحيح'; throw new Error(m); }
             function credMerge(a, b) { const o = Object.assign({}, a || {}); Object.keys(b || {}).forEach(k => { const x = o[k], y = b[k]; if (!x || (y && (y.t || 0) > (x.t || 0))) o[k] = y; }); return o; }
             function mergeData(loc, rem) {
@@ -10766,12 +10773,12 @@
                         const rm = norm(dec(d)), rr = rm._rev || 0, lr = appData._rev || 0; _pulled = true;
                         if (window.__fresh) { window.__fresh = false; _base = rr; _dirty = false; applyRemote(rm); return; }
                         if (_dirty && rr > _base && rr !== lr) { /* تعديل محلي غير مُرسل + تعديل من جهاز آخر: دمج */
-                            const kc = credMerge(appData.creds, rm.creds), kq = credMerge(appData.qr, rm.qr); if (lr >= rr) { appData.creds = kc; appData.qr = kq; _base = rr; _dirty = true; schedPush(200); } else { rm.creds = kc; rm.qr = kq; _base = rr; applyRemote(rm); _dirty = false; } return;
+                            const kc = credMerge(appData.creds, rm.creds), kq = credMerge(appData.qr, rm.qr); if (lr >= rr) { appData.creds = kc; appData.qr = kq; window.quMergeTicketTombs(appData, rm); _base = rr; _dirty = true; schedPush(200); } else { rm.creds = kc; rm.qr = kq; _base = rr; applyRemote(rm); _dirty = false; } return;
                         }
                         if (rr > lr && rr !== _my) {
                             const mc = credMerge(appData.creds, rm.creds), mq = credMerge(appData.qr, rm.qr), diff = JSON.stringify(mc) !== JSON.stringify(rm.creds) || JSON.stringify(mq) !== JSON.stringify(rm.qr || {}); rm.creds = mc; rm.qr = mq; _base = rr; applyRemote(rm);
                             if (diff) { _dirty = true; window.flushSave(); }
-                        } else if (rr < lr) { _base = rr; _dirty = true; schedPush(300); }
+                        } else if (rr < lr) { window.quMergeTicketTombs(appData, rm); _base = rr; _dirty = true; schedPush(300); }
                         else { _base = rr; _lastSer = ser(); }
                     } catch (e) { setSync(e.message || 'err'); }
                     finally { _pulling = null; if (_pulled) { try { localStorage.setItem('qu_base', String(_base)); } catch (e) { } } }
@@ -11235,7 +11242,7 @@
                 var tc = $('students-table-body'); if (!tc) return;
                 var cont = tc.closest('.table-container');
                 if (!$('qu-stbar') && cont) {
-                    cont.insertAdjacentHTML('beforebegin', '<div id="qu-stbar"><div class="qu-chips">' + [['all', 'الكل'], ['paid', 'مسدّد'], ['unpaid', 'غير مسدّد'], ['exempt', 'معفى'], ['blocked', 'محظور']].map(function (a) { return '<button type="button" data-f="' + a[0] + '" onclick="stF(\'' + a[0] + '\')">' + a[1] + '</button>'; }).join('') + '</div><button type="button" class="btn-action" onclick="window.print()">🖨️ طباعة الجدول</button><span id="qu-stcount"></span></div>');
+                    cont.insertAdjacentHTML('beforebegin', '<div id="qu-stbar"><div class="qu-chips">' + [['all', 'الكل'], ['paid', 'مسدّد'], ['unpaid', 'غير مسدّد'], ['exempt', 'معفى'], ['blocked', 'محظور']].map(function (a) { return '<button type="button" data-f="' + a[0] + '" onclick="stF(\'' + a[0] + '\')">' + a[1] + '</button>'; }).join('') + '</div><button type="button" class="btn-action" onclick="quPrintStudentsTable()">🖨️ طباعة الجدول</button><span id="qu-stcount"></span></div>');
                     var ths = cont.querySelectorAll('thead th'); Object.keys(KEY).forEach(function (i) { var th = ths[i]; if (th) { th.classList.add('qu-sort'); th.onclick = function () { var s = window.__stS, k = KEY[i]; window.__stS = { k: k, d: s.k === k ? -s.d : 1 }; renderStudentsTable(); mark(); }; } });
                 }
                 mark();
@@ -13150,14 +13157,14 @@
 
             /* ---------- حذف الرسائل والطلبات (للإدارة) ---------- */
             window.obWipe = function () { if (!isStaffNow()) return; if (!confirm('حذف كل الرسائل الصادرة نهائياً؟')) return; appData.outbox = []; saveData(); try { pvShow('outbox'); } catch (e) { } };
-            window.tkWipe = function () { if (!isStaffNow()) return; if (!confirm('حذف كل الطلبات والعرائض نهائياً؟')) return; appData.tickets = []; saveData(); try { pvShow('tickets'); } catch (e) { } };
+            /* tkWipe («حذف الكل» للطلبات) أُعيدت كتابته في qu-v2 بنافذة تأكيد وضمان الحذف الكامل */
             /* زر الحذف يُضاف لعناوين الصفحات بعد رسمها */
             var _ps2 = window.pvShow;
             window.pvShow = function (v) {
                 var r = _ps2.apply(this, arguments);
                 try {
                     if (v === 'outbox' && isStaffNow()) { var h = document.querySelector('#pv-outbox .pv-card h3'); if (h && !h.querySelector('.qu-wipe')) h.insertAdjacentHTML('beforeend', ' <button class="btn-action qu-wipe" style="background:#b91c1c;color:#fff!important;float:left" onclick="obWipe()">حذف الكل</button>'); }
-                    if (v === 'tickets' && isStaffNow()) { var h2 = document.querySelector('#pv-tickets .pv-card h3'); if (h2 && !h2.querySelector('.qu-wipe')) h2.insertAdjacentHTML('beforeend', ' <button class="btn-action qu-wipe" style="background:#b91c1c;color:#fff!important;float:left" onclick="tkWipe()">حذف كل الطلبات</button>'); }
+                    /* زر «حذف الكل» للطلبات يُضاف الآن من qu-v2 بعد كل رسم للقائمة */
                 } catch (e) { console.error(e); }
                 return r;
             };
@@ -14238,7 +14245,7 @@
             setInterval(function () {
                 var bar = document.getElementById('qu-stbar'); if (!bar || !staff() || document.getElementById('qu-tprint')) return;
                 var bt = document.createElement('button'); bt.id = 'qu-tprint'; bt.type = 'button'; bt.className = 'btn-action'; bt.textContent = '🖨️ طباعة الجدول الكامل';
-                bt.onclick = function () { var t = document.querySelector('#students-table-body'); if (!t) return; var tbl = t.closest('table'); var clone = tbl.cloneNode(true); clone.querySelectorAll('.qu-ib,button,.btn-comm').forEach(function (x) { x.remove(); }); var w = window.open('', '_blank'); if (!w) { T('اسمح بالنوافذ المنبثقة'); return; } w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>جدول الطلاب</title><style>body{font-family:Tahoma,Arial;padding:14px}table{width:100%;border-collapse:collapse;font-size:11px}td,th{border:1px solid #bbb;padding:5px;text-align:right}th{background:#ecfdf5}@page{size:A4 landscape;margin:10mm}</style></head><body><h3>جدول الطلاب</h3>' + clone.outerHTML + '</body' + '></html>'); w.document.close(); setTimeout(function () { w.focus(); w.print(); }, 300); };
+                bt.onclick = function () { window.quPrintStudentsTable(); };
                 bar.insertBefore(bt, document.getElementById('qu-stcount'));
             }, 1200);
         })();
@@ -14810,7 +14817,7 @@
             function printDoc(title, sub, body) {
                 var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:-9999px;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
                 var d = f.contentWindow.document; d.open();
-                d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + X(title) + '</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Tahoma,Arial,sans-serif;color:#0f172a;margin:0}.h{text-align:center;border-bottom:3px double #064e3b;padding-bottom:8px;margin-bottom:12px}.h h1{margin:0;font-size:20px;color:#064e3b}.h h2{margin:4px 0 0;font-size:16px}.h small{color:#475569}table{width:100%;border-collapse:collapse}td,th{border:1px solid #475569;padding:7px 9px;text-align:right;font-size:13px}th{background:#e2e8f0}tr{page-break-inside:avoid}.t{display:inline-block;padding:2px 9px;border-radius:999px;border:1.5px solid;font-weight:700}</style></head><body><div class="h"><h1>منصة بالقرآن نحيا</h1><h2>' + X(title) + '</h2><small>' + X(sub) + ' · طُبع بتاريخ ' + iso() + '</small></div>' + body + '</body' + '></html>');
+                d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + X(title) + '</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Tahoma,Arial,sans-serif;color:#0f172a;margin:0}.h{text-align:center;border-bottom:3px double #064e3b;padding-bottom:8px;margin-bottom:12px}.h h1{margin:0;font-size:20px;color:#064e3b}.h h2{margin:4px 0 0;font-size:16px}.h small{color:#475569}table{width:100%;border-collapse:collapse}thead{display:table-header-group}td,th{border:1px solid #475569;padding:7px 9px;text-align:right;font-size:13px;overflow-wrap:anywhere}th{background:#e2e8f0}tr{break-inside:avoid;page-break-inside:avoid}.t{display:inline-block;padding:2px 9px;border-radius:999px;border:1.5px solid;font-weight:700}</style></head><body><div class="h"><h1>منصة بالقرآن نحيا</h1><h2>' + X(title) + '</h2><small>' + X(sub) + ' · طُبع بتاريخ ' + iso() + '</small></div>' + body + '</body' + '></html>');
                 d.close();
                 setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { T('تعذرت الطباعة'); } setTimeout(function () { f.remove(); }, 3000); }, 300);
             }
@@ -15176,6 +15183,8 @@
             var H12 = (function () { try { return localStorage.getItem('qu_h12') === '1'; } catch (e) { return false; } })();
             function setH12(v) { H12 = v; try { localStorage.setItem('qu_h12', v ? '1' : '0'); } catch (e) { } }
             var WEEK_MODE = 'week';
+            var MOBILE_GRID = false; /* على الهاتف: القائمة افتراضياً، والشبكة اختيارية */
+            var narrowMQ = window.matchMedia('(max-width: 700px)');
             function hhmm(m) {
                 var h = Math.floor(m / 60), mm = m % 60;
                 if (!H12) return pad(h) + ':' + pad(mm);
@@ -15341,6 +15350,11 @@
                 return _profileRender.apply(this, arguments);
             };
 
+            function warnHtml(cf) {
+                return cf.msgs.length
+                    ? '<div class="qt-warn">⚠ يوجد ' + cf.msgs.length + ' تعارض في المواعيد:<ul>' + cf.msgs.map(function (m) { return '<li>' + X(m) + '</li>'; }).join('') + '</ul></div>'
+                    : '<p class="muted-small" style="color:#15803d">✔ لا توجد تعارضات في المواعيد.</p>';
+            }
             function render() {
                 var box = $('pv-timetable'); if (!box || !currentUser) return;
                 var all = collect(), now = new Date(), today = now.getDay();
@@ -15349,7 +15363,7 @@
                 var student = !adm();
                 var cf = conflicts(list, student);
                 var head = '<div class="pv-card"><h3>🗓️ ' + (adm() ? 'برنامجي الأسبوعي (الصفوف التي أُعلّمها)' : 'برنامجي الأسبوعي') + '</h3>'
-                    + '<div class="qt-bar"><button type="button" data-week-mode="today" class="' + (WEEK_MODE === 'today' ? 'on' : '') + '">📍 اليوم</button><button type="button" data-week-mode="week" class="' + (WEEK_MODE === 'week' ? 'on' : '') + '">🗓️ الأسبوع كاملاً</button><button type="button" data-time-toggle aria-pressed="' + H12 + '">تبديل إلى ' + (H12 ? '24 ساعة' : '12 ساعة (ص/م)') + '</button><button type="button" class="qx-print" data-week-print>🖨️ طباعة</button></div>';
+                    + '<div class="qt-bar"><button type="button" data-week-mode="today" class="' + (WEEK_MODE === 'today' ? 'on' : '') + '">📍 اليوم</button><button type="button" data-week-mode="week" class="' + (WEEK_MODE === 'week' ? 'on' : '') + '">🗓️ الأسبوع كاملاً</button><button type="button" data-time-toggle aria-pressed="' + H12 + '">تبديل إلى ' + (H12 ? '24 ساعة' : '12 ساعة (ص/م)') + '</button>' + (narrowMQ.matches ? '<button type="button" data-view-toggle>' + (MOBILE_GRID ? '📋 عرض القائمة' : '▦ عرض الشبكة') + '</button>' : '') + '<button type="button" class="qx-print" data-week-print>🖨️ طباعة</button></div>';
                 if (WEEK_MODE === 'today') head += '<p class="muted-small">جدول اليوم: <b>' + DAYS[today] + '</b> — ' + pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() + '</p>';
                 if (!all.length) { box.innerHTML = head + upcomingSummary(all, now) + '<p class="muted-small">لا توجد مواعيد مسجّلة بعد. تُحدَّد أوقات الصف من محرر الصف (المواعيد الأسبوعية).</p></div>'; box.dataset.qg = '1'; wire(box); return; }
                 if (!list.length) { box.innerHTML = head + upcomingSummary(all, now) + '<p class="muted-small">لا توجد حصص اليوم (' + DAYS[today] + '، ' + pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() + ').</p></div>'; box.dataset.qg = '1'; wire(box); return; }
@@ -15358,6 +15372,28 @@
                 minM = Math.floor(minM / 60) * 60; maxM = Math.ceil(maxM / 60) * 60; if (maxM - minM < 360) maxM = minM + 360;
                 var PXMIN = 1.6, totalH = (maxM - minM) * PXMIN, pal = {}, n = 0;
                 function colorOf(c) { if (pal[c.name] == null) pal[c.name] = palette(n++); return pal[c.name]; }
+
+                /* الهاتف: قائمة مرتبة حسب اليوم بدل الشبكة العريضة (لا تداخل ولا تمرير أفقي) */
+                if (narrowMQ.matches && !MOBILE_GRID) {
+                    var agenda = days.map(function (d) {
+                        var items = list.filter(function (x) { return x.d === d; }).sort(function (a, z) { return a.s - z.s; });
+                        if (!items.length) return '';
+                        return '<section class="qt-agenda-day' + (d === today ? ' qt-today' : '') + '"><h4>' + DAYS[d] + (d === today ? ' <span class="qt-badge">اليوم</span>' : '') + '</h4>'
+                            + items.map(function (x) {
+                                var p = colorOf(x.c), bad = !!cf.bad[x.id], place = x.l || x.c.room || x.c.location || x.c.place || '';
+                                return '<button type="button" class="qt-card' + (bad ? ' qt-bad' : '') + '" data-slot="' + all.indexOf(x) + '" style="' + (bad ? '' : 'background:' + p.bg + ';border-color:' + p.bd) + '">'
+                                    + '<span class="qt-card__time"><b>' + hhmm(x.s) + '</b><small>' + hhmm(x.e) + '</small></span>'
+                                    + '<span class="qt-card__body"><b>' + (bad ? '⚠ ' : '') + X(x.c.name) + '</b>'
+                                    + (x.c.teacher ? '<small>👤 ' + X(x.c.teacher) + '</small>' : '')
+                                    + (place || x.n ? '<small>📍 ' + X([place, x.n].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' · ')) + '</small>' : '')
+                                    + '</span></button>';
+                            }).join('') + '</section>';
+                    }).join('');
+                    box.innerHTML = head + warnHtml(cf) + upcomingSummary(all, now) + '<div class="qt-agenda">' + agenda + '</div></div>';
+                    box.dataset.qg = '1';
+                    wire(box);
+                    return;
+                }
 
                 var corner = '<div class="qt-corner"></div>';
                 var dayHeads = days.map(function (d) { return '<div class="qt-dayhd' + (d === today ? ' qt-today' : '') + '">' + DAYS[d] + (d === today ? '<br><small>(اليوم)</small>' : '') + '</div>'; }).join('');
@@ -15379,9 +15415,7 @@
                     return '<div class="qt-day' + (d === today ? ' qt-today' : '') + '" style="height:' + totalH + 'px">' + hrLines + blocks + '</div>';
                 }).join('');
 
-                var warn = cf.msgs.length
-                    ? '<div class="qt-warn">⚠ يوجد ' + cf.msgs.length + ' تعارض في المواعيد:<ul>' + cf.msgs.map(function (m) { return '<li>' + X(m) + '</li>'; }).join('') + '</ul></div>'
-                    : '<p class="muted-small" style="color:#15803d">✔ لا توجد تعارضات في المواعيد.</p>';
+                var warn = warnHtml(cf);
 
                 box.innerHTML = head.replace('</h3>', '</h3>') + warn + upcomingSummary(all, now)
                     + '<div class="qt-wrap qg-wrap"><div class="qt-tbl">'
@@ -15395,6 +15429,8 @@
                 box.querySelectorAll('[data-week-mode]').forEach(function (button) {
                     button.onclick = function () { WEEK_MODE = button.dataset.weekMode; render(); };
                 });
+                var viewToggle = box.querySelector('[data-view-toggle]');
+                if (viewToggle) viewToggle.onclick = function () { MOBILE_GRID = !MOBILE_GRID; render(); };
                 var toggle = box.querySelector('[data-time-toggle]');
                 if (toggle) toggle.onclick = function () { setH12(!H12); render(); };
                 var print = box.querySelector('[data-week-print]');
@@ -15410,7 +15446,7 @@
                     var table = '<table><thead><tr><th>اليوم</th><th>من</th><th>إلى</th><th>الصف / المادة</th><th>المعلم</th><th>المكان</th><th>ملاحظة</th></tr></thead><tbody>' + rows + '</tbody></table>';
                     if (window.quPrintDoc) window.quPrintDoc('البرنامج الأسبوعي' + (WEEK_MODE === 'today' ? ' — اليوم' : ''), currentUser.name || '', table);
                 };
-                box.querySelectorAll('.qt-blk[data-slot]').forEach(function (block) {
+                box.querySelectorAll('.qt-blk[data-slot], .qt-card[data-slot]').forEach(function (block) {
                     block.onclick = function () {
                         var x = collect()[+block.dataset.slot];
                         if (!x) return;
@@ -15431,6 +15467,8 @@
                 });
             }
             window.quRenderWeek = render;
+            function onViewportChange() { if (document.body.dataset.view === 'timetable' && currentUser) render(); }
+            if (narrowMQ.addEventListener) narrowMQ.addEventListener('change', onViewportChange); else narrowMQ.addListener(onViewportChange);
             setInterval(function () {
                 if (document.body.dataset.view === 'timetable' && currentUser) render();
             }, 60000);
@@ -15446,7 +15484,7 @@
                حاويتنا تحمل qg-wrap أيضاً، فتتوقف مراقبتها تلقائياً دون أي تعديل في كودها. */
             var mo = new MutationObserver(function () {
                 if (document.body.dataset.view !== 'timetable' || !currentUser) return;
-                var box = $('pv-timetable'); if (box && !box.querySelector('.qt-wrap')) render();
+                var box = $('pv-timetable'); if (box && !box.querySelector('.qt-wrap, .qt-agenda, .qt-next')) render();
             });
             mo.observe(document.body, { subtree: true, childList: true });
             console.info('qu-ext37 جاهز');
@@ -15965,7 +16003,8 @@
             <img src="شعار.png" alt="شعار بالقرآن نحيا">
             <div>
                 <strong id="qu-connection-title">انقطع الاتصال بالإنترنت</strong>
-                <p id="qu-connection-message">العمل مستمر بالبيانات المحفوظة، وسنعاود الاتصال والمزامنة تلقائياً عند عودة الإنترنت.</p>
+                <p id="qu-connection-message">العمل مستمر بالبيانات المحفوظة، وسنعاود الاتصال والمزامنة تلقائياً عند
+                    عودة الإنترنت.</p>
             </div>
         </div>
     </div>
@@ -16050,6 +16089,753 @@
             }
             if (!navigator.onLine) setState('offline');
             else checkConnection(false);
+        })();
+    </script>
+    <!-- =====================================================================
+         qu-v2: تحسينات (١) خريطة بلا حصص  (٢) جدول الموبايل  (٣) الطباعة
+                (٤) «حذف الكل» في الطلبات الواردة
+         يوضع هذا القسم آخر الصفحة عمداً ليغلّف الدوال السابقة دون كسرها.
+         ===================================================================== -->
+    <style id="qu-v2-css">
+        /* ---------- ١) حوار موحّد (تأكيد / تفاصيل) ---------- */
+        .quv-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 100001;
+            display: grid;
+            place-items: center;
+            padding: 16px;
+            background: rgba(15, 23, 42, .5)
+        }
+
+        .quv-card {
+            width: min(440px, 94vw);
+            max-height: 88vh;
+            overflow: auto;
+            padding: 22px;
+            border-radius: 16px;
+            background: #fff;
+            color: #0f172a;
+            direction: rtl;
+            text-align: right;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .25)
+        }
+
+        .quv-card h4 {
+            margin: 0 0 10px;
+            font-size: 1.1rem
+        }
+
+        .quv-card p {
+            margin: 0 0 8px;
+            line-height: 1.75;
+            color: #334155
+        }
+
+        .quv-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px
+        }
+
+        .quv-btn {
+            min-height: 42px;
+            padding: 8px 20px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #f1f5f9;
+            color: #0f172a;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .quv-btn--danger {
+            border-color: #b91c1c;
+            background: #b91c1c;
+            color: #fff
+        }
+
+        .quv-btn:disabled {
+            opacity: .6;
+            cursor: wait
+        }
+
+        .quv-empty {
+            margin: 10px 0;
+            padding: 14px;
+            border: 2px dashed #94a3b8;
+            border-radius: 12px;
+            background: #f8fafc;
+            text-align: center
+        }
+
+        .quv-empty strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 1.05rem;
+            color: #334155
+        }
+
+        .quv-empty small {
+            color: #64748b
+        }
+
+        .quv-class {
+            margin: 8px 0;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #f8fafc
+        }
+
+        .quv-class b {
+            display: block
+        }
+
+        .quv-class small {
+            display: block;
+            color: #475569;
+            overflow-wrap: anywhere
+        }
+
+        .quv-pill {
+            display: inline-block;
+            margin-inline-start: 6px;
+            padding: 1px 9px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            font-size: .78rem;
+            font-weight: 700
+        }
+
+        /* ---------- ٢) زر «حذف الكل» ---------- */
+        #quv-tk-wipe {
+            margin-inline-start: auto;
+            background: #b91c1c;
+            color: #fff !important
+        }
+
+        /* ---------- ٣) الخريطة الكاملة (عقد قابلة للفتح) ---------- */
+        .qm-node {
+            cursor: pointer;
+            outline: none
+        }
+
+        .qm-node:focus-visible rect {
+            stroke: #0f172a;
+            stroke-width: 3
+        }
+
+        /* ---------- ٤) الجدول الأسبوعي على الهاتف: قائمة مرتبة حسب اليوم ---------- */
+        .qt-agenda {
+            display: grid;
+            gap: 16px
+        }
+
+        .qt-agenda-day h4 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 8px;
+            font-size: 1rem;
+            color: #064e3b
+        }
+
+        .qt-badge {
+            padding: 1px 9px;
+            border-radius: 999px;
+            background: #064e3b;
+            color: #fff;
+            font-size: .74rem
+        }
+
+        .qt-card {
+            display: flex;
+            gap: 12px;
+            align-items: stretch;
+            width: 100%;
+            margin: 0 0 8px;
+            padding: 10px 12px;
+            border: 1.5px solid;
+            border-radius: 12px;
+            font: inherit;
+            color: #0f172a;
+            text-align: right;
+            cursor: pointer;
+            touch-action: manipulation
+        }
+
+        .qt-card__time {
+            display: grid;
+            align-content: center;
+            flex: 0 0 64px;
+            padding-inline-end: 12px;
+            border-inline-end: 1px solid rgba(15, 23, 42, .18);
+            direction: ltr;
+            text-align: center
+        }
+
+        .qt-card__time small {
+            color: #475569
+        }
+
+        .qt-card__body {
+            display: grid;
+            gap: 2px;
+            min-width: 0;
+            overflow-wrap: anywhere
+        }
+
+        .qt-card__body small {
+            color: #334155
+        }
+
+        /* ---------- ٥) جدول الطلاب على الهاتف: تمرير أفقي سلس ---------- */
+        @media (max-width: 700px) {
+            body.in-portal #admin-dashboard .table-container {
+                max-height: 70vh;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior-x: contain;
+                scroll-snap-type: x proximity
+            }
+
+            body.in-portal #admin-dashboard .table-container>table {
+                min-width: 1100px;
+                font-size: .86rem
+            }
+
+            body.in-portal #admin-dashboard .table-container>table th,
+            body.in-portal #admin-dashboard .table-container>table td {
+                padding: 8px 10px
+            }
+
+            .qt-bar button {
+                flex: 1 1 140px
+            }
+        }
+
+        /* ---------- ٦) الطباعة المباشرة (Ctrl+P) ---------- */
+        @media print {
+
+            .qt-bar,
+            .qx-bar,
+            #qu-stbar,
+            .quv-modal,
+            #quv-tk-wipe,
+            .swipe-hint,
+            .search-box {
+                display: none !important
+            }
+
+            .qt-wrap {
+                max-height: none !important;
+                overflow: visible !important;
+                border: 0 !important
+            }
+
+            .qt-tbl {
+                min-width: 0 !important;
+                width: 100% !important
+            }
+
+            .qt-head .qt-dayhd,
+            .qt-day {
+                flex: 1 1 0 !important;
+                min-width: 0
+            }
+
+            .qt-corner,
+            .qt-gutter {
+                flex-basis: 48px !important;
+                position: static !important
+            }
+
+            .qt-head {
+                position: static !important
+            }
+
+            .qt-card,
+            .qt-blk,
+            .qt-agenda-day {
+                break-inside: avoid;
+                page-break-inside: avoid
+            }
+
+            .qt-card {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact
+            }
+
+            .qt-next {
+                display: none !important
+            }
+        }
+    </style>
+    <script id="qu-v2">
+        /* ===== qu-v2 ===== */
+        (function () {
+            'use strict';
+
+            /* ====================================================================
+               ٠) أدوات مشتركة
+               ==================================================================== */
+            var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+            function $(id) { return document.getElementById(id); }
+            function X(value) { return esc(value); }
+            function lc(value) { return String(value == null ? '' : value).trim().toLowerCase(); }
+            function pad2(n) { return String(n).padStart(2, '0'); }
+            function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+            function toast(message) { try { showToast(message); } catch (e) { alert(message); } }
+
+            function isStaff() {
+                try {
+                    if (typeof window.isStaffNow === 'function') return !!window.isStaffNow();
+                    return !!currentUser && (isOwner() || hasStaffAccess(currentUser));
+                } catch (e) { return false; }
+            }
+            function people() { return (appData.students || []).concat(appData.users || []); }
+            function myRecord() {
+                if (!currentUser) return null;
+                var email = lc(currentUser.email);
+                return people().find(function (p) { return p && lc(p.email) === email; }) || null;
+            }
+            function minutesOf(time) {
+                var m = /^(\d{1,2}):(\d{2})/.exec(time || '');
+                return m ? (+m[1]) * 60 + (+m[2]) : null;
+            }
+            function clock(mins) { return pad2(Math.floor(mins / 60)) + ':' + pad2(mins % 60); }
+            function kindName(c) {
+                return typeof kindOf === 'function' ? kindOf(c) : (c.end ? 'course' : 'class');
+            }
+
+            /**
+             * حوار تأكيد واضح بدل confirm() الأصلي.
+             * يعيد Promise<boolean>. الزر الافتراضي هو «إلغاء» تفادياً للحذف بالخطأ.
+             */
+            function openDialog(options) {
+                return new Promise(function (resolve) {
+                    var previous = document.activeElement;
+                    var overlay = document.createElement('div');
+                    overlay.className = 'quv-modal';
+                    var confirmBtn = options.confirmText
+                        ? '<button type="button" class="quv-btn quv-btn--danger" data-ok>' + X(options.confirmText) + '</button>' : '';
+                    overlay.innerHTML = '<div class="quv-card" role="alertdialog" aria-modal="true" aria-labelledby="quv-title">'
+                        + '<h4 id="quv-title">' + options.title + '</h4>' + options.body
+                        + '<div class="quv-actions">' + confirmBtn
+                        + '<button type="button" class="quv-btn" data-cancel>' + X(options.cancelText || 'إلغاء') + '</button></div></div>';
+                    document.body.appendChild(overlay);
+
+                    function finish(result) {
+                        document.removeEventListener('keydown', onKey);
+                        overlay.remove();
+                        if (previous && previous.focus) try { previous.focus(); } catch (e) { }
+                        resolve(result);
+                    }
+                    function onKey(e) { if (e.key === 'Escape') finish(false); }
+                    overlay.addEventListener('click', function (e) {
+                        if (e.target === overlay || e.target.closest('[data-cancel]')) finish(false);
+                        else if (e.target.closest('[data-ok]')) finish(true);
+                    });
+                    document.addEventListener('keydown', onKey);
+                    overlay.querySelector('[data-cancel]').focus();
+                });
+            }
+
+            /* ====================================================================
+               ١) الطلبات الواردة: «حذف الكل» مع ضمان الحذف الكامل
+               --------------------------------------------------------------------
+               سبب بقاء بعض الطلبات سابقاً:
+               أ) المزامنة كانت تدمج نسخة جهاز قديم فتُرجع الطلبات المحذوفة.
+                  الحل: «شواهد حذف» appData.ticketTomb تُدمج بين الأجهزة (انظر norm في المزامنة).
+               ب) الزر القديم كان يحذف طلبات لا يراها المسؤول (فصل الجنسين).
+               ج) الزر كان يختفي بعد تغيير الفلتر لأنه يُضاف مرة واحدة فقط.
+               ==================================================================== */
+            var TOMB_MAX_AGE = 180 * 24 * 3600 * 1000; /* نحذف الشواهد الأقدم من ٦ أشهر */
+
+            function ticketKey(t) { return t.id + '@' + (t.created || 0); }
+
+            /** هل يحق للمستخدم الحالي رؤية هذا الطلب؟ (نفس قاعدة فصل الجنسين المعتمدة) */
+            function mayView(ticket) {
+                if (typeof window.quMayTalk !== 'function' || !currentUser) return true;
+                return window.quMayTalk(lc(currentUser.email), ticket.by);
+            }
+
+            /** معرّفات الطلبات المعروضة الآن في الجدول */
+            function listedTicketIds() {
+                var ids = [];
+                document.querySelectorAll('#pv-tickets table.qu-tbl tbody tr[onclick]').forEach(function (row) {
+                    var m = (row.getAttribute('onclick') || '').match(/T-\d+/);
+                    if (m) ids.push(m[0]);
+                });
+                return ids;
+            }
+
+            function listedTickets() {
+                var ids = new Set(listedTicketIds());
+                return (appData.tickets || []).filter(function (t) { return t && ids.has(t.id) && mayView(t); });
+            }
+
+            /**
+             * يتحقق من قاعدة البيانات السحابية أن الطلبات حُذفت فعلاً.
+             * إن بقي شيء بعد عدة محاولات يكتب النسخة النظيفة مباشرة (طلب REST واحد).
+             * @returns {Promise<{checked:boolean, repaired:boolean}>}
+             */
+            async function verifyRemoteDeletion(keys) {
+                var base = typeof window.__quSyncUrl === 'function' ? window.__quSyncUrl() : '';
+                if (!base) return { checked: false, repaired: false };
+                var remote = [], attempt;
+                for (attempt = 0; attempt < 4; attempt++) {
+                    await sleep(1500);
+                    var res = await fetch(base + '/qu/data/tickets.json', { cache: 'no-store' });
+                    if (!res.ok) throw new Error('تعذّر قراءة السحابة (' + res.status + ')');
+                    var data = await res.json();
+                    remote = (Array.isArray(data) ? data : Object.values(data || {})).filter(Boolean);
+                    if (!remote.some(function (t) { return keys.has(ticketKey(t)); })) return { checked: true, repaired: false };
+                }
+                /* إصلاح مباشر: نكتب القائمة المتبقية فقط + شواهد الحذف + نُنبّه الأجهزة الأخرى */
+                var rest = remote.filter(function (t) { return !keys.has(ticketKey(t)); });
+                var put = function (path, body, method) {
+                    return fetch(base + path, { method: method || 'PUT', body: JSON.stringify(body) }).then(function (r) {
+                        if (!r.ok) throw new Error('رفضت السحابة الكتابة (' + r.status + ')');
+                    });
+                };
+                await put('/qu/data/tickets.json', rest.length ? rest : null);
+                await put('/qu/data/ticketTomb.json', appData.ticketTomb || {}, 'PATCH');
+                await put('/qu/data/_rev.json', Date.now());
+                return { checked: true, repaired: true };
+            }
+
+            /** ينفّذ الحذف: دمج آخر نسخة ← حذف محلي دفعة واحدة ← حفظ ← تحقق */
+            async function deleteTickets(targets) {
+                var keys = new Set(targets.map(ticketKey));
+                try { if (window.__pullNow) await Promise.race([window.__pullNow(), sleep(4000)]); } catch (e) { }
+
+                var now = Date.now(), tomb = appData.ticketTomb || {};
+                Object.keys(tomb).forEach(function (k) { if (now - tomb[k] > TOMB_MAX_AGE) delete tomb[k]; });
+                keys.forEach(function (k) { tomb[k] = now; });
+                appData.ticketTomb = tomb;
+                appData.tickets = (appData.tickets || []).filter(function (t) { return t && !keys.has(ticketKey(t)); });
+                saveData();
+
+                var remain = (appData.tickets || []).filter(function (t) { return keys.has(ticketKey(t)); }).length;
+                if (remain) throw new Error('بقي ' + remain + ' طلب محلياً');
+                if (!navigator.onLine) return { checked: false, repaired: false, pending: true };
+                try { return await verifyRemoteDeletion(keys); }
+                catch (e) { return { checked: false, repaired: false, pending: true }; } /* المحلي نُفّذ، والمزامنة تُكمل عند عودة الاتصال */
+            }
+
+            window.tkWipe = async function () {
+                if (!isStaff()) return;
+                var targets = listedTickets();
+                if (!targets.length) { toast('لا توجد طلبات للحذف'); return; }
+                var filtered = document.querySelector('#pv-tickets .qu-chips button.on');
+                var scope = filtered && filtered.textContent.trim() !== 'الكل'
+                    ? ' ضمن حالة «' + X(filtered.textContent.trim()) + '»' : '';
+                var ok = await openDialog({
+                    title: 'حذف كل الطلبات الواردة؟',
+                    body: '<p>سيتم حذف <b>' + targets.length + '</b> طلب' + scope + ' نهائياً مع كل الردود المرتبطة بها.</p>'
+                        + '<p><b>لا يمكن التراجع عن هذا الإجراء.</b></p>',
+                    confirmText: 'نعم، احذف الكل',
+                    cancelText: 'إلغاء'
+                });
+                if (!ok) return;
+
+                var button = $('quv-tk-wipe');
+                if (button) { button.disabled = true; button.textContent = 'جارٍ الحذف…'; }
+                try {
+                    var result = await deleteTickets(targets);
+                    toast(result.pending ? 'تم حذف ' + targets.length + ' طلب على هذا الجهاز، وسيُزامَن مع السحابة عند توفر الاتصال'
+                        : (result.repaired ? 'تم حذف ' + targets.length + ' طلب (وتم تصحيح النسخة السحابية)'
+                            : 'تم حذف ' + targets.length + ' طلب بالكامل'));
+                } catch (error) {
+                    toast('لم يكتمل الحذف: ' + (error && error.message ? error.message : error) + '. أعد المحاولة.');
+                } finally {
+                    try { window.renderTickets(); } catch (e) { console.error(e); }
+                }
+            };
+
+            /** يضيف زر «حذف الكل» ويعيد تطبيق فصل الجنسين على الصفوف بعد كل رسم للقائمة */
+            function decorateTickets() {
+                var box = $('pv-tickets');
+                if (!box || !currentUser) return;
+                var chips = box.querySelector('.qu-chips'), table = box.querySelector('table.qu-tbl');
+                if (!chips || !table) return; /* وضع التفاصيل أو «طلب جديد» */
+
+                table.querySelectorAll('tbody tr[onclick]').forEach(function (row) {
+                    var m = (row.getAttribute('onclick') || '').match(/T-\d+/);
+                    var t = m && (appData.tickets || []).find(function (x) { return x.id === m[0]; });
+                    if (t && !mayView(t)) row.remove();
+                });
+                var remaining = table.querySelectorAll('tbody tr[onclick]').length;
+                if (!remaining && !table.querySelector('tbody tr td[colspan]')) {
+                    table.querySelector('tbody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:20px">لا توجد طلبات.</td></tr>';
+                }
+
+                var old = $('quv-tk-wipe'); if (old) old.remove();
+                if (!isStaff() || !remaining) return;
+                var button = document.createElement('button');
+                button.type = 'button'; button.id = 'quv-tk-wipe'; button.className = 'btn-action';
+                button.textContent = '🗑️ حذف الكل (' + remaining + ')';
+                button.onclick = function () { window.tkWipe(); };
+                chips.parentNode.appendChild(button);
+            }
+
+            var renderTicketsPrev = window.renderTickets;
+            if (typeof renderTicketsPrev === 'function') {
+                window.renderTickets = function () {
+                    var result = renderTicketsPrev.apply(this, arguments);
+                    try { decorateTickets(); } catch (e) { console.error(e); }
+                    return result;
+                };
+            }
+
+            /* ====================================================================
+               ٢) الخريطة الكاملة: تعرض كل المواد والمراتب حتى بلا حصص
+               ==================================================================== */
+            var MAP = { W: 188, H: 84, GX: 62, GY: 16, PAD: 22 };
+            var mapNodes = {}; /* id → عقدة، تُستخدم عند الضغط */
+
+            function today() { return new Date().toLocaleDateString('en-CA'); }
+
+            /** مواعيد الدورة كنصوص جاهزة (من المواعيد الأسبوعية أو من نص الموعد القديم) */
+            function sessionsOf(c) {
+                var out = [];
+                (Array.isArray(c.slots) ? c.slots : []).forEach(function (sl) {
+                    var d = Number(sl && sl.d), s = minutesOf(sl && sl.f);
+                    if (!Number.isInteger(d) || d < 0 || d > 6 || s == null) return;
+                    var e = minutesOf(sl.t);
+                    out.push(DAYS[d] + ' ' + clock(s) + (e != null && e > s ? '–' + clock(e) : '') + (sl.l ? ' · ' + sl.l : '') + (sl.n ? ' · ' + sl.n : ''));
+                });
+                if (!out.length && String(c.schedule || '').trim()) out.push(String(c.schedule).trim());
+                return out;
+            }
+
+            function classVisible(c, me, staff) {
+                if (staff || !me || !me.gender || !c.gender) return true;
+                return c.gender === me.gender; /* لا تظهر صفوف الجنس الآخر للطالب */
+            }
+
+            var STATUS_META = {
+                passed: ['ناجح', '#15803d'], enrolled: ['قيد الدراسة', '#d97706'], available: ['متاح للتسجيل', '#0ea5e9'],
+                failed: ['راسب — يمكنك الإعادة', '#dc2626'], locked: ['مقفل', '#94a3b8']
+            };
+
+            /** يبني عقد الخريطة: كل مرتبة من كل مادة (حتى الفارغة) + الدورات/الحلقات المستقلة */
+            function buildMapNodes(staff) {
+                var subjects = appData.subjects || [], classes = appData.classes || [], me = staff ? null : myRecord();
+                var T = today(), nodes = {}, order = [];
+                function add(id, node) { node.id = id; node.deps = node.deps || []; nodes[id] = node; order.push(id); }
+                function countStudents(list) {
+                    if (!staff || typeof isStudentX !== 'function') return 0;
+                    return (appData.students || []).filter(function (s) {
+                        return isStudentX(s) && list.some(function (c) { return c.name === s.className; });
+                    }).length;
+                }
+
+                subjects.forEach(function (subject) {
+                    var levels = subject.levels || [];
+                    if (!levels.length) { /* مادة بلا مراتب: تظهر أيضاً */
+                        add('S|' + subject.id, { kind: 'subject', sub: subject.name, label: subject.name, classes: [], students: 0 });
+                        return;
+                    }
+                    levels.forEach(function (level, k) {
+                        var list = classes.filter(function (c) {
+                            return c.subject === subject.id && c.levelIdx === k && classVisible(c, me, staff);
+                        });
+                        var deps = k > 0 ? ['L|' + subject.id + '|' + (k - 1)] : [];
+                        (level.req || []).forEach(function (q) { var p = String(q).split('|'); if (p.length === 2) deps.push('L|' + p[0] + '|' + p[1]); });
+                        var open = list.some(function (c) { return !c.end || T <= c.end; });
+                        add('L|' + subject.id + '|' + k, {
+                            kind: 'level', sub: subject.name, label: level.name, classes: list, deps: deps,
+                            students: countStudents(list), phase: !list.length ? 'empty' : (open ? 'live' : 'done'),
+                            plan: me && typeof window.quPlanStatus === 'function' ? window.quPlanStatus(me, subject.id, k) : null
+                        });
+                    });
+                });
+                classes.forEach(function (c) {
+                    if ((c.subject && c.levelIdx != null) || !classVisible(c, me, staff)) return;
+                    var halqa = kindName(c) === 'class', mine = false, passed = false;
+                    if (me) {
+                        var mineNames = typeof window.quClassesOf === 'function' ? window.quClassesOf(me) : [me.className];
+                        mine = mineNames.indexOf(c.name) >= 0; passed = !!(me.completed && me.completed[c.id]);
+                    }
+                    add('C|' + c.id, {
+                        kind: halqa ? 'halqa' : 'course', sub: '', label: c.name, classes: [c], students: countStudents([c]),
+                        phase: halqa ? 'halqa' : (c.end && T > c.end ? 'done' : 'live'), mine: mine, passed: passed,
+                        deps: (c.prereq || []).map(function (p) { return 'C|' + p; })
+                    });
+                });
+                return { nodes: nodes, order: order };
+            }
+
+            function nodeColors(n, staff) {
+                var fill, ink = '#fff', stroke = '#b8903a', dash = '';
+                var empty = n.kind === 'subject' || (n.kind === 'level' && !n.classes.length);
+                if (!staff && n.kind === 'level' && n.plan) { fill = STATUS_META[n.plan][1]; stroke = '#fff'; }
+                else if (!staff && (n.kind === 'course' || n.kind === 'halqa')) { fill = n.passed ? '#15803d' : (n.mine ? '#d97706' : (n.kind === 'halqa' ? '#7c3aed' : '#1d4ed8')); }
+                else if (n.kind === 'halqa') { fill = '#7c3aed'; stroke = '#6d28d9'; }
+                else if (n.kind === 'course') { fill = n.phase === 'done' ? '#64748b' : '#1d4ed8'; stroke = '#1e3a8a'; }
+                else { fill = n.phase === 'live' ? '#0f6b4f' : (n.phase === 'done' ? '#64748b' : '#f8fafc'); }
+                if (empty) { fill = '#f8fafc'; ink = '#334155'; stroke = '#94a3b8'; dash = ' stroke-dasharray="7 5"'; }
+                return { fill: fill, ink: ink, stroke: stroke, dash: dash };
+            }
+
+            function mapCardHtml(staff) {
+                var built = buildMapNodes(staff), nodes = built.nodes, order = built.order;
+                mapNodes = nodes;
+                if (!order.length) return '<div class="pv-card" id="quv-map"><h3>🗺️ خريطة الدورات والمراتب</h3><p class="muted-small">لا توجد مواد أو دورات بعد.</p></div>';
+
+                var depth = {};
+                function depthOf(id, seen) {
+                    if (depth[id] != null) return depth[id];
+                    seen = seen || {}; if (seen[id]) return 0; seen[id] = 1;
+                    var m = 0; nodes[id].deps.forEach(function (p) { if (nodes[p]) m = Math.max(m, depthOf(p, seen) + 1); });
+                    return depth[id] = m;
+                }
+                var cols = {}, maxD = 0;
+                order.forEach(function (id) { depthOf(id); maxD = Math.max(maxD, depth[id]); (cols[depth[id]] = cols[depth[id]] || []).push(id); });
+                var rows = Math.max.apply(null, Object.keys(cols).map(function (k) { return cols[k].length; }));
+                var W = MAP.W, H = MAP.H, GX = MAP.GX, GY = MAP.GY, PAD = MAP.PAD;
+                var SW = PAD * 2 + (maxD + 1) * W + maxD * GX, SH = PAD * 2 + rows * H + (rows - 1) * GY, pos = {};
+                Object.keys(cols).forEach(function (k) { cols[k].forEach(function (id, r) { pos[id] = { x: SW - PAD - W - (+k) * (W + GX), y: PAD + r * (H + GY) }; }); });
+
+                var F = 'font-family="Cairo,Tahoma,sans-serif"';
+                function cut(v, n) { v = String(v || ''); return v.length > n ? v.slice(0, n - 1) + '…' : v; }
+                var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '" width="' + SW + '" height="' + SH + '" style="display:block"><defs><marker id="qmArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8z" fill="#b8903a"/></marker></defs>';
+                order.forEach(function (id) {
+                    nodes[id].deps.forEach(function (p) {
+                        var from = pos[p], to = pos[id]; if (!from) return;
+                        var x1 = from.x, y1 = from.y + H / 2, x2 = to.x + W + 3, y2 = to.y + H / 2, dx = Math.max(24, Math.abs(x1 - x2) / 3);
+                        svg += '<path d="M' + x1 + ' ' + y1 + ' C' + (x1 - dx) + ' ' + y1 + ' ' + (x2 + dx) + ' ' + y2 + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="#b8903a" stroke-width="2.6" marker-end="url(#qmArrow)"/>';
+                    });
+                });
+                order.forEach(function (id) {
+                    var n = nodes[id], p = pos[id], cx = p.x + W / 2, c = nodeColors(n, staff);
+                    var head = n.kind === 'level' || n.kind === 'subject' ? cut(n.sub, 26) : (n.kind === 'halqa' ? 'حلقة' : 'دورة');
+                    var foot;
+                    if (!n.classes.length) foot = 'لا يوجد حصص';
+                    else if (!staff && n.plan) foot = STATUS_META[n.plan][0];
+                    else if (!staff && n.kind !== 'level') foot = n.passed ? 'مكتملة' : (n.mine ? 'قيد الدراسة' : '');
+                    else foot = n.kind === 'level' ? n.classes.length + ' دورة · ' + n.students + ' طالب' : n.students + ' طالب';
+                    svg += '<g class="qm-node" data-node="' + X(id) + '" tabindex="0" role="button" aria-label="' + X(n.label + (foot ? ' — ' + foot : '')) + '">'
+                        + '<rect x="' + p.x + '" y="' + p.y + '" width="' + W + '" height="' + H + '" rx="18" fill="' + c.fill + '" stroke="' + c.stroke + '" stroke-width="1.6"' + c.dash + '/>'
+                        + '<text x="' + cx + '" y="' + (p.y + 22) + '" text-anchor="middle" ' + F + ' font-size="11.5" font-weight="700" fill="' + (c.ink === '#fff' ? '#fde68a' : '#b8903a') + '">' + X(head) + '</text>'
+                        + '<text x="' + cx + '" y="' + (p.y + 45) + '" text-anchor="middle" ' + F + ' font-size="15" font-weight="800" fill="' + c.ink + '">' + X(cut(n.label, 24)) + '</text>'
+                        + '<text x="' + cx + '" y="' + (p.y + 66) + '" text-anchor="middle" ' + F + ' font-size="12" fill="' + c.ink + '">' + X(foot) + '</text></g>';
+                });
+                svg += '</svg>';
+                return '<div class="pv-card" id="quv-map"><h3>🗺️ خريطة الدورات والمراتب</h3>'
+                    + '<p class="muted-small">اليمين هو البداية، والسهم يعني أن عليك إتمام ما قبله أولاً. اضغط على أي عنصر لعرض حصصه' + (staff ? '' : ' وحالتك فيه') + '. العنصر المتقطع لا حصص له بعد.</p>'
+                    + '<div style="overflow:auto;padding:6px 0">' + svg + '</div></div>';
+            }
+
+            /** نافذة عنصر الخريطة: الحصص أو رسالة «لا يوجد حصص» */
+            function openMapNode(id) {
+                var n = mapNodes[id]; if (!n) return;
+                var staff = isStaff(), T = today();
+                var withSessions = n.classes.filter(function (c) { return sessionsOf(c).length; });
+                var body = '';
+                if (!staff && n.plan) body += '<p>حالتك: <span class="quv-pill" style="background:' + STATUS_META[n.plan][1] + ';color:#fff">' + X(STATUS_META[n.plan][0]) + '</span></p>';
+                if (!withSessions.length) {
+                    body += '<div class="quv-empty"><strong>لا يوجد حصص</strong><small>'
+                        + (staff ? 'أضف دورة لهذا العنصر من «الصفوف والحلقات»، وحدّد مواعيدها الأسبوعية.' : 'لم تُحدَّد مواعيد لهذا العنصر بعد. ستظهر هنا فور إضافتها.') + '</small></div>';
+                }
+                n.classes.forEach(function (c) {
+                    var phase = c.end && T > c.end ? 'انتهت' : (c.start && T < c.start ? 'لم تبدأ' : 'جارية');
+                    var lines = sessionsOf(c);
+                    body += '<div class="quv-class"><b>' + X(c.name) + '<span class="quv-pill">' + phase + '</span></b>'
+                        + (c.teacher ? '<small>الأستاذ: ' + X(c.teacher) + '</small>' : '')
+                        + (lines.length ? lines.map(function (l) { return '<small>🗓️ ' + X(l) + '</small>'; }).join('') : '<small>لا يوجد حصص</small>') + '</div>';
+                });
+                openDialog({ title: X(n.kind === 'level' ? n.sub + ' — ' + n.label : n.label), body: body, cancelText: 'إغلاق' });
+            }
+
+            function wireMap(host) {
+                var card = host.querySelector('#quv-map'); if (!card) return;
+                card.addEventListener('click', function (e) { var g = e.target.closest('.qm-node'); if (g) openMapNode(g.dataset.node); });
+                card.addEventListener('keydown', function (e) {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    var g = e.target.closest('.qm-node'); if (g) { e.preventDefault(); openMapNode(g.dataset.node); }
+                });
+            }
+
+            function renderFullMap() {
+                var host = $('pv-map'); if (!host || !currentUser) return;
+                var staff = isStaff(), html = mapCardHtml(staff);
+                if (staff) { /* الإدارة: نستبدل بطاقة الخريطة فقط ونُبقي «المواد والمراتب» تحتها */
+                    var first = host.querySelector('.pv-card');
+                    if (first) first.outerHTML = html; else host.insertAdjacentHTML('afterbegin', html);
+                } else host.innerHTML = html;
+                wireMap(host);
+            }
+
+            /* ====================================================================
+               ٣) طباعة جدول الطلاب: نظيفة، أفقية، بلا أزرار، ورأس مكرر في كل صفحة
+               ==================================================================== */
+            var PRINT_SKIP_HEADERS = ['الصورة', 'التواصل', 'الإدارة والعلامات'];
+
+            function printHtml(title, subtitle, bodyHtml, landscape) {
+                var frame = document.createElement('iframe');
+                frame.style.cssText = 'position:fixed;right:-9999px;bottom:0;width:0;height:0;border:0';
+                document.body.appendChild(frame);
+                var doc = frame.contentWindow.document;
+                doc.open();
+                doc.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + X(title) + '</title><style>'
+                    + '@page{size:A4 ' + (landscape ? 'landscape' : 'portrait') + ';margin:12mm 10mm 14mm}'
+                    + '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+                    + 'body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#0f172a;font-size:11px}'
+                    + '.h{text-align:center;border-bottom:3px double #064e3b;padding-bottom:6px;margin-bottom:10px}'
+                    + '.h h1{margin:0;font-size:18px;color:#064e3b}.h h2{margin:3px 0 0;font-size:14px}.h small{color:#475569}'
+                    + 'table{width:100%;border-collapse:collapse;table-layout:auto}'
+                    + 'thead{display:table-header-group}tfoot{display:table-footer-group}'
+                    + 'tr{break-inside:avoid;page-break-inside:avoid}'
+                    + 'th,td{border:1px solid #64748b;padding:5px 7px;text-align:right;vertical-align:top;overflow-wrap:anywhere}'
+                    + 'th{background:#e2e8f0;font-weight:800}tbody tr:nth-child(even){background:#f8fafc}'
+                    + '</style></head><body><div class="h"><h1>منصة بالقرآن نحيا</h1><h2>' + X(title) + '</h2><small>' + X(subtitle) + '</small></div>'
+                    + bodyHtml + '</body' + '></html>');
+                doc.close();
+                setTimeout(function () {
+                    try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { toast('تعذّرت الطباعة'); }
+                    setTimeout(function () { frame.remove(); }, 3000);
+                }, 300);
+            }
+
+            window.quPrintStudentsTable = function () {
+                var body = $('students-table-body'), table = body && body.closest('table');
+                if (!table) { toast('لا يوجد جدول للطباعة'); return; }
+                var headers = Array.prototype.slice.call(table.querySelectorAll('thead th'));
+                var drop = [];
+                headers.forEach(function (th, i) {
+                    if (PRINT_SKIP_HEADERS.indexOf(th.textContent.trim()) >= 0 || getComputedStyle(th).display === 'none') drop.push(i);
+                });
+                var clone = table.cloneNode(true);
+                clone.removeAttribute('class'); clone.removeAttribute('style');
+                clone.querySelectorAll('button,input,select,img,.qu-ib,.btn-comm,script').forEach(function (el) { el.remove(); });
+                clone.querySelectorAll('tr').forEach(function (row) {
+                    Array.prototype.slice.call(row.children).forEach(function (cell, i) { if (drop.indexOf(i) >= 0) cell.remove(); });
+                });
+                var count = clone.querySelectorAll('tbody tr').length;
+                if (!count) { toast('لا توجد صفوف للطباعة'); return; }
+                var stamp = new Date().toLocaleDateString('en-CA');
+                printHtml('جدول الطلاب', 'عدد الصفوف: ' + count + ' · ' + stamp, clone.outerHTML, true);
+            };
+
+            /* ====================================================================
+               ٤) ربط الصفحات
+               ==================================================================== */
+            var pvShowPrev = window.pvShow;
+            window.pvShow = function (view) {
+                var result = pvShowPrev.apply(this, arguments);
+                try {
+                    if (view === 'map' || (view === 'plan' && isStaff())) renderFullMap();
+                    if (view === 'tickets') decorateTickets();
+                } catch (e) { console.error(e); }
+                return result;
+            };
+
+            console.info('qu-v2 جاهز');
         })();
     </script>
 </body>
