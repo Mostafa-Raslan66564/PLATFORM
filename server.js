@@ -287,7 +287,7 @@ function inboxItems(data) {
   Object.entries(inbox).forEach(([email, value]) => {
     const messages = Array.isArray(value) ? value : (value && typeof value === 'object' ? Object.values(value) : []);
     messages.forEach(item => {
-      if (item && item.id && item.title && item.read !== true) {
+      if (item && item.id && item.title) {
         result.push({ email: email.trim().toLowerCase(), item });
       }
     });

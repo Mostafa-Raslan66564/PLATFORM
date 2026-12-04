@@ -65,6 +65,30 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; }
   catch (error) { d = { title: 'بالقرآن نحيا', body: e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const activeClients = await Promise.all(windows.map(async client => {
+      try {
+        if (new URL(client.url).origin !== self.location.origin || client.visibilityState !== 'visible') return null;
+        const channel = new MessageChannel();
+        const active = await new Promise(resolve => {
+          const timeout = setTimeout(() => resolve(false), 1000);
+          channel.port1.onmessage = event => {
+            clearTimeout(timeout);
+            resolve(!!(event.data && event.data.active));
+          };
+          client.postMessage({ type: 'qu-push-check', recipient: d.recipient || '' }, [channel.port2]);
+        });
+        channel.port1.close();
+        return active ? client : null;
+      } catch (error) {
+        return null;
+      }
+    }));
+    const matchingClients = activeClients.filter(Boolean);
+    if (matchingClients.length) {
+      matchingClients.forEach(client => client.postMessage({ type: 'qu-push-received', id: d.id || '' }));
+      return;
+    }
     await self.registration.showNotification(d.title || 'بالقرآن نحيا', {
       body: d.body || '',
       dir: 'rtl',
@@ -73,6 +97,7 @@ self.addEventListener('push', e => {
       badge: d.icon || './شعار.png',
       vibrate: [200, 100, 200],
       tag: d.tag || d.id || undefined,
+      renotify: false,
       data: { url: d.url || './', id: d.id || '', recipient: d.recipient || '', ref: d.data || {} },
     });
   })());
