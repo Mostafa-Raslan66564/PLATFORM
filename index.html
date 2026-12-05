@@ -6479,6 +6479,35 @@
             flex: none
         }
 
+        .pl-btn:disabled {
+            opacity: .55;
+            cursor: not-allowed
+        }
+
+        .pl-enrollment-count {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            padding: 10px 12px;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            background: #eff6ff;
+            color: #1e3a8a
+        }
+
+        .pl-enrollment-count strong {
+            font-size: 1.1rem
+        }
+
+        .pl-enrollment-count.is-full {
+            border-color: #fecaca;
+            background: #fef2f2;
+            color: #991b1b
+        }
+
         .pl-redo {
             background: #b91c1c !important
         }
@@ -12946,6 +12975,13 @@
             function levelsOf(s) { return s.levels || []; }
             function courseOf(name) { return cls().find(function (c) { return c.name === name; }); }
             function planRec(st, sid, k) { return st.plan && st.plan[sid] && st.plan[sid][k]; }
+            function enrolledNames(st) {
+                var seen = {}, names = [];
+                (Array.isArray(st.classNames) ? st.classNames : []).concat(st.className ? [st.className] : []).forEach(function (name) {
+                    if (name && name !== 'غير معين' && !seen[name]) { seen[name] = true; names.push(name); }
+                });
+                return names;
+            }
             function passedOld(st, sid, k) { return cls().some(function (c) { return c.subject === sid && c.levelIdx === k && st.completed && st.completed[c.id]; }); }
             function isPassed(st, sid, k) { var r = planRec(st, sid, k); return (r && r.status === 'passed') || passedOld(st, sid, k); }
             window.quPlanStatus = function (st, sid, k) {
@@ -12960,6 +12996,7 @@
                 st.plan[c.subject][c.levelIdx] = { status: status, mark: m, date: today(), courseId: c.id, by: currentUser ? lc(currentUser.email) : '' };
                 st.completed = st.completed || {};
                 if (status === 'passed') st.completed[c.id] = { mark: m, date: today() }; else delete st.completed[c.id];
+                if (Array.isArray(st.classNames)) st.classNames = st.classNames.filter(function (name) { return name !== c.name; });
                 if (st.className === c.name) st.className = 'غير معين';
             };
             function openCourses(sid, k) { var t = today(); return cls().filter(function (c) { if (c.subject !== sid || c.levelIdx !== k) return false; if (c.end && c.end < t) return false; if (c.start) { var d = new Date(c.start); d.setDate(d.getDate() + 7); if (t > d.toLocaleDateString('en-CA')) return false; } return true; }); }
@@ -12993,16 +13030,18 @@
             function render() {
                 var b = $('pv-plan'); if (!b) return; var st = me();
                 if (!st) { b.innerHTML = '<div class="pv-card"><h3>🧭 الخطة الدراسية</h3><p class="muted-small">هذه الصفحة تظهر للطلاب، وفيها مراتب كل مادة وحالة الطالب فيها. تابع نتائج الطلاب من «رصد العلامات».</p></div>'; return; }
+                var registeredCount = window.quActiveEnrollmentCount ? window.quActiveEnrollmentCount(st) : enrolledNames(st).length, maxReached = registeredCount >= 4;
                 var cnt = { passed: 0, enrolled: 0, available: 0, failed: 0, locked: 0 }, rows = [];
                 subs().forEach(function (s) { levelsOf(s).forEach(function (l, k) { var q = quPlanStatus(st, s.id, k); cnt[q]++; rows.push({ s: s, l: l, k: k, q: q }); }); });
                 var chips = [['all', 'الكل'], ['enrolled', 'المسجلة حالياً'], ['available', 'المتاحة'], ['failed', 'الراسب فيها'], ['passed', 'الناجح فيها'], ['locked', 'المقفلة']];
-                var h = '<div class="pv-card"><h3>🧭 خطتي الدراسية</h3><div class="pl-sum"><div class="pl-p"><b>' + cnt.passed + '</b>ناجح</div><div class="pl-e"><b>' + cnt.enrolled + '</b>مسجّل حالياً</div><div class="pl-a"><b>' + cnt.available + '</b>متاح للتسجيل</div><div class="pl-f"><b>' + cnt.failed + '</b>راسب</div></div><div class="qu-chips" style="margin-top:12px">' + chips.map(function (c) { return '<button class="' + (FILT === c[0] ? 'on' : '') + '" onclick="planFilt(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join('') + '</div></div>';
+                var h = '<div class="pv-card"><h3>🧭 خطتي الدراسية</h3><div class="pl-enrollment-count' + (maxReached ? ' is-full' : '') + '" role="status" aria-live="polite"><span>الصفوف المسجّل بها</span><strong>' + registeredCount + ' / 4</strong><small>' + (maxReached ? 'وصلت إلى الحد الأقصى؛ لا يمكن إضافة صف خامس.' : 'يمكنك التسجيل في مواد مستقلة دون أن يمنعك تسجيلك في مادة أخرى.') + '</small></div><div class="pl-sum"><div class="pl-p"><b>' + cnt.passed + '</b>ناجح</div><div class="pl-e"><b>' + cnt.enrolled + '</b>مسجّل حالياً</div><div class="pl-a"><b>' + cnt.available + '</b>متاح للتسجيل</div><div class="pl-f"><b>' + cnt.failed + '</b>راسب</div></div><div class="qu-chips" style="margin-top:12px">' + chips.map(function (c) { return '<button class="' + (FILT === c[0] ? 'on' : '') + '" onclick="planFilt(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join('') + '</div></div>';
                 h += subs().map(function (s) {
                     var lv = rows.filter(function (r) { return r.s === s && (FILT === 'all' || r.q === FILT); }); if (!lv.length) return ''; var all = rows.filter(function (r) { return r.s === s; }), done = all.filter(function (r) { return r.q === 'passed'; }).length;
                     return '<div class="pv-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>' + X(s.name) + '</h3><small class="muted-small">' + done + ' من ' + all.length + ' مراتب</small></div><div class="pl-bar"><i style="width:' + (all.length ? Math.round(100 * done / all.length) : 0) + '%"></i></div><div class="pl-track">'
                         + lv.map(function (r) {
                             var m = META[r.q], rec = planRec(st, s.id, r.k), cur = r.q === 'enrolled' ? courseOf(st.className) : null, prev = levelsOf(s)[r.k - 1];
-                            var act = r.q === 'available' ? '<button class="btn-primary pl-btn" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')">تسجيل الآن</button>' : (r.q === 'failed' ? '<button class="btn-primary pl-btn pl-redo" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')">إعادة التسجيل</button>' : '');
+                            var disabled = maxReached ? ' disabled aria-disabled="true" title="وصلت إلى الحد الأقصى: 4 صفوف"' : '';
+                            var act = r.q === 'available' ? '<button class="btn-primary pl-btn" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')"' + disabled + '>تسجيل الآن</button>' : (r.q === 'failed' ? '<button class="btn-primary pl-btn pl-redo" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')"' + disabled + '>إعادة التسجيل</button>' : '');
                             return '<div class="pl-lv ' + m[2] + '" ' + (r.q === 'locked' ? 'onclick="planLockedMsg(\'' + s.id + '\',' + r.k + ')"' : '') + '><div class="pl-n">' + (r.k + 1) + '</div><div class="pl-i"><b>' + X(r.l.name) + '</b><span class="pl-st">' + m[1] + ' ' + m[0] + '</span>' + (rec && rec.mark != null ? '<small>الدرجة: ' + rec.mark + '</small>' : '') + (cur ? '<small>' + X(cur.name) + '</small>' : '') + (r.q === 'locked' && prev ? '<small>يتطلب اجتياز «' + X(prev.name) + '»</small>' : '') + '</div>' + act + '</div>';
                         }).join('') + '</div></div>';
                 }).join('') || '<div class="pv-card"><p class="muted-small">لا توجد مواد منشورة بعد.</p></div>';
@@ -14465,7 +14504,7 @@
            تعدد الصفوف لكل طالب، البرنامج الأسبوعي وجدول الاختبارات (طباعة A4)، مواعيد الاختبارات الرسمية وألوانها ===== */
         (function () {
             'use strict';
-            var PASS = 70; window.QU_PASS = PASS;
+            var PASS = 70, MAX_CLASS_ENROLLMENTS = 4; window.QU_PASS = PASS;
             var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
             function lc(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
             function X(s) { return esc(s); }
@@ -14525,6 +14564,18 @@
                 return out;
             }
             window.quClassesOf = classesOf;
+            function activeClassesOf(s) {
+                return classesOf(s).filter(function (name) {
+                    var c = clsByName(name);
+                    if (!c || !c.subject || c.levelIdx == null) return true;
+                    var rec = s.plan && s.plan[c.subject] && s.plan[c.subject][c.levelIdx];
+                    if ((s.completed && s.completed[c.id]) || (rec && (rec.status === 'passed' || rec.status === 'failed'))) return false;
+                    return !(s.planHist || []).some(function (old) {
+                        return old && old.courseId === c.id && (old.status === 'passed' || old.status === 'failed');
+                    });
+                });
+            }
+            window.quActiveEnrollmentCount = function (s) { return activeClassesOf(s).length; };
             function sync(s) { if (!s) return; var l = classesOf(s); s.classNames = l; if ((!s.className || s.className === 'غير معين') && l.length) s.className = l[0]; }
             function ctxClass() { try { if (typeof _roomOpen !== 'undefined' && _roomOpen && typeof crClass === 'function') { var c = crClass(); return c ? c.name : null; } } catch (e) { } return null; }
             function withClass(st, cn, fn, self, args) {
@@ -14578,11 +14629,25 @@
             var _pe = window.planEnroll;
             if (typeof _pe === 'function') window.planEnroll = function () {
                 var s = me(); if (!s || staffMe()) return _pe.apply(this, arguments);
-                sync(s); var prev = s.classNames.slice(), prim = s.className;
+                sync(s);
+                var courseId = arguments[2];
+                var target = courseId && classes().find(function (c) { return c && c.id === courseId; });
+                var activeClasses = activeClassesOf(s);
+                if (activeClasses.length >= MAX_CLASS_ENROLLMENTS && (!target || activeClasses.indexOf(target.name) < 0)) {
+                    T('وصلت إلى الحد الأقصى المسموح: 4 صفوف. أزل صفاً قبل التسجيل في صف آخر.');
+                    return;
+                }
+                var prev = s.classNames.slice(), prim = s.className;
                 s.className = 'غير معين';
                 var r;
                 try { r = _pe.apply(this, arguments); } finally {
-                    if (s.className && s.className !== 'غير معين') { s.classNames = prev.filter(function (n) { return n !== s.className; }).concat([s.className]); }
+                    if (s.className && s.className !== 'غير معين') {
+                        var selected = clsByName(s.className);
+                        s.classNames = prev.filter(function (n) {
+                            var old = clsByName(n);
+                            return n !== s.className && !(selected && selected.subject && selected.levelIdx != null && old && old.subject === selected.subject && old.levelIdx === selected.levelIdx);
+                        }).concat([s.className]);
+                    }
                     else { s.className = prim; s.classNames = prev; }
                     try { saveData(); } catch (e) { }
                 }
