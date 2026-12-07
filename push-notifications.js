@@ -61,6 +61,18 @@
         return result;
     }
 
+    var AUTH_KEY = 'qu_push_auth';
+    function storedToken() {
+        try {
+            var a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+            return a && a.token && a.exp > Date.now() ? a.token : '';
+        } catch (e) { return ''; }
+    }
+    function localPrefs() {
+        try { var p = JSON.parse(localStorage.getItem('qu_notif_prefs') || '{}'); return { hideBody: !!p.hideBody, silent: !!p.silent }; }
+        catch (e) { return { hideBody: false, silent: false }; }
+    }
+
     async function authorize() {
         var email = typeof window.quCurrentEmail === 'function' ? window.quCurrentEmail() : '';
         var input = passwordInput();
@@ -68,7 +80,9 @@
         if (!email) throw new Error('سجّل الدخول أولاً.');
         if (!password) throw new Error('أدخل كلمة مرور حسابك.');
         try {
-            return (await api('./api/push/auth', { email: email, password: password })).token;
+            var res = await api('./api/push/auth', { email: email, password: password });
+            try { localStorage.setItem(AUTH_KEY, JSON.stringify({ token: res.token, exp: Date.now() + (res.expiresIn || 0) * 1000 })); } catch (e) { }
+            return res.token;
         } finally {
             clearPasswords();
         }
@@ -124,6 +138,19 @@
 
     window.quPushRefreshStatus = refreshStatus;
 
+    window.quPushSavePrefs = async function (prefs) {
+        try {
+            var reg = await navigator.serviceWorker.getRegistration('./');
+            var sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+            if (!sub) return;
+            var token = storedToken();
+            if (!token) return showMessage('فعّل الإشعارات على هذا الجهاز بكلمة المرور لتطبيق الخصوصية.');
+            await api('./api/push/prefs', { endpoint: sub.endpoint, prefs: prefs }, token);
+        } catch (error) {
+            showMessage('تعذّر حفظ إعدادات الخصوصية: ' + (error && error.message ? error.message : error));
+        }
+    };
+
     window.__quPushRequest = async function () {
         try {
             if (!('Notification' in window)) throw new Error('هذا المتصفح لا يدعم إشعارات الموقع المغلق.');
@@ -148,7 +175,7 @@
             if (!subscription) {
                 subscription = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
             }
-            await api('./api/push/subscribe', { subscription: subscription.toJSON() }, token);
+            await api('./api/push/subscribe', { subscription: subscription.toJSON(), prefs: localPrefs() }, token);
             showMessage('تم تفعيل Web Push وربط هذا الجهاز بحسابك.');
             await refreshStatus();
         } catch (error) {

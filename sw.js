@@ -85,17 +85,15 @@ self.addEventListener('push', e => {
       }
     }));
     const matchingClients = activeClients.filter(Boolean);
-    if (matchingClients.length) {
-      matchingClients.forEach(client => client.postMessage({ type: 'qu-push-received', id: d.id || '' }));
-      return;
-    }
+    matchingClients.forEach(client => client.postMessage({ type: 'qu-push-received', id: d.id || '' }));
     await self.registration.showNotification(d.title || 'بالقرآن نحيا', {
       body: d.body || '',
       dir: 'rtl',
       lang: 'ar',
       icon: d.icon || './شعار.png',
       badge: d.icon || './شعار.png',
-      vibrate: [200, 100, 200],
+      vibrate: d.silent ? [] : [200, 100, 200],
+      silent: !!d.silent,
       tag: d.tag || d.id || undefined,
       renotify: false,
       data: { url: d.url || './', id: d.id || '', recipient: d.recipient || '', ref: d.data || {} },

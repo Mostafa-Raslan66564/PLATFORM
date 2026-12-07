@@ -228,7 +228,7 @@ app.post('/api/push/subscribe', pushIdentity, async (req, res) => {
   const existing = pushState.subscriptions.find(item => item.subscription.endpoint === subscription.endpoint);
   const count = pushState.subscriptions.filter(item => item.email === req.pushEmail).length;
   if (!existing && count >= 10) return res.status(429).json({ success: false, message: 'وصلت إلى حد 10 أجهزة لهذا الحساب.' });
-  const record = { email: req.pushEmail, subscription, updatedAt: Date.now() };
+  const record = { email: req.pushEmail, subscription, prefs: sanitizePrefs(req.body && req.body.prefs), updatedAt: Date.now() };
   if (existing) Object.assign(existing, record);
   else pushState.subscriptions.push(record);
   try {
@@ -252,6 +252,26 @@ app.post('/api/push/unsubscribe', pushIdentity, async (req, res) => {
     console.error('تعذّر حذف اشتراك Web Push:', error.message);
     return res.status(500).json({ success: false, message: 'تعذّر إيقاف اشتراك هذا الجهاز.' });
   }
+});
+
+function sanitizePrefs(value) {
+  const p = value && typeof value === 'object' ? value : {};
+  return { hideBody: !!p.hideBody, silent: !!p.silent };
+}
+function withPrefs(message, prefs) {
+  if (!prefs) return message;
+  const out = { ...message };
+  if (prefs.hideBody) { out.title = 'بالقرآن نحيا'; out.body = 'لديك إشعار جديد.'; }
+  if (prefs.silent) out.silent = true;
+  return out;
+}
+app.post('/api/push/prefs', pushIdentity, async (req, res) => {
+  const endpoint = req.body && req.body.endpoint;
+  const record = pushState.subscriptions.find(item => item.subscription.endpoint === endpoint && item.email === req.pushEmail);
+  if (!record) return res.status(404).json({ success: false, message: 'هذا الجهاز غير مفعّل للإشعارات.' });
+  record.prefs = sanitizePrefs(req.body.prefs);
+  try { await persistPushState(); return res.json({ success: true }); }
+  catch (error) { return res.status(500).json({ success: false, message: 'تعذّر حفظ الإعدادات.' }); }
 });
 
 app.post('/api/push/test', pushIdentity, async (req, res) => {
@@ -307,7 +327,7 @@ async function sendPushToEmail(email, message) {
       continue;
     }
     try {
-      await webPush.sendNotification(record.subscription, JSON.stringify(message), { TTL: 86400, urgency: 'normal' });
+      await webPush.sendNotification(record.subscription, JSON.stringify(withPrefs(message, record.prefs)), { TTL: 86400, urgency: 'normal' });
       pushState.delivered[deliveryKey] = Date.now();
       delivered++;
       changed = true;

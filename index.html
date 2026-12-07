@@ -8500,13 +8500,10 @@
 
         function toggleTheme() {
             const body = document.body;
-            if (body.getAttribute('data-theme') === 'light') {
-                body.setAttribute('data-theme', 'dark');
-                showToast('تم تفعيل المظهر الداكن');
-            } else {
-                body.setAttribute('data-theme', 'light');
-                showToast('تم تفعيل المظهر الفاتح');
-            }
+            const next = body.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            body.setAttribute('data-theme', next);
+            try { localStorage.setItem('qu_mode', next); } catch (e) { }
+            showToast(next === 'dark' ? 'تم تفعيل المظهر الداكن' : 'تم تفعيل المظهر الفاتح');
         }
 
         function switchAuthForm(formType) {
@@ -10483,7 +10480,7 @@
         function markAllRead() { myInbox().forEach(n => n.read = true); saveData(); renderNotifications(); }
         function clearInbox() { const e = currentUser && lc(currentUser.email); if (!e || !confirm('مسح كل إشعاراتك؟')) return; inboxAll()[e] = []; saveData(); renderNotifications(); }
         function enableWebNotify() {
-            if (typeof window.quEnablePush === 'function') window.quEnablePush();
+            if (typeof window.__quPushRequest === 'function') window.__quPushRequest();
             else showToast('تعذّر تحميل مكوّن Web Push. أعد تحميل الصفحة.');
         }
         function once(key) { const k = appData.notifiedKeys || (appData.notifiedKeys = []); if (k.includes(key)) return false; k.push(key); if (k.length > 400) k.splice(0, k.length - 400); return true; }
@@ -10614,9 +10611,10 @@
             /* ---------- المظهر ---------- */
             const PAL = { 'أزرق جامعي': ['#0b3a75', '#1d4ed8', '#f59e0b', '#0b2e5c'], 'أخضر قرآني': ['#1b4332', '#2d6a4f', '#d4af37', '#14352a'], 'بنفسجي': ['#4c1d95', '#7c3aed', '#f59e0b', '#3b0f78'], 'برتقالي': ['#9a3412', '#ea580c', '#0ea5e9', '#7c2d12'], 'أسود أنيق': ['#111827', '#374151', '#d4af37', '#0b0f19'] };
             function applyTheme() {
+                try { if (document.body) document.body.setAttribute('data-theme', localStorage.getItem('qu_mode') === 'dark' ? 'dark' : 'light'); } catch (e) { }
                 let t = {}; try { t = JSON.parse(localStorage.getItem('qu_theme') || '{}') } catch (e) { }
                 const p = t.c || PAL['أزرق جامعي'], r = document.documentElement;
-                ['--primary-color', '--secondary-color', '--accent-color', '--side-bg'].forEach((k, i) => r.style.setProperty(k, p[i])); r.dataset.style = t.s || 'classic';
+                [r, document.body].forEach(el => { if (el) ['--primary-color', '--secondary-color', '--accent-color', '--side-bg'].forEach((k, i) => el.style.setProperty(k, p[i])); }); r.dataset.style = t.s || 'classic';
             }
             function setTheme(c, s) { let t = {}; try { t = JSON.parse(localStorage.getItem('qu_theme') || '{}') } catch (e) { } if (c) t.c = c; if (s) t.s = s; localStorage.setItem('qu_theme', JSON.stringify(t)); applyTheme(); renderSettings(); }
             window.pvPal = n => setTheme(PAL[n]); window.pvStyle = s => setTheme(null, s);
@@ -10734,6 +10732,23 @@
 <div class="pv-card"><h3>🔄 المزامنة الجماعية</h3><p style="font-size:.85rem;color:var(--text-muted)">ألصق رابط قاعدة Firebase Realtime Database (مرة واحدة لكل جهاز) لتتحدّث كل الحسابات والأجهزة معاً.</p><input type="url" id="pv-sync-url" placeholder="https://اسم-مشروعك-default-rtdb.firebaseio.com" value="${esc(syncUrl())}"><button class="btn-action" onclick="pvSaveSync()">حفظ وتشغيل</button> <span id="pv-sync-st"></span></div>
 <div class="pv-card"><h3>💾 نسخة احتياطية</h3><button class="btn-action" onclick="pvBackup()"><i class="fa-solid fa-download"></i> تنزيل نسخة JSON</button> ${isAdm() ? '<button class="btn-action" style="background:var(--secondary-color)" onclick="pvAttCsv()">تصدير الحضور CSV</button>' : ''}</div>`;
             }
+
+            /* ---------- خصوصية الإشعارات ---------- */
+            function notifPrefs() { try { const p = JSON.parse(localStorage.getItem('qu_notif_prefs') || '{}'); return { hideBody: !!p.hideBody, silent: !!p.silent }; } catch (e) { return { hideBody: false, silent: false }; } }
+            window.quNotifSet = function (key, val) {
+                const p = notifPrefs(); p[key] = !!val; localStorage.setItem('qu_notif_prefs', JSON.stringify(p));
+                if (typeof window.quPushSavePrefs === 'function') window.quPushSavePrefs(p);
+                showToast('تم حفظ إعدادات خصوصية الإشعارات');
+            };
+            function addPrefsCard() {
+                const b = $('pv-set'); if (!b || b.querySelector('#qu-notif-privacy')) return;
+                const p = notifPrefs();
+                b.insertAdjacentHTML('beforeend', `<div class="pv-card" id="qu-notif-privacy"><h3>🔒 خصوصية الإشعارات</h3><p style="font-size:.85rem;color:var(--text-muted)">تُطبَّق على إشعارات النظام التي تصل والموقع مغلق.</p>
+                    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" ${p.hideBody ? 'checked' : ''} onchange="quNotifSet('hideBody', this.checked)"> إخفاء نص الإشعار (يظهر: لديك إشعار جديد)</label>
+                    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" ${p.silent ? 'checked' : ''} onchange="quNotifSet('silent', this.checked)"> بلا صوت أو اهتزاز</label></div>`);
+            }
+            const _renderSettingsBase = renderSettings;
+            renderSettings = function () { _renderSettingsBase(); addPrefsCard(); };
             window.pvBackup = () => downloadFile('backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(appData), 'application/json');
             window.pvAttCsv = () => { const r = [['الصف', 'التاريخ', 'الطالب', 'الحالة']]; (appData.classes || []).forEach(c => Object.keys(c.attendance || {}).forEach(d => { const a = c.attendance[d]; (a.all || []).forEach(id => { const s = appData.students.find(x => x.id === id); r.push([c.name, d, s ? s.name : id, (a.absent || []).includes(id) ? 'غائب' : 'حاضر']); }); })); downloadFile('attendance.csv', '\ufeff' + r.map(x => x.map(csvCell).join(',')).join('\n'), 'text/csv'); };
             /* ---------- المزامنة الجماعية (Firebase REST) ---------- */
@@ -13041,7 +13056,7 @@
                         + lv.map(function (r) {
                             var m = META[r.q], rec = planRec(st, s.id, r.k), cur = r.q === 'enrolled' ? courseOf(st.className) : null, prev = levelsOf(s)[r.k - 1];
                             var disabled = maxReached ? ' disabled aria-disabled="true" title="وصلت إلى الحد الأقصى: 4 صفوف"' : '';
-                            var act = r.q === 'available' ? '<button class="btn-primary pl-btn" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')"' + disabled + '>تسجيل الآن</button>' : (r.q === 'failed' ? '<button class="btn-primary pl-btn pl-redo" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')"' + disabled + '>إعادة التسجيل</button>' : '');
+                            var act = r.q === 'available' ? '<button class="btn-primary pl-btn" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')"' + disabled + '>تسجيل الآن</button>' : (r.q === 'failed' ? '<button class="btn-primary pl-btn pl-redo" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')"' + disabled + '>إعادة التسجيل</button>' : (r.q === 'enrolled' ? '<button class="btn-pr pl-btn" onclick="planWithdraw(\'' + s.id + '\',' + r.k + ')">انسحاب</button>' : ''));
                             return '<div class="pl-lv ' + m[2] + '" ' + (r.q === 'locked' ? 'onclick="planLockedMsg(\'' + s.id + '\',' + r.k + ')"' : '') + '><div class="pl-n">' + (r.k + 1) + '</div><div class="pl-i"><b>' + X(r.l.name) + '</b><span class="pl-st">' + m[1] + ' ' + m[0] + '</span>' + (rec && rec.mark != null ? '<small>الدرجة: ' + rec.mark + '</small>' : '') + (cur ? '<small>' + X(cur.name) + '</small>' : '') + (r.q === 'locked' && prev ? '<small>يتطلب اجتياز «' + X(prev.name) + '»</small>' : '') + '</div>' + act + '</div>';
                         }).join('') + '</div></div>';
                 }).join('') || '<div class="pv-card"><p class="muted-small">لا توجد مواد منشورة بعد.</p></div>';
@@ -14652,6 +14667,17 @@
                     try { saveData(); } catch (e) { }
                 }
                 return r;
+            };
+            window.planWithdraw = function (sid, k) {
+                var s = me(); if (!s || staffMe()) { T('هذه الميزة للطلاب'); return; }
+                sync(s);
+                var c = classes().find(function (x) { return x && x.subject === sid && x.levelIdx === k && (s.className === x.name || (s.extraClasses || []).indexOf(x.name) >= 0 || (s.classNames || []).indexOf(x.name) >= 0); });
+                if (!c) { T('أنت لست مسجّلاً في هذه المرتبة'); return; }
+                if (!confirm('هل تريد الانسحاب من «' + c.name + '»؟ يمكنك التسجيل فيها لاحقاً إن كانت الدورة ما زالت مفتوحة للتسجيل.')) return;
+                s.classNames = (s.classNames || []).filter(function (n) { return n !== c.name; });
+                s.extraClasses = (s.extraClasses || []).filter(function (n) { return n !== c.name; });
+                if (s.className === c.name) s.className = (s.extraClasses.length ? s.extraClasses.shift() : 'غير معين');
+                saveData(); T('تم انسحابك من «' + c.name + '»'); try { pvShow(document.body.dataset.view || 'plan'); } catch (e) { }
             };
             var _qps = window.quPlanStatus;
             if (typeof _qps === 'function') window.quPlanStatus = function (st, sid, k) {
@@ -16927,6 +16953,18 @@ html:has(#qu-connection-state:not([hidden])) main { overflow: hidden !important;
             console.info('qu-v2 جاهز');
         })();
     </script>
+<style id="qu-dark-fix">
+body[data-theme="dark"].in-portal, body[data-theme="dark"] { background: var(--bg-color) !important; color: var(--text-color) !important; }
+body[data-theme="dark"].in-portal .card, body[data-theme="dark"].in-portal .pv-card, body[data-theme="dark"].in-portal .class-card, body[data-theme="dark"].in-portal .stat-card, body[data-theme="dark"].in-portal .modal-content, body[data-theme="dark"].in-portal .pv-li, body[data-theme="dark"].in-portal .pv-row, body[data-theme="dark"] .pv-card, body[data-theme="dark"] .card { background: var(--card-bg) !important; color: var(--text-color) !important; border-color: rgba(255,255,255,.08) !important; }
+body[data-theme="dark"] input, body[data-theme="dark"] select, body[data-theme="dark"] textarea { background: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
+body[data-theme="dark"] h1, body[data-theme="dark"] h2, body[data-theme="dark"] h3, body[data-theme="dark"] h4, body[data-theme="dark"] label, body[data-theme="dark"] td, body[data-theme="dark"] th { color: var(--text-color) !important; }
+</style>
+<style id="qu-palette-bridge">
+body.in-portal #pv-side { background-image: linear-gradient(var(--side-bg), color-mix(in srgb, var(--side-bg) 82%, #000)) !important; }
+body.in-portal header { background: color-mix(in srgb, var(--primary-color) 9%, rgba(255,255,255,.92)) !important; border-bottom-color: var(--secondary-color) !important; }
+body[data-theme="dark"].in-portal header { background: color-mix(in srgb, var(--primary-color) 55%, #07130f) !important; }
+body.in-portal #pv-side .pv-it.on { background: color-mix(in srgb, var(--secondary-color) 35%, transparent) !important; }
+</style>
 </body>
 
 </html>
