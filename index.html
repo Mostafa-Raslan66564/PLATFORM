@@ -15511,12 +15511,25 @@
                     if (WEEK_MODE === 'today') items = items.filter(function (x) { return x.d === today; });
                     if (!items.length) { showToast('لا توجد حصص في العرض الحالي للطباعة'); return; }
                     items.sort(function (a, b) { return a.d - b.d || a.s - b.s; });
-                    var rows = items.map(function (x, i) {
-                        var p = palette(i);
-                        return '<tr><td>' + DAYS[x.d] + '</td><td dir="ltr">' + hhmm(x.s) + '</td><td dir="ltr">' + hhmm(x.e) + '</td><td><span class="t" style="background:' + p.bg + ';border-color:' + p.bd + '">' + X(x.c.name) + '</span></td><td>' + X(x.c.teacher || '') + '</td><td>' + X(x.l || x.c.room || x.c.location || x.c.place || '') + '</td><td>' + X(x.n || '') + '</td></tr>';
-                    }).join('');
-                    var table = '<table><thead><tr><th>اليوم</th><th>من</th><th>إلى</th><th>الصف / المادة</th><th>المعلم</th><th>المكان</th><th>ملاحظة</th></tr></thead><tbody>' + rows + '</tbody></table>';
-                    if (window.quPrintDoc) window.quPrintDoc('البرنامج الأسبوعي' + (WEEK_MODE === 'today' ? ' — اليوم' : ''), currentUser.name || '', table);
+                    var dayList = ORDER.filter(function (d) { return items.some(function (x) { return x.d === d; }); });
+                    if (!dayList.length) dayList = [today];
+                    var minS = Math.min.apply(null, items.map(function (x) { return x.s; })), maxE = Math.max.apply(null, items.map(function (x) { return x.e; }));
+                    var hS = Math.max(0, Math.floor(minS / 60)), hE = Math.min(24, Math.max(Math.ceil(maxE / 60), hS + 1));
+                    var PXH = 56, GH = (hE - hS) * PXH, cw = 100 / dayList.length, labels = '', heads = '', cols = '', blocks = '';
+                    for (var hh = hS; hh < hE; hh++) labels += '<div class="pg-hr" style="top:' + ((hh - hS) * PXH) + 'px">' + ((hh % 12) || 12) + ':00 ' + (hh < 12 ? 'ص' : 'م') + '</div>';
+                    dayList.forEach(function (d, i) {
+                        heads += '<div class="pg-dh" style="right:' + (i * cw) + '%;width:' + cw + '%">' + DAYS[d] + '</div>';
+                        cols += '<div class="pg-col" style="right:' + (i * cw) + '%;width:' + cw + '%"></div>';
+                    });
+                    items.forEach(function (x, idx) {
+                        var di = dayList.indexOf(x.d); if (di < 0) return;
+                        var p = palette(idx), room = x.l || x.c.room || x.c.location || '';
+                        var top = (x.s - hS * 60) / 60 * PXH, hgt = Math.max(26, (x.e - x.s) / 60 * PXH);
+                        blocks += '<div class="pg-b" style="top:' + top + 'px;height:' + hgt + 'px;right:' + (di * cw) + '%;width:' + cw + '%;background:' + p.bg + ';border-color:' + p.bd + '"><b>' + X(x.c.name) + '</b><span>' + hhmm(x.s) + ' – ' + hhmm(x.e) + '</span>' + (x.c.teacher ? '<span>' + X(x.c.teacher) + '</span>' : '') + (room ? '<span>' + X(room) + '</span>' : '') + '</div>';
+                    });
+                    var gridHtml = '<style>.pg{font-family:Tahoma,Arial,sans-serif;direction:rtl;color:#0f172a}.pg-grid{display:flex;border:1px solid #94a3b8;border-radius:6px;overflow:hidden}.pg-times{position:relative;width:64px;flex:0 0 64px;background:#f8fafc;border-left:1px solid #94a3b8}.pg-hr{position:absolute;left:0;right:0;border-top:1px solid #cbd5e1;font-size:11px;color:#475569;padding:2px 4px}.pg-main{flex:1;min-width:0}.pg-days{position:relative;height:28px;background:#1e3a5f;color:#fff;font-weight:700}.pg-dh{position:absolute;top:0;height:28px;line-height:28px;text-align:center;border-left:1px solid rgba(255,255,255,.25);font-size:13px}.pg-body{position:relative;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 55px,#e2e8f0 55px,#e2e8f0 56px)}.pg-col{position:absolute;top:0;bottom:0;border-left:1px solid #e2e8f0}.pg-b{position:absolute;box-sizing:border-box;border:1px solid;border-right:4px solid;border-radius:6px;padding:3px 5px;font-size:11px;line-height:1.35;overflow:hidden}.pg-b b{display:block;font-size:12px}.pg-b span{display:block;color:#1e293b}</style>'
+                        + '<div class="pg"><div class="pg-grid"><div class="pg-times" style="height:' + GH + 'px">' + labels + '</div><div class="pg-main"><div class="pg-days">' + heads + '</div><div class="pg-body" style="height:' + GH + 'px">' + cols + blocks + '</div></div></div></div>';
+                    if (window.quPrintDoc) window.quPrintDoc('البرنامج الأسبوعي' + (WEEK_MODE === 'today' ? ' — اليوم' : ''), currentUser.name || '', gridHtml);
                 };
                 box.querySelectorAll('.qt-blk[data-slot], .qt-card[data-slot]').forEach(function (block) {
                     block.onclick = function () {
@@ -16001,16 +16014,7 @@
         })();
     </script>
     <style id="qu-connection-state-css">
-        #qu-connection-state {
-            position: fixed;
-            inset: 0;
-            z-index: 99998;
-            display: grid;
-            place-items: center;
-            padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-            background: rgba(15, 23, 42, .42);
-            pointer-events: none
-        }
+        #qu-connection-state { position: fixed; top: 0; left: 0; right: 0; z-index: 99998; pointer-events: none; background: none; padding: 6px 10px; display: flex; justify-content: center }
 
         #qu-connection-state[hidden] {
             display: none !important
@@ -16070,6 +16074,20 @@
             }
         }
     </style>
+<style id="qu-conn-bar">
+#qu-connection-state { position: fixed !important; inset: 0 !important; z-index: 99998 !important; display: grid !important; place-items: center !important; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) !important; background: rgba(15, 23, 42, .62) !important; pointer-events: auto !important; }
+#qu-connection-state[hidden] { display: none !important; }
+#qu-connection-state .qu-connection-card { display: flex !important; align-items: center; gap: 16px; width: min(100%, 520px) !important; padding: 22px !important; border: 2px solid #d4af37 !important; border-radius: 18px !important; background: #fff !important; color: #173b2b !important; box-shadow: 0 18px 50px rgba(0, 0, 0, .28) !important; direction: rtl; text-align: right; pointer-events: auto !important; }
+#qu-connection-state img { display: block !important; width: 72px !important; height: 72px !important; flex: 0 0 72px; object-fit: contain; }
+#qu-connection-state strong { display: block !important; margin: 0 0 5px 0 !important; font-size: 1.12rem !important; }
+#qu-connection-state p { display: block !important; margin: 0 !important; font-size: inherit !important; line-height: 1.7; }
+@media (max-width: 480px) {
+  #qu-connection-state .qu-connection-card { flex-direction: column; gap: 8px; padding: 18px !important; text-align: center; }
+  #qu-connection-state img { width: 60px !important; height: 60px !important; flex-basis: 60px; }
+}
+html:has(#qu-connection-state:not([hidden])), html:has(#qu-connection-state:not([hidden])) body { overflow: hidden !important; }
+html:has(#qu-connection-state:not([hidden])) main { overflow: hidden !important; pointer-events: none; }
+</style>
     <div id="qu-connection-state" role="status" aria-live="assertive" hidden>
         <div class="qu-connection-card">
             <img src="شعار.png" alt="شعار بالقرآن نحيا">
