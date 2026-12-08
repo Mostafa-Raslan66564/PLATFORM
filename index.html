@@ -10459,7 +10459,7 @@
             const r = n.ref;
             if (r && r.type === 'room') {
                 if (isOwner() || hasStaffAccess(currentUser)) { const i = appData.classes.findIndex(c => c.name === r.className); if (i >= 0 && can('classes', 'view')) { openClassroom(i); setRoomTab(r.tab === 'mine' ? 'grades' : r.tab); } }
-                else { const me = meStudent(); if (me && me.className === r.className) { openMyClassroom(); setRoomTab(r.tab); } }
+                else { const me = meStudent(); const mine = me ? (window.quClassesOf ? window.quClassesOf(me) : [me.className]) : []; if (mine.indexOf(r.className) >= 0) { openMyClassroom(appData.classes.findIndex(c => c.name === r.className)); setRoomTab(r.tab); } }
             } else if (r && r.type === 'ticket') {
                 if (typeof window.pvShow === 'function') window.pvShow('tickets');
                 const match = String(n.title || '').match(/T-\d+/);
