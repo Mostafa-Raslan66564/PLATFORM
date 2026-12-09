@@ -13028,7 +13028,14 @@
                 var b = busy(st); if (b) { sendRequest(st, s, k, c, b); return; }
                 var hist = planRec(st, sid, k); if (hist) { st.planHist = st.planHist || []; st.planHist.push(Object.assign({ sid: sid, k: k }, hist)); delete st.plan[sid][k]; }
                 st.className = c.name; saveData();
-                try { if (c.owner) notify([c.owner], { type: 'class', title: 'تسجيل جديد في «' + c.name + '»', text: st.name + ' سجّل نفسه في هذه الدورة.' }); } catch (e) { }
+                var recipients = Array.from(new Set([appData.adminEmail, c.owner, c.teacherEmail].map(lc).filter(Boolean)));
+                try {
+                    if (recipients.length) notify(recipients, { type: 'class', title: 'تسجيل جديد في «' + c.name + '»', text: st.name + ' سجّل نفسه في هذه الدورة.' });
+                    if (st.email) notify([st.email], { self: true, type: 'class', title: 'تم التسجيل بنجاح', text: 'أصبحت مسجّلاً في «' + c.name + '».', ref: { type: 'room', className: c.name } });
+                } catch (error) {
+                    console.error('تعذّر إرسال إشعارات التسجيل:', error);
+                    T('تم تسجيلك، لكن تعذّر إرسال إشعار التسجيل.');
+                }
                 T('تم تسجيلك في «' + c.name + '»'); render();
             };
             function sendRequest(st, s, k, c, b) {
@@ -13045,17 +13052,17 @@
             function render() {
                 var b = $('pv-plan'); if (!b) return; var st = me();
                 if (!st) { b.innerHTML = '<div class="pv-card"><h3>🧭 الخطة الدراسية</h3><p class="muted-small">هذه الصفحة تظهر للطلاب، وفيها مراتب كل مادة وحالة الطالب فيها. تابع نتائج الطلاب من «رصد العلامات».</p></div>'; return; }
-                var registeredCount = window.quActiveEnrollmentCount ? window.quActiveEnrollmentCount(st) : enrolledNames(st).length, maxReached = registeredCount >= 4;
+                var registeredCount = window.quActiveEnrollmentCount ? window.quActiveEnrollmentCount(st) : enrolledNames(st).length, maxReached = registeredCount >= 5;
                 var cnt = { passed: 0, enrolled: 0, available: 0, failed: 0, locked: 0 }, rows = [];
                 subs().forEach(function (s) { levelsOf(s).forEach(function (l, k) { var q = quPlanStatus(st, s.id, k); cnt[q]++; rows.push({ s: s, l: l, k: k, q: q }); }); });
                 var chips = [['all', 'الكل'], ['enrolled', 'المسجلة حالياً'], ['available', 'المتاحة'], ['failed', 'الراسب فيها'], ['passed', 'الناجح فيها'], ['locked', 'المقفلة']];
-                var h = '<div class="pv-card"><h3>🧭 خطتي الدراسية</h3><div class="pl-enrollment-count' + (maxReached ? ' is-full' : '') + '" role="status" aria-live="polite"><span>الصفوف المسجّل بها</span><strong>' + registeredCount + ' / 4</strong><small>' + (maxReached ? 'وصلت إلى الحد الأقصى؛ لا يمكن إضافة صف خامس.' : 'يمكنك التسجيل في مواد مستقلة دون أن يمنعك تسجيلك في مادة أخرى.') + '</small></div><div class="pl-sum"><div class="pl-p"><b>' + cnt.passed + '</b>ناجح</div><div class="pl-e"><b>' + cnt.enrolled + '</b>مسجّل حالياً</div><div class="pl-a"><b>' + cnt.available + '</b>متاح للتسجيل</div><div class="pl-f"><b>' + cnt.failed + '</b>راسب</div></div><div class="qu-chips" style="margin-top:12px">' + chips.map(function (c) { return '<button class="' + (FILT === c[0] ? 'on' : '') + '" onclick="planFilt(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join('') + '</div></div>';
+                var h = '<div class="pv-card"><h3>🧭 خطتي الدراسية</h3><div class="pl-enrollment-count' + (maxReached ? ' is-full' : '') + '" role="status" aria-live="polite"><span>الدورات والصفوف المسجّل بها</span><strong>' + registeredCount + ' / 5</strong><small>' + (maxReached ? 'وصلت إلى الحد الأقصى؛ لا يمكن إضافة تسجيل سادس.' : 'يمكنك التسجيل في الدورات والصفوف بأي مزيج، حتى 5 إجمالاً.') + '</small></div><div class="pl-sum"><div class="pl-p"><b>' + cnt.passed + '</b>ناجح</div><div class="pl-e"><b>' + cnt.enrolled + '</b>مسجّل حالياً</div><div class="pl-a"><b>' + cnt.available + '</b>متاح للتسجيل</div><div class="pl-f"><b>' + cnt.failed + '</b>راسب</div></div><div class="qu-chips" style="margin-top:12px">' + chips.map(function (c) { return '<button class="' + (FILT === c[0] ? 'on' : '') + '" onclick="planFilt(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join('') + '</div></div>';
                 h += subs().map(function (s) {
                     var lv = rows.filter(function (r) { return r.s === s && (FILT === 'all' || r.q === FILT); }); if (!lv.length) return ''; var all = rows.filter(function (r) { return r.s === s; }), done = all.filter(function (r) { return r.q === 'passed'; }).length;
                     return '<div class="pv-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>' + X(s.name) + '</h3><small class="muted-small">' + done + ' من ' + all.length + ' مراتب</small></div><div class="pl-bar"><i style="width:' + (all.length ? Math.round(100 * done / all.length) : 0) + '%"></i></div><div class="pl-track">'
                         + lv.map(function (r) {
                             var m = META[r.q], rec = planRec(st, s.id, r.k), cur = r.q === 'enrolled' ? courseOf(st.className) : null, prev = levelsOf(s)[r.k - 1];
-                            var disabled = maxReached ? ' disabled aria-disabled="true" title="وصلت إلى الحد الأقصى: 4 صفوف"' : '';
+                            var disabled = maxReached ? ' disabled aria-disabled="true" title="وصلت إلى الحد الأقصى: 5 دورات وصفوف"' : '';
                             var act = r.q === 'available' ? '<button class="btn-primary pl-btn" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')"' + disabled + '>تسجيل الآن</button>' : (r.q === 'failed' ? '<button class="btn-primary pl-btn pl-redo" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')"' + disabled + '>إعادة التسجيل</button>' : (r.q === 'enrolled' ? '<button class="btn-pr pl-btn" onclick="planWithdraw(\'' + s.id + '\',' + r.k + ')">انسحاب</button>' : ''));
                             return '<div class="pl-lv ' + m[2] + '" ' + (r.q === 'locked' ? 'onclick="planLockedMsg(\'' + s.id + '\',' + r.k + ')"' : '') + '><div class="pl-n">' + (r.k + 1) + '</div><div class="pl-i"><b>' + X(r.l.name) + '</b><span class="pl-st">' + m[1] + ' ' + m[0] + '</span>' + (rec && rec.mark != null ? '<small>الدرجة: ' + rec.mark + '</small>' : '') + (cur ? '<small>' + X(cur.name) + '</small>' : '') + (r.q === 'locked' && prev ? '<small>يتطلب اجتياز «' + X(prev.name) + '»</small>' : '') + '</div>' + act + '</div>';
                         }).join('') + '</div></div>';
@@ -14519,7 +14526,7 @@
            تعدد الصفوف لكل طالب، البرنامج الأسبوعي وجدول الاختبارات (طباعة A4)، مواعيد الاختبارات الرسمية وألوانها ===== */
         (function () {
             'use strict';
-            var PASS = 70, MAX_CLASS_ENROLLMENTS = 4; window.QU_PASS = PASS;
+            var PASS = 70, MAX_CLASS_ENROLLMENTS = 5; window.QU_PASS = PASS;
             var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
             function lc(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
             function X(s) { return esc(s); }
@@ -14649,7 +14656,7 @@
                 var target = courseId && classes().find(function (c) { return c && c.id === courseId; });
                 var activeClasses = activeClassesOf(s);
                 if (activeClasses.length >= MAX_CLASS_ENROLLMENTS && (!target || activeClasses.indexOf(target.name) < 0)) {
-                    T('وصلت إلى الحد الأقصى المسموح: 4 صفوف. أزل صفاً قبل التسجيل في صف آخر.');
+                    T('وصلت إلى الحد الأقصى المسموح: 5 دورات وصفوف إجمالاً. أزل تسجيلاً قبل إضافة تسجيل آخر.');
                     return;
                 }
                 var prev = s.classNames.slice(), prim = s.className;
