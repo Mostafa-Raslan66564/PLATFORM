@@ -38,6 +38,14 @@
             || (location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].indexOf(location.hostname) >= 0));
     }
 
+    /* iPhone/iPad: Web Push يعمل فقط من نسخة الموقع المضافة إلى الشاشة الرئيسية (iOS 16.4+) */
+    function iosNeedsInstall() {
+        var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        var standalone = (window.navigator && window.navigator.standalone === true)
+            || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        return ios && !standalone;
+    }
+
     function base64Bytes(value) {
         var padding = '='.repeat((4 - value.length % 4) % 4);
         var decoded = atob((value + padding).replace(/-/g, '+').replace(/_/g, '/'));
@@ -99,6 +107,10 @@
     }
 
     async function refreshStatus() {
+        if (iosNeedsInstall()) {
+            showStatus('على iPhone/iPad: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتح الموقع من أيقونته هناك ثم فعّل الإشعارات.', true);
+            return;
+        }
         if (!('Notification' in window)) {
             showStatus('إشعارات النظام غير مدعومة في هذا المتصفح.', true);
             return;
@@ -153,6 +165,7 @@
 
     window.__quPushRequest = async function () {
         try {
+            if (iosNeedsInstall()) throw new Error('على iPhone/iPad أضف الموقع إلى الشاشة الرئيسية وافتحه من الأيقونة أولاً.');
             if (!('Notification' in window)) throw new Error('هذا المتصفح لا يدعم إشعارات الموقع المغلق.');
             if (!securePushContext()) throw new Error('إشعارات الموقع المغلق تتطلب HTTPS أو localhost.');
             var permission = await Notification.requestPermission();

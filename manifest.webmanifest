@@ -1,0 +1,14 @@
+{
+  "name": "بالقرآن نحيا",
+  "short_name": "بالقرآن نحيا",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#082a20",
+  "theme_color": "#082a20",
+  "icons": [
+    { "src": "./%D8%B4%D8%B9%D8%A7%D8%B1.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

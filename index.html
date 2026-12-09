@@ -1279,6 +1279,11 @@
         href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap"
         rel="stylesheet">
     <meta name="theme-color" content="#082a20">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./%D8%B4%D8%B9%D8%A7%D8%B1.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="بالقرآن نحيا">
     <style id="luxe">
         @media (max-width:768px) {
             #admin-dashboard .table-container {
@@ -8220,9 +8225,10 @@
                 </div>
                 <div class="form-group">
                     <label>تحديد الصف / الحلقة</label>
-                    <select id="new-class-select">
+                    <select id="new-class-select" multiple size="5" onchange="updateNewClassCount()">
                         <!-- تُملأ آلياً -->
                     </select>
+                            <small id="new-class-count" class="muted-small" role="status">0 / 5 صفوف محددة</small>
                 </div>
                 <p class="muted-small" style="margin:6px 0">العلامات لا تُدخل من هنا، بل من «بوابات العلامات» فقط.</p>
                 <div class="form-group">
@@ -8542,6 +8548,33 @@
         function saveData() { applyPaymentRules(); clearTimeout(_saveT); _saveT = setTimeout(flushSave, 250); }
 
         let currentUser = null;
+        const MAX_CLASS_ENROLLMENTS = 5;
+        window.QU_MAX_CLASS_ENROLLMENTS = MAX_CLASS_ENROLLMENTS;
+        function assignedClasses(student) {
+            const names = [].concat(
+                student && Array.isArray(student.classNames) ? student.classNames : [],
+                student && Array.isArray(student.extraClasses) ? student.extraClasses : [],
+                student && student.className ? [student.className] : []
+            );
+            return [...new Set(names.filter(name => name && name !== 'غير معين'))];
+        }
+        function isAssignedToClass(student, className) {
+            return assignedClasses(student).includes(className);
+        }
+        /* الكتابة الوحيدة المعتمدة لصفوف الطالب: ترفض تجاوز الحد الأقصى (5) وتُبقي className (الصف الأساسي) متسقاً مع classNames */
+        function setStudentClasses(student, names) {
+            const list = [...new Set((names || []).filter(name => name && name !== 'غير معين'))];
+            if (!student || list.length > MAX_CLASS_ENROLLMENTS) return false;
+            student.classNames = list;
+            student.extraClasses = [];
+            if (!list.includes(student.className)) student.className = list[0] || 'غير معين';
+            return true;
+        }
+        window.quSetStudentClasses = setStudentClasses;
+        function studentClassLabel(student) {
+            const names = assignedClasses(student);
+            return names.length ? names.join('، ') + ' (' + names.length + ' / ' + MAX_CLASS_ENROLLMENTS + ')' : 'غير معين (0 / ' + MAX_CLASS_ENROLLMENTS + ')';
+        }
 
         window.addEventListener('DOMContentLoaded', () => {
             autoCleanTrash();
@@ -8679,7 +8712,7 @@
             document.getElementById('p-phone').innerText = student.phone || 'لا يوجد';
             document.getElementById('p-location').innerText = student.location;
             document.getElementById('p-role').innerText = student.role;
-            document.getElementById('p-class').innerText = student.className || 'غير معين';
+            document.getElementById('p-class').innerText = studentClassLabel(student);
 
             if (student.avatar) document.getElementById('p-avatar').src = student.avatar;
 
@@ -8709,11 +8742,20 @@
             const cls = Array.isArray(appData.classes) ? appData.classes : [];
             const students = Array.isArray(appData.students) ? appData.students : [];
             const visCls = cls.map((c, i) => [c, i]).filter(([c]) => c && canSeeClass(c)), cnt = {}, sum = {}, gn = {};
-            students.forEach(s => { if (!s || isStaffPerson(s)) return; const k = s.className || 'غير معين'; cnt[k] = (cnt[k] || 0) + 1; const g = parseFloat(markOf(s)); if (!isNaN(g)) { sum[k] = (sum[k] || 0) + g; gn[k] = (gn[k] || 0) + 1; } });
+            students.forEach(s => {
+                if (!s || isStaffPerson(s)) return;
+                const names = assignedClasses(s);
+                if (!names.length) cnt['غير معين'] = (cnt['غير معين'] || 0) + 1;
+                names.forEach(name => {
+                    cnt[name] = (cnt[name] || 0) + 1;
+                    const grade = parseFloat(markOf(s, name));
+                    if (!isNaN(grade)) { sum[name] = (sum[name] || 0) + grade; gn[name] = (gn[name] || 0) + 1; }
+                });
+            });
             const filterCls = visCls.filter(([c]) => c.name && students.some(s => s && !isStaffPerson(s) && studentVisible(s) &&
-                (s.className === c.name || (Array.isArray(s.classNames) && s.classNames.indexOf(c.name) >= 0))));
+                isAssignedToClass(s, c.name)));
             const hasUnassigned = students.some(s => s && !isStaffPerson(s) && studentVisible(s) &&
-                !(Array.isArray(s.classNames) ? s.classNames : []).some(n => n && n !== 'غير معين') && (!s.className || s.className === 'غير معين'));
+                !assignedClasses(s).length);
             const listEl = document.getElementById('classes-list-container');
             if (listEl) listEl.innerHTML = visCls.length ? visCls.map(([c, i]) => {
                 const avg = gn[c.name] ? (sum[c.name] / gn[c.name]).toFixed(1) : '-';
@@ -8732,7 +8774,13 @@
             </div></div>`;
             }).join('') : `<p style="color:var(--text-muted); font-size:0.9rem;">لا توجد صفوف مضافة بعد.</p>`;
             const sel = document.getElementById('new-class-select');
-            if (sel) { const v = sel.value; sel.innerHTML = `<option value="غير معين">غير معين في صف</option>` + visCls.map(([c]) => `<option value="${esc(c.name)}">${esc(c.name)} (${esc(c.teacher)})</option>`).join(''); sel.value = v; if (!sel.value) sel.value = 'غير معين'; }
+            if (sel) {
+                const selected = new Set(Array.from(sel.selectedOptions || []).map(option => option.value));
+                sel.innerHTML = `<option value="غير معين">غير معين في صف</option>` + visCls.map(([c]) => `<option value="${esc(c.name)}">${esc(c.name)} (${esc(c.teacher)})</option>`).join('');
+                Array.from(sel.options).forEach(option => { option.selected = selected.has(option.value); });
+                if (!selected.size) sel.options[0].selected = true;
+                updateNewClassCount();
+            }
             const cf = document.getElementById('class-filter');
             if (cf) { const v = cf.value; cf.innerHTML = `<option value="">كل الصفوف</option>` + filterCls.map(([c]) => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('') + (hasUnassigned ? `<option value="غير معين">غير معين</option>` : ''); cf.value = v; }
         }
@@ -8766,14 +8814,19 @@
         }
 
         function deleteClass(index) {
-            if (confirm('حذف هذا الصف؟ سيُنقل طلابه (' + appData.students.filter(s => s.className === appData.classes[index].name).length + ') إلى "غير معين".')) {
+            if (!appData.classes[index]) return;
+            if (confirm('حذف هذا الصف؟ سيُنقل طلابه (' + appData.students.filter(s => isAssignedToClass(s, appData.classes[index].name)).length + ') إلى "غير معين".')) {
                 let className = appData.classes[index].name;
-                const gone = appData.students.filter(s => s.className === className && s.email).map(s => s.email);
+                const gone = appData.students.filter(s => isAssignedToClass(s, className) && s.email).map(s => s.email);
                 if (currentUser && !isOwner()) notify([appData.adminEmail], { type: 'class', title: currentUser.name + ' حذف صفاً', text: className });
                 notify(gone, { type: 'class', title: 'أُغلق صف «' + className + '»', text: 'لم تعد مسجلاً في أي صف حالياً.' });
                 appData.classes.splice(index, 1);
                 appData.classwork = cwList().filter(w => w.className !== className); appData.stream = streamList().filter(p => p.className !== className);
-                appData.students.forEach(s => { if (s.className === className) s.className = 'غير معين'; });
+                appData.students.forEach(s => {
+                    s.classNames = assignedClasses(s).filter(name => name !== className);
+                    s.extraClasses = (s.extraClasses || []).filter(name => name !== className);
+                    if (s.className === className) s.className = s.classNames[0] || 'غير معين';
+                });
                 saveData();
                 renderClassesList();
                 renderStudentsTable();
@@ -9285,7 +9338,7 @@
                 if (newer || isEmptyVal(cur) || placeholder) st[f] = inc;
             });
             // حقول الإدارة لا تُستبدل أبداً: تُملأ فقط إذا كانت فارغة
-            if (isEmptyVal(st.className) && !isEmptyVal(rec.className)) st.className = rec.className;
+            if (!isEmptyVal(rec.className) && !isAssignedToClass(st, rec.className) && assignedClasses(st).length < MAX_CLASS_ENROLLMENTS && !assignedClasses(st).length) setStudentClasses(st, [rec.className]);
             if (isEmptyVal(st.portion) && !isEmptyVal(rec.portion)) st.portion = rec.portion;
             if ((st.grade == null || st.grade === '') && rec.grade != null) st.grade = rec.grade;
             if (isFinite(rec.ts) && (!isFinite(st.sourceTs) || rec.ts > st.sourceTs)) st.sourceTs = rec.ts;
@@ -9296,7 +9349,7 @@
             return {
                 id: (rec.id && !used.has(rec.id)) ? rec.id : nextStudentId(),
                 name: rec.name || rec.email.split('@')[0], email: rec.email, role: 'طالب',
-                className: rec.className || 'غير معين', phone: rec.phone || '', location: rec.location || '',
+                className: rec.className || 'غير معين', classNames: rec.className ? [rec.className] : [], phone: rec.phone || '', location: rec.location || '',
                 birth: rec.birth || '', juz: rec.juz, juzRaw: rec.juzRaw || '', tajweed: rec.tajweed,
                 goal: rec.goal || '', help: rec.help || '', formScore: rec.formScore,
                 avatar: rec.avatar || 'شعار.png', photoLink: rec.photoLink || '',
@@ -9689,13 +9742,13 @@
             const students = Array.isArray(appData && appData.students) ? appData.students : [];
             return students.filter(st => {
                 if (!st) return false;
-                const names = (Array.isArray(st.classNames) ? st.classNames : []).concat(st.className ? [st.className] : []);
+                const names = assignedClasses(st);
                 const classMatch = !cf || (cf === 'غير معين' ? !names.some(n => n && n !== 'غير معين') : names.indexOf(cf) >= 0);
                 let statusMatch = true;
                 if (status === 'blocked') statusMatch = !!st.isBlocked && !isExempt(st);
                 else if (status === 'active') statusMatch = !st.isBlocked || isExempt(st);
                 else if (status === 'passed' || status === 'failed') {
-                    const gradeClass = cf && cf !== 'غير معين' ? cf : st.className;
+                    const gradeClass = cf && cf !== 'غير معين' ? cf : assignedClasses(st)[0];
                     const grade = markOf(st, gradeClass), threshold = Number(window.QU_PASS) || 70;
                     statusMatch = grade != null && isFinite(grade) && (status === 'passed' ? grade >= threshold : grade < threshold);
                 }
@@ -9867,7 +9920,7 @@
             return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
         }
         function crClass() { return appData.classes[_roomIdx]; }
-        function crStudents() { const c = crClass(); return appData.students.map((x, i) => [x, i]).filter(([x]) => c && x.className === c.name && isStudentX(x)); }
+        function crStudents() { const c = crClass(); return appData.students.map((x, i) => [x, i]).filter(([x]) => c && isAssignedToClass(x, c.name) && isStudentX(x)); }
         function openClassroom(i) {
             const c = appData.classes[i]; if (!c) return;
             _roomStudent = false; _roomIdx = i; _roomTab = 'stream'; _roomOpen = true; _gp = {}; _attDate = '';
@@ -9894,7 +9947,7 @@
             return `<div class="cr-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong><i class="fa-solid ${l[1]}"></i> ${l[0]}</strong><span><small class="muted-small">${esc(fmtTime(p.ts))}</small> ${canDel ? delBtn(`deletePost('${p.id}')`) : ''}</span></div><div style="white-space:pre-wrap;margin-top:8px">${esc(p.text)}</div>${p.author ? `<div class="muted-small" style="margin-top:6px">${esc(p.author)}</div>` : ''}${cms}<div class="inline-fields" style="margin-top:8px"><input type="text" id="cm-${p.id}" placeholder="أضف تعليقاً..." style="flex:1;min-width:150px"><button type="button" class="btn-action" onclick="addComment('${p.id}')">تعليق</button></div></div>`;
         }
         function banner(c) { return `<div class="cr-banner"><h2 style="margin:0 0 6px">${esc(c.name)}</h2><div>المشرف: ${esc(c.teacher || '-')} · الموعد: ${esc(c.schedule || 'غير محدد')}</div><div style="margin-top:6px;opacity:.9">${crStudentsOf(c).length} طالب</div></div>`; }
-        function crStudentsOf(c) { return appData.students.filter(x => x.className === c.name && isStudentX(x)); }
+        function crStudentsOf(c) { return appData.students.filter(x => isAssignedToClass(x, c.name) && isStudentX(x)); }
         function crStream(c) {
             const posts = streamList().filter(p => p.className === c.name).sort((a, b) => b.ts - a.ts);
             return banner(c) + `<div class="cr-card" data-perm-edit="classes"><textarea id="cr-post-text" rows="3" placeholder="شارك إعلاناً أو تذكيراً مع الصف (موعد امتحان، تسميع، مشروع...)"></textarea>
@@ -10057,7 +10110,7 @@
         function openMembers(i) {
             const c = appData.classes[i]; if (!c) return;
             document.getElementById('cm-class-index').value = i; document.getElementById('cm-class-name').innerText = c.name;
-            _cmSel = new Set(); appData.students.forEach((x, k) => { if (x.className === c.name) _cmSel.add(k); });
+            _cmSel = new Set(); appData.students.forEach((x, k) => { if (isAssignedToClass(x, c.name)) _cmSel.add(k); });
             document.getElementById('cm-search').value = ''; renderMembers(); openModal('class-members-modal');
         }
         function memberCandidates() {
@@ -10067,15 +10120,45 @@
         function renderMembers() {
             const c = appData.classes[parseInt(document.getElementById('cm-class-index').value)]; if (!c) return;
             document.getElementById('cm-list').innerHTML = memberCandidates().map(([x, k]) =>
-                `<label><input type="checkbox" ${_cmSel.has(k) ? 'checked' : ''} onchange="toggleMember(${k},this.checked)"><span>${esc(x.name)}</span>${x.className && x.className !== 'غير معين' && x.className !== c.name ? `<small class="muted-small">(حالياً: ${esc(x.className)})</small>` : ''}</label>`).join('') || '<p class="muted-small">لا يوجد طلاب. استورد ملف الإكسل أولاً.</p>';
+                `<label><input type="checkbox" ${_cmSel.has(k) ? 'checked' : ''} onchange="toggleMember(${k},this.checked)"><span>${esc(x.name)}</span><small class="muted-small">${assignedClasses(x).length} / ${MAX_CLASS_ENROLLMENTS} صفوف${assignedClasses(x).length >= MAX_CLASS_ENROLLMENTS && !_cmSel.has(k) ? ' · بلغ الحد الأقصى' : ''}</small>${assignedClasses(x).length ? `<small class="muted-small">(حالياً: ${esc(assignedClasses(x).join('، '))})</small>` : ''}</label>`).join('') || '<p class="muted-small">لا يوجد طلاب. استورد ملف الإكسل أولاً.</p>';
             updateCmCount();
         }
-        function updateCmCount() { document.getElementById('cm-count').innerText = 'المحدد: ' + _cmSel.size; }
-        function toggleMember(k, on) { if (on) _cmSel.add(k); else _cmSel.delete(k); updateCmCount(); }
-        function cmAll(on) { memberCandidates().forEach(([x, k]) => { if (on) _cmSel.add(k); else _cmSel.delete(k); }); renderMembers(); }
+        function updateCmCount() {
+            const count = document.getElementById('cm-count');
+            if (count) count.innerText = 'المحدد لهذا الصف: ' + _cmSel.size + ' طالب';
+        }
+        function toggleMember(k, on) {
+            const student = appData.students[k], classIndex = parseInt(document.getElementById('cm-class-index').value), className = appData.classes[classIndex] && appData.classes[classIndex].name;
+            if (on && student && className && !isAssignedToClass(student, className) && assignedClasses(student).length >= MAX_CLASS_ENROLLMENTS) {
+                showToast('لا يمكن إضافة ' + student.name + ' إلى صف سادس. الحد الأقصى 5 صفوف.');
+                renderMembers();
+                return;
+            }
+            if (on) _cmSel.add(k); else _cmSel.delete(k);
+            renderMembers();
+        }
+        function cmAll(on) {
+            let skipped = 0;
+            memberCandidates().forEach(([student, k]) => {
+                if (!on) _cmSel.delete(k);
+                else if (_cmSel.has(k) || isAssignedToClass(student, appData.classes[parseInt(document.getElementById('cm-class-index').value)].name)
+                    || assignedClasses(student).length < MAX_CLASS_ENROLLMENTS) _cmSel.add(k);
+                else skipped++;
+            });
+            if (skipped) showToast('تم تجاوز ' + skipped + ' طالباً لأنهم بلغوا الحد الأقصى (5 صفوف).');
+            renderMembers();
+        }
         function saveMembers() {
             const c = appData.classes[parseInt(document.getElementById('cm-class-index').value)]; if (!c) return;
-            appData.students.forEach((x, k) => { if (_cmSel.has(k)) { if (x.className !== c.name && x.email) notify([x.email], { type: 'class', title: 'تم تسجيلك في صف ' + c.name, text: 'ادخل إليه من لوحتك.', ref: { type: 'room', className: c.name, tab: 'stream' } }); x.className = c.name; } else if (x.className === c.name) x.className = 'غير معين'; });
+            const exceeded = appData.students.some((student, index) => {
+                const otherClasses = assignedClasses(student).filter(name => name !== c.name).length;
+                return otherClasses + (_cmSel.has(index) ? 1 : 0) > MAX_CLASS_ENROLLMENTS;
+            });
+            if (exceeded) {
+                showToast('تعذّر الحفظ: لا يمكن لأي طالب تجاوز 5 صفوف.');
+                return;
+            }
+            appData.students.forEach((x, k) => { if (_cmSel.has(k)) { if (!isAssignedToClass(x, c.name) && x.email) notify([x.email], { type: 'class', title: 'تم تسجيلك في صف ' + c.name, text: 'ادخل إليه من لوحتك.', ref: { type: 'room', className: c.name, tab: 'stream' } }); setStudentClasses(x, assignedClasses(x).filter(name => name !== c.name).concat([c.name])); } else if (isAssignedToClass(x, c.name)) setStudentClasses(x, assignedClasses(x).filter(name => name !== c.name)); });
             saveData(); renderClassesList(); renderStudentsTable(); closeModal('class-members-modal'); if (_roomOpen) renderClassroom(); showToast('تم تحديث طلاب الصف (' + _cmSel.size + ')');
         }
 
@@ -10108,12 +10191,20 @@
         function openAddStudentModal() {
             document.querySelector('#add-student-modal form').reset();
             document.getElementById('edit-index').value = '-1'; document.getElementById('modal-title-text').innerText = 'إضافة مستخدم جديد';
+            const classSelect = document.getElementById('new-class-select');
+            Array.from(classSelect.options).forEach(option => { option.selected = option.value === 'غير معين'; });
+            updateNewClassCount();
             document.getElementById('new-name').disabled = false; toggleNoField('email'); toggleNoField('phone'); openModal('add-student-modal');
         }
         function openEditStudent(index) {
             const st = appData.students[index], v = (id, x) => document.getElementById(id).value = x;
             document.querySelector('#add-student-modal form').reset();
-            v('edit-index', index); v('new-name', st.name); v('new-email', st.email || ''); v('new-class-select', st.className || 'غير معين');
+            v('edit-index', index); v('new-name', st.name); v('new-email', st.email || '');
+            const selectedClasses = new Set(assignedClasses(st));
+            Array.from(document.getElementById('new-class-select').options).forEach(option => {
+                option.selected = selectedClasses.size ? selectedClasses.has(option.value) : option.value === 'غير معين';
+            });
+            updateNewClassCount();
             v('new-phone', st.phone || ''); v('new-location', st.location || ''); v('new-payment', st.payment || 'غير مدفوع'); v('new-password', '');
             document.getElementById('no-email').checked = !st.email; document.getElementById('no-phone').checked = !!st.noPhone && !st.phone;
             toggleNoField('email'); toggleNoField('phone');
@@ -10126,7 +10217,15 @@
             const name = g('new-name').trim(), email = noEmail ? '' : g('new-email').trim().toLowerCase();
             if (!name) { showToast('اكتب الاسم'); return; }
             if (!noEmail && !email) { showToast('اكتب البريد أو حدّد «لا يوجد بريد»'); return; }
-            const className = g('new-class-select'), role = editIdx >= 0 ? (appData.students[editIdx].role || 'طالب') : 'طالب', payment = g('new-payment');
+            const selectedClassNames = Array.from(document.getElementById('new-class-select').selectedOptions)
+                .map(option => option.value).filter(name => name && name !== 'غير معين');
+            if (selectedClassNames.length > MAX_CLASS_ENROLLMENTS) {
+                showToast('لا يمكن تسجيل الطالب في أكثر من 5 صفوف.');
+                return;
+            }
+            const previousClassName = editIdx >= 0 ? appData.students[editIdx].className : '';
+            const className = selectedClassNames.includes(previousClassName) ? previousClassName : (selectedClassNames[0] || 'غير معين');
+            const role = editIdx >= 0 ? (appData.students[editIdx].role || 'طالب') : 'طالب', payment = g('new-payment');
             const phone = noPhone ? '' : g('new-phone').trim(), location = g('new-location').trim() || 'طرابلس';
             if (email && appData.students.some((x, i) => i !== editIdx && String(x.email).toLowerCase() === email)) { showToast('هذا البريد مسجل مسبقاً'); return; }
             const np = g('new-password');
@@ -10137,13 +10236,22 @@
             if (editIdx >= 0) {
                 st = appData.students[editIdx]; const oldEm = String(st.email || '').toLowerCase();
                 if (oldEm && email && oldEm !== email && appData.creds && appData.creds[oldEm]) { appData.creds[email] = appData.creds[oldEm]; delete appData.creds[oldEm]; }
-                Object.assign(st, { name, email, className, role, phone, location, noPhone }); showToast('تم التحديث بنجاح');
+                Object.assign(st, { name, email, className, classNames: selectedClassNames, extraClasses: [], role, phone, location, noPhone }); showToast('تم التحديث بنجاح');
                 if (payment !== st.payment) setCurrentMonthPay(st, payment);
             } else {
-                st = { id: nextStudentId(), name, email, className, role, avatar: 'شعار.png', phone, location, noPhone, isBlocked: false, currentMonth: monthLabel(), payMonths: {}, marks: {} };
+                st = { id: nextStudentId(), name, email, className, classNames: selectedClassNames, role, avatar: 'شعار.png', phone, location, noPhone, isBlocked: false, currentMonth: monthLabel(), payMonths: {}, marks: {} };
                 setCurrentMonthPay(st, payment); appData.students.push(st); showToast('تمت الإضافة بنجاح');
             }
             saveData(); renderClassesList(); renderStudentsTable(); closeModal('add-student-modal');
+        }
+        function updateNewClassCount() {
+            const select = document.getElementById('new-class-select');
+            const status = document.getElementById('new-class-count');
+            if (!select || !status) return;
+            const count = Array.from(select.selectedOptions).filter(option => option.value !== 'غير معين').length;
+            status.innerText = count + ' / ' + MAX_CLASS_ENROLLMENTS + ' صفوف محددة'
+                + (count > MAX_CLASS_ENROLLMENTS ? ' — أزل صفاً قبل الحفظ' : '');
+            status.style.color = count > MAX_CLASS_ENROLLMENTS ? '#b91c1c' : '';
         }
 
         /* ---------- صف الجدول ---------- */
@@ -10153,10 +10261,10 @@
             const payBadge = ex ? `<span class="badge badge-exempt" title="حساب إداري">معفى (إداري)</span>`
                 : `<span class="badge ${badgeClass}" style="cursor:pointer;" title="تحديد الأشهر المدفوعة والمبلغ والعملة" onclick="openPayModal(${index})">${esc(st.exemptForever ? 'معفى دائماً' : st.payment)}${r && r.status === 'paid' ? ' · ' + esc(fmtMoney(r.amount, r.currency)) : ''}</span>`;
             const blockBadge = st.isBlocked && !ex ? `<span class="badge badge-blocked">محظور</span>` : `<span class="badge badge-paid">نشط</span>`;
-            const studentClasses = (window.quClassesOf ? window.quClassesOf(st) : (st.className && st.className !== 'غير معين' ? [st.className] : []))
+            const studentClasses = assignedClasses(st)
                 .filter(name => Array.isArray(appData.classes) && appData.classes.some(c => c && c.name === name));
             const classBadges = studentClasses.length
-                ? studentClasses.map(name => `<span class="badge badge-class">${esc(name)}</span>`).join(' ')
+                ? studentClasses.map(name => `<span class="badge badge-class">${esc(name)}</span>`).join(' ') + `<small class="muted-small">${studentClasses.length} / ${MAX_CLASS_ENROLLMENTS} صفوف</small>`
                 : `<span class="badge badge-class">غير معين</span>`;
             const passingMark = Number(window.QU_PASS) || 70;
             const resultBadge = studentClasses.map(name => {
@@ -10397,7 +10505,7 @@
             const out = new Set(), admin = lc(appData.adminEmail);
             if (spec === 'staff') { out.add(admin); appData.students.forEach(x => { if (x.email && x.perms && Object.values(x.perms).some(v => v !== 'none')) out.add(lc(x.email)); }); }
             else if (String(spec).indexOf('classowner:') === 0) { const c = (appData.classes || []).find(k => k.name === spec.slice(11)); out.add(admin); if (c && c.owner) out.add(lc(c.owner)); }
-            else if (String(spec).indexOf('class:') === 0) { const cn = spec.slice(6); appData.students.forEach(x => { if (x.email && x.className === cn && isStudentX(x)) out.add(lc(x.email)); }); }
+            else if (String(spec).indexOf('class:') === 0) { const cn = spec.slice(6); appData.students.forEach(x => { if (x.email && isAssignedToClass(x, cn) && isStudentX(x)) out.add(lc(x.email)); }); }
             return [...out];
         }
         function notify(spec, n) {
@@ -10418,17 +10526,12 @@
                 ref: { type: 'login' }
             });
         }
-        function sysNotify(n) {
-            try {
-                if (!('Notification' in window) || Notification.permission !== 'granted') return;
-                const visible = document.visibilityState === 'visible';
-                if (visible && document.hasFocus()) return;
-                const o = { body: n.text, tag: n.id, dir: 'rtl', lang: 'ar', vibrate: [200, 100, 200], icon: window.LOGO_URL || 'شعار.png', badge: window.LOGO_URL || undefined, renotify: false };
-                const fb = () => { try { const x = new Notification(n.title, o); x.onclick = () => { window.focus(); x.close(); }; } catch (e) { } };
-                if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) Promise.race([navigator.serviceWorker.ready, new Promise((_, rj) => setTimeout(rj, 2500))]).then(async r => { if (r.pushManager && await r.pushManager.getSubscription() && !visible) return; await r.showNotification(n.title, o); }).catch(fb); else fb();
-            } catch (e) { }
+        function deliver(n) {
+            if (document.visibilityState !== 'visible' || !currentUser) return;
+            try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { }
+            beep();
+            showToast('🔔 ' + n.title);
         }
-        function deliver(n) { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { } sysNotify(n); beep(); showToast('🔔 ' + n.title); }
         let _bnDismiss = 0;
         function bannerUpdate(c) {
             let b = document.getElementById('ntf-banner');
@@ -10503,9 +10606,11 @@
                     const stage = left <= 1 ? 1 : (left <= 7 ? 7 : (left <= 15 ? 15 : 0));
                     if (stage && once('pay:' + x.id + ':' + ym + ':' + stage)) notify([x.email], { self: true, type: 'pay', title: stage === 1 ? 'اشتراك الشهر يستحق خلال 24 ساعة' : (stage === 7 ? 'يتبقى أقل من 7 أيام على استحقاق اشتراك الشهر' : 'تذكير: اشتراك ' + ymLabel(ym) + ' يستحق قريباً'), text: 'سدّد قبل نهاية الشهر لتجنّب حجب علاماتك وإغلاق حسابك.', ref: { type: 'pay' } });
                 }
-                cwList().filter(w => w.className === x.className && w.points && w.due && !w.archived && !(w.subs && w.subs[x.id])).forEach(w => {
-                    const dd = (new Date(w.due + 'T23:59:59').getTime() - now) / 864e5, stage = dd >= 0 && dd <= 1 ? 1 : (dd > 1 && dd <= 2 ? 2 : 0);
-                    if (stage && once('due:' + w.id + ':' + x.id + ':' + stage)) notify([x.email], { self: true, type: 'due', title: stage === 1 ? 'آخر يوم لتسليم واجب' : 'واجب يقترب موعده', text: '«' + w.title + '» — آخر موعد ' + window.quShamiDateText(w.due), ref: { type: 'room', className: x.className, tab: 'work' } });
+                assignedClasses(x).forEach(className => {
+                    cwList().filter(w => w.className === className && w.points && w.due && !w.archived && !(w.subs && w.subs[x.id])).forEach(w => {
+                        const dd = (new Date(w.due + 'T23:59:59').getTime() - now) / 864e5, stage = dd >= 0 && dd <= 1 ? 1 : (dd > 1 && dd <= 2 ? 2 : 0);
+                        if (stage && once('due:' + w.id + ':' + x.id + ':' + stage)) notify([x.email], { self: true, type: 'due', title: stage === 1 ? 'آخر يوم لتسليم واجب' : 'واجب يقترب موعده', text: '«' + w.title + '» — آخر موعد ' + window.quShamiDateText(w.due), ref: { type: 'room', className: className, tab: 'work' } });
+                    });
                 });
             });
         }
@@ -10549,8 +10654,7 @@
         function canSeeClass(c) { if (!c || !currentUser || isOwner()) return true; return !!c.owner && lc(c.owner) === lc(currentUser.email); }
         function studentVisible(x) {
             if (!x) return false;
-            const assigned = (Array.isArray(x.classNames) ? x.classNames : []).concat(x.className ? [x.className] : [])
-                .filter(name => name && name !== 'غير معين');
+            const assigned = assignedClasses(x);
             if (!assigned.length) return true;
             const classes = Array.isArray(appData && appData.classes) ? appData.classes : [];
             const matches = classes.filter(c => c && assigned.indexOf(c.name) >= 0);
@@ -10606,7 +10710,7 @@
             const BANDS = [[90, 4], [85, 3.7], [80, 3.3], [75, 3], [70, 2.7], [0, 0]];
             function barredAbs(st) { const c = (appData.classes || []).find(x => x.name === st.className), a = c && attStats(c)[st.id]; return !!(a && a.mx >= 10); } window.barredAbs = barredAbs;
             window.gpaOf = function (st) { if (barredAbs(st)) return null; const m = markOf(st); if (m == null || isNaN(m)) return null; for (const b of BANDS) if (m >= b[0]) return b[1]; return 0; };
-            function attRate(st) { const c = (appData.classes || []).find(x => x.name === st.className); const a = c && attStats(c)[st.id]; return a && a.total ? 100 - 100 * a.abs / a.total : null; }
+            function attRate(st) { let abs = 0, total = 0; assignedClasses(st).forEach(n => { const c = (appData.classes || []).find(x => x.name === n), a = c && attStats(c)[st.id]; if (a && a.total) { abs += a.abs; total += a.total; } }); return total ? 100 - 100 * abs / total : null; }
             const f1 = n => n == null ? '—' : (Math.round(n * 10) / 10) + '';
             /* ---------- المظهر ---------- */
             const PAL = { 'أزرق جامعي': ['#0b3a75', '#1d4ed8', '#f59e0b', '#0b2e5c'], 'أخضر قرآني': ['#1b4332', '#2d6a4f', '#d4af37', '#14352a'], 'بنفسجي': ['#4c1d95', '#7c3aed', '#f59e0b', '#3b0f78'], 'برتقالي': ['#9a3412', '#ea580c', '#0ea5e9', '#7c2d12'], 'أسود أنيق': ['#111827', '#374151', '#d4af37', '#0b0f19'] };
@@ -10641,7 +10745,7 @@
                 } else {
                     const me = myRec() || {}, g = gpaOf(me), m = markOf(me), ar = attRate(me);
                     const nt = myInbox().slice(0, 5);
-                    h += `<div class="pv-card"><h3>السلام عليكم، ${esc(currentUser.name)}</h3><div class="pv-tiles">${tile('fa-graduation-cap', g == null ? (barredAbs(me) ? 'لا يظهر' : '—') : g.toFixed(2), 'المعدل GPA')}${tile('fa-percent', f1(m), 'متوسط العلامات')}${tile('fa-calendar-check', ar == null ? '—' : Math.round(ar) + '%', 'الحضور')}${tile('fa-chalkboard-user', esc(me.className || 'غير معين'), 'الصف')}${tile('💳', esc(me.payment || '-'), 'الاشتراك')}</div></div>
+                    h += `<div class="pv-card"><h3>السلام عليكم، ${esc(currentUser.name)}</h3><div class="pv-tiles">${tile('fa-graduation-cap', g == null ? (barredAbs(me) ? 'لا يظهر' : '—') : g.toFixed(2), 'المعدل GPA')}${tile('fa-percent', f1(m), 'متوسط العلامات')}${tile('fa-calendar-check', ar == null ? '—' : Math.round(ar) + '%', 'الحضور')}${tile('fa-chalkboard-user', esc(studentClassLabel(me)), 'الصفوف')}${tile('💳', esc(me.payment || '-'), 'الاشتراك')}</div></div>
 <div class="pv-card"><h3>الوضع الأكاديمي</h3><div class="pv-row"><div class="pv-mid">${gauge(g)}<small>GPA</small></div><div class="pv-mid">${ring(m, '#2563eb', m == null ? '—' : Math.round(m) + '%')}<small>العلامات</small></div><div class="pv-mid">${ring(ar, '#16a34a', ar == null ? '—' : Math.round(ar) + '%')}<small>الحضور</small></div></div>${barredAbs(me) ? '<p style="margin-top:10px;color:#b91c1c;font-weight:700">لا يظهر المعدل لأنك غبت 10 مرات أو أكثر خلال الشهر، ولا يوجد لك امتحان نهائي.</p>' : ''}</div>
 <div class="pv-card"><h3>آخر الإشعارات</h3>${nt.map(n => `<div class="pv-li">🔔 ${esc(n.title)}</div>`).join('') || '<small>لا إشعارات</small>'}</div>`;
                 }
@@ -11162,7 +11266,15 @@
                 ex.forEach(function (e) { if (e.tpl) { e.src = e.src || e.id; e.id = e.src + '_' + c.id; } });
                 if (c.id && cE.prereq.some(function (p) { return dependsOn(p, c.id); })) { T('لا يمكن أن يكون المتطلب معتمداً على نفس الدورة'); return; }
                 var old = c.name; c.kind = isC ? 'course' : 'class'; c.name = name; c.teacher = teacher; c.schedule = (f.sched || '').trim(); c.start = f.start || ''; c.end = isC ? f.end : ''; c.exams = ex; c.prereq = cE.prereq.slice(); if (sub) { c.subject = sub.id; c.levelIdx = cE.lvl; } else if (isOwn) { delete c.subject; delete c.levelIdx; } if (window.quRelink) window.quRelink(c);
-                if (!isNew && old && old !== name) { appData.students.forEach(function (s) { if (s.className === old) s.className = name; }); cwList().forEach(function (w) { if (w.className === old) w.className = name; }); (appData.stream || []).forEach(function (p) { if (p.className === old) p.className = name; }); }
+                if (!isNew && old && old !== name) {
+                    appData.students.forEach(function (s) {
+                        if (s.className === old) s.className = name;
+                        if (Array.isArray(s.classNames)) s.classNames = s.classNames.map(function (className) { return className === old ? name : className; });
+                        if (Array.isArray(s.extraClasses)) s.extraClasses = s.extraClasses.map(function (className) { return className === old ? name : className; });
+                    });
+                    cwList().forEach(function (w) { if (w.className === old) w.className = name; });
+                    (appData.stream || []).forEach(function (p) { if (p.className === old) p.className = name; });
+                }
                 var cw = cwList(), keep = {}; ex.forEach(function (e) { var id = 'EX-' + e.id; keep[id] = 1; var w = cw.find(function (x) { return x.id === id; }); if (!w) { w = newWork(name, 'assignment', e.name, 100, 'الامتحانات'); w.id = id; w.examId = e.id; cw.push(w); ensureTopic(name, 'الامتحانات'); } w.title = e.name; w.className = name; w.weight = +e.weight; w.points = 100; });
                 appData.classwork = cw.filter(function (w) { var gone = w.className === name && w.examId && !keep[w.id]; if (gone) appData.students.forEach(function (s) { if (s.marks) delete s.marks[w.id]; }); return !gone; });
                 saveData(); T('تم الحفظ'); pvShow('classes'); try { renderClassesList(); } catch (e) { } if (isNew) { try { openMembers(cls().length - 1); } catch (e) { } }
@@ -11172,7 +11284,19 @@
                 appData.students.forEach(function (s) { if (classesOf(s).indexOf(c.name) < 0 || !isStudentX(s)) return; var m = markOf(s, c.name); if (m != null && m >= PASS && !barredAbs(s, c.name)) { s.completed = s.completed || {}; if (!s.completed[c.id]) { s.completed[c.id] = { mark: Math.round(m * 10) / 10, date: today() }; n++; if (s.email) notify([s.email], { type: 'class', title: 'أتممت دورة «' + c.name + '»', text: 'مبارك! علامتك ' + (Math.round(m * 10) / 10) + '%' }); } } });
                 saveData(); T(n ? 'سُجّل إتمام الدورة لـ ' + n + ' طالب' : 'لا يوجد طلاب جدد ينطبق عليهم الشرط');
                 var nx = cls().filter(function (k) { return kindOf(k) === 'course' && (k.prereq || []).indexOf(c.id) >= 0; });
-                if (nx.length === 1 && appData.students.some(function (s) { return s.className === c.name && s.completed && s.completed[c.id]; }) && confirm('نقل الناجحين إلى المرحلة التالية: «' + nx[0].name + '»؟')) { var mv = 0; appData.students.forEach(function (s) { if (s.className === c.name && s.completed && s.completed[c.id]) { s.className = nx[0].name; mv++; if (s.email) notify([s.email], { type: 'class', title: 'انتقلت إلى «' + nx[0].name + '»', text: 'المرحلة التالية بعد إتمام «' + c.name + '».' }); } }); saveData(); T('نُقل ' + mv + ' طالباً إلى «' + nx[0].name + '»'); }
+                if (nx.length === 1 && appData.students.some(function (s) { return isAssignedToClass(s, c.name) && s.completed && s.completed[c.id]; }) && confirm('نقل الناجحين إلى المرحلة التالية: «' + nx[0].name + '»؟')) {
+                    var mv = 0;
+                    appData.students.forEach(function (s) {
+                        if (!isAssignedToClass(s, c.name) || !s.completed || !s.completed[c.id]) return;
+                        var names = assignedClasses(s).filter(function (name) { return name !== c.name; });
+                        if (names.indexOf(nx[0].name) < 0) names.push(nx[0].name);
+                        s.classNames = names;
+                        s.className = s.className === c.name ? nx[0].name : (s.className || names[0] || 'غير معين');
+                        mv++;
+                        if (s.email) notify([s.email], { type: 'class', title: 'انتقلت إلى «' + nx[0].name + '»', text: 'المرحلة التالية بعد إتمام «' + c.name + '».' });
+                    });
+                    saveData(); T('نُقل ' + mv + ' طالباً إلى «' + nx[0].name + '»');
+                }
                 else if (nx.length > 1) T('الدورات التالية: ' + nx.map(function (k) { return k.name; }).join('، ') + ' — سجّلهم من «أعضاء الصف»');
             };
             var _mk = window.markOf;
@@ -11194,10 +11318,10 @@
                         if (!x.gender || x.gender !== c.gender) genderMismatch.push(x.name + (x.gender ? ' (' + gLabel(x.gender) + ')' : ' (لم يُحدَّد جنسه)'));
                     });
                     if (genderMismatch.length) { T('لا يمكن تسجيل طلاب من جنس مخالف: ' + genderMismatch.slice(0, 6).join('، ')); return; }
-                    appData.students.forEach(function (x, k) { if (_cmSel.has(k) && x.className !== c.name) { var oc = cls().find(function (q) { return q.name === x.className; }); if (oc && passing(x, oc.name)) promo.push([x, oc, markOf(x)]); } });
-                    if (c.start && kindOf(c) === 'course') { var lim = new Date(c.start); lim.setDate(lim.getDate() + 7); var adds = appData.students.filter(function (x, k) { return _cmSel.has(k) && x.className !== c.name; }).length; if (adds && today() > lim.toISOString().slice(0, 10) && !confirm('انتهت فترة التسجيل بهذه الدورة (أسبوع بعد البداية). هل تريد تسجيل الطلاب رغم ذلك؟')) return; }
+                    appData.students.forEach(function (x, k) { if (_cmSel.has(k) && !isAssignedToClass(x, c.name)) { var oc = cls().find(function (q) { return q.name === x.className; }); if (oc && passing(x, oc.name)) promo.push([x, oc, markOf(x)]); } });
+                    if (c.start && kindOf(c) === 'course') { var lim = new Date(c.start); lim.setDate(lim.getDate() + 7); var adds = appData.students.filter(function (x, k) { return _cmSel.has(k) && !isAssignedToClass(x, c.name); }).length; if (adds && today() > lim.toISOString().slice(0, 10) && !confirm('انتهت فترة التسجيل بهذه الدورة (أسبوع بعد البداية). هل تريد تسجيل الطلاب رغم ذلك؟')) return; }
                     if ((c.prereq || []).length) {
-                        var miss = []; appData.students.forEach(function (x, k) { if (_cmSel.has(k) && x.className !== c.name) { var lack = c.prereq.filter(function (p) { var q = cById(p); return !(x.completed && x.completed[p]) && !(q && passing(x, q.name)); }); if (lack.length) miss.push(x.name + ' (ينقصه: ' + lack.map(function (p) { var q = cById(p); return q ? q.name : p; }).join('، ') + ')'); } });
+                        var miss = []; appData.students.forEach(function (x, k) { if (_cmSel.has(k) && !isAssignedToClass(x, c.name)) { var lack = c.prereq.filter(function (p) { var q = cById(p); return !(x.completed && x.completed[p]) && !(q && passing(x, q.name)); }); if (lack.length) miss.push(x.name + ' (ينقصه: ' + lack.map(function (p) { var q = cById(p); return q ? q.name : p; }).join('، ') + ')'); } });
                         if (miss.length && !confirm('طلاب لم يُتمّوا المتطلبات السابقة:\n' + miss.slice(0, 8).join('\n') + (miss.length > 8 ? '\n…' : '') + '\n\nهل تريد تسجيلهم رغم ذلك؟')) return;
                     }
                 }
@@ -11220,7 +11344,7 @@
                 cl.forEach(function (c) { (c.prereq || []).forEach(function (p) { var a = pos[p], d = pos[c.id]; if (!a || !d) return; var x1 = a.x, y1 = a.y + H / 2, x2 = d.x + W, y2 = d.y + H / 2, mx = (x1 + x2) / 2; svg += '<path d="M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>'; }); });
                 cl.forEach(function (c, i) {
                     var p = pos[c.id], col = kindOf(c) === 'class' ? '#7c3aed' : '#1d4ed8', st2 = '';
-                    if (rec) { if (rec.completed && rec.completed[c.id]) { col = '#15803d'; st2 = '✔ مكتملة'; } else if (rec.className === c.name) { col = '#d97706'; st2 = 'قيد الدراسة'; } else if ((c.prereq || []).every(function (q) { return rec.completed && rec.completed[q]; })) { col = '#0ea5e9'; st2 = 'متاحة لك'; } else { col = '#94a3b8'; st2 = 'تتطلب متطلبات'; } }
+                    if (rec) { if (rec.completed && rec.completed[c.id]) { col = '#15803d'; st2 = '✔ مكتملة'; } else if (isAssignedToClass(rec, c.name)) { col = '#d97706'; st2 = 'قيد الدراسة'; } else if ((c.prereq || []).every(function (q) { return rec.completed && rec.completed[q]; })) { col = '#0ea5e9'; st2 = 'متاحة لك'; } else { col = '#94a3b8'; st2 = 'تتطلب متطلبات'; } }
                     var nm = c.name.length > 24 ? c.name.slice(0, 23) + '…' : c.name, dt = kindOf(c) === 'class' ? '(الصف لا ينتهي)' : ((c.start || c.end) ? (c.start ? window.quShamiDateText(c.start) : '—') + ' ← ' + (c.end ? window.quShamiDateText(c.end) : '—') : (c.teacher || ''));
                     svg += '<g ' + (admin() ? 'style="cursor:pointer" onclick="qcOpen(' + i + ')"' : '') + '><rect x="' + p.x + '" y="' + p.y + '" width="' + W + '" height="' + H + '" rx="12" fill="' + col + '"' + (kindOf(c) === 'class' ? ' stroke="#fff" stroke-width="2" stroke-dasharray="6 4"' : '') + '/><text x="' + (p.x + W / 2) + '" y="' + (p.y + 26) + '" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">' + X(nm) + '</text><text x="' + (p.x + W / 2) + '" y="' + (p.y + 46) + '" text-anchor="middle" fill="#e2e8f0" font-size="11">' + X(dt) + '</text>' + (st2 ? '<text x="' + (p.x + W / 2) + '" y="' + (p.y + 62) + '" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">' + st2 + '</text>' : '') + '</g>';
                 });
@@ -11394,7 +11518,7 @@
             function absScan() {
                 if (!currentUser || !admin()) return; var ch = false;
                 (appData.students || []).forEach(function (s) {
-                    if (!s.email || !isStudentX(s)) return; var c = cls().find(function (x) { return x.name === s.className; }); if (!c) return; var at = attStats(c)[s.id]; if (!at || at.total < 3) return;
+                    if (!s.email || !isStudentX(s)) return; var best = null; assignedClasses(s).forEach(function (n) { var cc = cls().find(function (x) { return x.name === n; }); if (!cc) return; var a = attStats(cc)[s.id]; if (!a || a.total < 3) return; var pp = 100 * a.abs / a.total; if (!best || pp > best.p) best = { c: cc, at: a, p: pp }; }); if (!best) return; var c = best.c, at = best.at;
                     var p = 100 * at.abs / at.total, bm = (at.mx || 0) >= 10;
                     if (p >= 18 && p < 20 && !s.absFinal) { s.absFinal = 1; ch = true; notify([s.email], { type: 'att', title: '⚠️ إنذار غياب نهائي', text: 'وصلت نسبة غيابك في «' + c.name + '» إلى ' + Math.round(p) + '%، وأنت قريب من حد الحرمان.' }); } else if (p < 18 && s.absFinal) { s.absFinal = 0; ch = true; }
                     if (bm && !s.absBar) { s.absBar = 1; ch = true; notify([s.email], { type: 'att', title: 'حرمان من الامتحان النهائي', text: 'غبت 10 مرات أو أكثر خلال شهر في «' + c.name + '»، لذلك لن يظهر معدلك ولا امتحان نهائي لك.' }); } else if (!bm && s.absBar) { s.absBar = 0; ch = true; }
@@ -12589,7 +12713,7 @@
                 st.innerHTML = '<span class="sc-ok">✓ ناجح: <b>' + S.n.ok + '</b></span><span class="sc-dup">↻ مكرر: <b>' + S.n.dup + '</b></span><span class="sc-bad">✗ مرفوض: <b>' + S.n.bad + '</b></span>';
                 l.innerHTML = S.list.map(function (r) { return '<div class="sc-row sc-' + r.k + '"><b>' + X(r.name) + '</b><span>' + X(r.msg) + '</span><small>' + r.t + '</small></div>'; }).join('') || '<p class="muted-small">لم يُمسح أي رمز بعد.</p>';
             }
-            function members(c) { return (appData.students || []).filter(function (s) { return s.className === c.name && isStudentX(s); }); }
+            function members(c) { return (appData.students || []).filter(function (s) { return isAssignedToClass(s, c.name) && isStudentX(s); }); }
             function personByEmail(e) { return persons().find(function (x) { return lc(x.email) === e; }); }
             function mark(st, c) {
                 c.attendance = c.attendance || {}; var d = S.date, rec = c.attendance[d];
@@ -12717,8 +12841,8 @@
         /* ===== معدل (GPA) لكل صف ===== */
         (function () {
             window.classGpa = function (c) {
-                var ms = (appData.students || []).filter(function (s) { return s.className === c.name && isStudentX(s); }), v = [];
-                ms.forEach(function (s) { var g = gpaOf(s); if (g != null && !isNaN(g)) v.push(g); });
+                var ms = (appData.students || []).filter(function (s) { return isAssignedToClass(s, c.name) && isStudentX(s); }), v = [];
+                ms.forEach(function (s) { var g = gpaOf(s, c.name); if (g != null && !isNaN(g)) v.push(g); });
                 return { avg: v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null, n: v.length, total: ms.length };
             };
             window.classGpaHtml = function (c) {
@@ -13001,7 +13125,7 @@
             function isPassed(st, sid, k) { var r = planRec(st, sid, k); return (r && r.status === 'passed') || passedOld(st, sid, k); }
             window.quPlanStatus = function (st, sid, k) {
                 if (isPassed(st, sid, k)) return 'passed';
-                var cur = courseOf(st.className); if (cur && cur.subject === sid && cur.levelIdx === k) return 'enrolled';
+                if (assignedClasses(st).some(function (n) { var cur = courseOf(n); return cur && cur.subject === sid && cur.levelIdx === k; })) return 'enrolled';
                 for (var j = 0; j < k; j++) if (!isPassed(st, sid, j)) return 'locked'; if (((((subs().find(function (x) { return x.id === sid; }) || {}).levels || [])[k] || {}).req || []).some(function (q) { var pr = q.split('|'); return pr.length === 2 && !isPassed(st, pr[0], +pr[1]); })) return 'locked';
                 var r = planRec(st, sid, k); return (r && r.status === 'failed') ? 'failed' : 'available';
             };
@@ -13011,11 +13135,10 @@
                 st.plan[c.subject][c.levelIdx] = { status: status, mark: m, date: today(), courseId: c.id, by: currentUser ? lc(currentUser.email) : '' };
                 st.completed = st.completed || {};
                 if (status === 'passed') st.completed[c.id] = { mark: m, date: today() }; else delete st.completed[c.id];
-                if (Array.isArray(st.classNames)) st.classNames = st.classNames.filter(function (name) { return name !== c.name; });
-                if (st.className === c.name) st.className = 'غير معين';
+                setStudentClasses(st, assignedClasses(st).filter(function (name) { return name !== c.name; }));
             };
             function openCourses(sid, k) { var t = today(); return cls().filter(function (c) { if (c.subject !== sid || c.levelIdx !== k) return false; if (c.end && c.end < t) return false; if (c.start) { var d = new Date(c.start); d.setDate(d.getDate() + 7); if (t > d.toLocaleDateString('en-CA')) return false; } return true; }); }
-            function busy(st) { var c = courseOf(st.className); if (!c) return null; if (c.end && c.end < today()) return null; if (c.subject && c.levelIdx != null && planRec(st, c.subject, c.levelIdx)) return null; if (st.className === 'غير معين') return null; return c; }
+            function busy() { return null; } /* تسجيل الطالب في صف لا يمنع تسجيله في غيره؛ الحد الأقصى 5 */
             window.planEnroll = function (sid, k, courseId) {
                 var st = me(); if (!st) { T('هذه الميزة للطلاب'); return; } var s = subs().find(function (x) { return x.id === sid; });
                 if (!s || !levelsOf(s)[k]) { T('المرتبة غير موجودة'); return; }
@@ -13025,9 +13148,10 @@
                 var list = openCourses(sid, k); if (!list.length) { T('لا توجد دورة مفتوحة لهذه المرتبة حالياً.'); return; }
                 var c = courseId ? list.find(function (x) { return x.id === courseId; }) : (list.length === 1 ? list[0] : null);
                 if (!c) { pick(sid, k, list); return; }
-                var b = busy(st); if (b) { sendRequest(st, s, k, c, b); return; }
+                var next = assignedClasses(st).filter(function (n) { var old = courseOf(n); return !(old && old.subject === c.subject && old.levelIdx === c.levelIdx); }).concat([c.name]);
+                if (next.length > window.QU_MAX_CLASS_ENROLLMENTS) { T('وصلت إلى الحد الأقصى المسموح: 5 صفوف ودورات. أزل تسجيلاً قبل إضافة تسجيل آخر.'); return; }
                 var hist = planRec(st, sid, k); if (hist) { st.planHist = st.planHist || []; st.planHist.push(Object.assign({ sid: sid, k: k }, hist)); delete st.plan[sid][k]; }
-                st.className = c.name; saveData();
+                setStudentClasses(st, next); saveData();
                 var recipients = Array.from(new Set([appData.adminEmail, c.owner, c.teacherEmail].map(lc).filter(Boolean)));
                 try {
                     if (recipients.length) notify(recipients, { type: 'class', title: 'تسجيل جديد في «' + c.name + '»', text: st.name + ' سجّل نفسه في هذه الدورة.' });
@@ -13061,7 +13185,7 @@
                     var lv = rows.filter(function (r) { return r.s === s && (FILT === 'all' || r.q === FILT); }); if (!lv.length) return ''; var all = rows.filter(function (r) { return r.s === s; }), done = all.filter(function (r) { return r.q === 'passed'; }).length;
                     return '<div class="pv-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>' + X(s.name) + '</h3><small class="muted-small">' + done + ' من ' + all.length + ' مراتب</small></div><div class="pl-bar"><i style="width:' + (all.length ? Math.round(100 * done / all.length) : 0) + '%"></i></div><div class="pl-track">'
                         + lv.map(function (r) {
-                            var m = META[r.q], rec = planRec(st, s.id, r.k), cur = r.q === 'enrolled' ? courseOf(st.className) : null, prev = levelsOf(s)[r.k - 1];
+                            var m = META[r.q], rec = planRec(st, s.id, r.k), cur = r.q === 'enrolled' ? (assignedClasses(st).map(courseOf).filter(function (q) { return q && q.subject === s.id && q.levelIdx === r.k; })[0] || null) : null, prev = levelsOf(s)[r.k - 1];
                             var disabled = maxReached ? ' disabled aria-disabled="true" title="وصلت إلى الحد الأقصى: 5 دورات وصفوف"' : '';
                             var act = r.q === 'available' ? '<button class="btn-primary pl-btn" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')"' + disabled + '>تسجيل الآن</button>' : (r.q === 'failed' ? '<button class="btn-primary pl-btn pl-redo" onclick="planEnroll(\'' + s.id + '\',' + r.k + ')"' + disabled + '>إعادة التسجيل</button>' : (r.q === 'enrolled' ? '<button class="btn-pr pl-btn" onclick="planWithdraw(\'' + s.id + '\',' + r.k + ')">انسحاب</button>' : ''));
                             return '<div class="pl-lv ' + m[2] + '" ' + (r.q === 'locked' ? 'onclick="planLockedMsg(\'' + s.id + '\',' + r.k + ')"' : '') + '><div class="pl-n">' + (r.k + 1) + '</div><div class="pl-i"><b>' + X(r.l.name) + '</b><span class="pl-st">' + m[1] + ' ' + m[0] + '</span>' + (rec && rec.mark != null ? '<small>الدرجة: ' + rec.mark + '</small>' : '') + (cur ? '<small>' + X(cur.name) + '</small>' : '') + (r.q === 'locked' && prev ? '<small>يتطلب اجتياز «' + X(prev.name) + '»</small>' : '') + '</div>' + act + '</div>';
@@ -13075,15 +13199,15 @@
                 var S = subs(); if (!S.length) { b.innerHTML = '<div class="pv-card"><h3>✅ رصد العلامات</h3><p class="muted-small">لا توجد مواد بعد.</p></div>'; return; }
                 if (!S.some(function (x) { return x.id === RS.s; })) { RS.s = S[0].id; RS.k = 0; } var sub = S.find(function (x) { return x.id === RS.s; }); if (RS.k >= levelsOf(sub).length) RS.k = 0;
                 var courses = cls().filter(function (c) { return c.subject === RS.s && c.levelIdx === RS.k; }), names = courses.map(function (c) { return c.name; });
-                var enr = (appData.students || []).filter(function (x) { return isStudentX(x) && names.indexOf(x.className) >= 0; }), hist = (appData.students || []).filter(function (x) { var r = planRec(x, RS.s, RS.k); return r && isStudentX(x); });
+                var enr = (appData.students || []).filter(function (x) { return isStudentX(x) && assignedClasses(x).some(function (n) { return names.indexOf(n) >= 0; }); }), hist = (appData.students || []).filter(function (x) { var r = planRec(x, RS.s, RS.k); return r && isStudentX(x); });
                 b.innerHTML = '<div class="pv-card"><h3>✅ رصد رصد العلامات</h3><div class="qu-grid"><label>المادة<select id="rs-s">' + S.map(function (x) { return '<option value="' + X(x.id) + '"' + (x.id === RS.s ? ' selected' : '') + '>' + X(x.name) + '</option>'; }).join('') + '</select></label><label>المرتبة<select id="rs-k">' + levelsOf(sub).map(function (l, k) { return '<option value="' + k + '"' + (k === RS.k ? ' selected' : '') + '>' + X(l.name) + '</option>'; }).join('') + '</select></label></div><p class="muted-small">الطلاب المسجّلون حالياً بهذه المرتبة (' + enr.length + '). اضغط «ناجح» أو «راسب» ويظهر القرار فوراً في خطة الطالب.</p></div>'
-                    + '<div class="pv-card">' + (enr.map(function (x) { var i = appData.students.indexOf(x); return '<div class="rs-row"><b>' + X(x.name) + '</b><small>' + X(x.className) + '</small><input type="number" step="any" min="0" max="100" placeholder="الدرجة" id="rs-m' + i + '"><button class="btn-primary rs-ok" onclick="rsSet(' + i + ',\'passed\')">✔ ناجح</button><button class="btn-primary rs-no" onclick="rsSet(' + i + ',\'failed\')">✘ راسب</button></div>'; }).join('') || '<p class="muted-small">لا يوجد طلاب مسجّلون بهذه المرتبة الآن.</p>') + '</div>'
+                    + '<div class="pv-card">' + (enr.map(function (x) { var i = appData.students.indexOf(x); return '<div class="rs-row"><b>' + X(x.name) + '</b><small>' + X(assignedClasses(x).filter(function (n) { return names.indexOf(n) >= 0; }).join('، ')) + '</small><input type="number" step="any" min="0" max="100" placeholder="الدرجة" id="rs-m' + i + '"><button class="btn-primary rs-ok" onclick="rsSet(' + i + ',\'passed\')">✔ ناجح</button><button class="btn-primary rs-no" onclick="rsSet(' + i + ',\'failed\')">✘ راسب</button></div>'; }).join('') || '<p class="muted-small">لا يوجد طلاب مسجّلون بهذه المرتبة الآن.</p>') + '</div>'
                     + (hist.length ? '<div class="pv-card"><h4>النتائج المرصودة</h4>' + hist.map(function (x) { var r = planRec(x, RS.s, RS.k); return '<div class="rs-row"><b>' + X(x.name) + '</b><span class="' + (r.status === 'passed' ? 'rs-g' : 'rs-r') + '">' + (r.status === 'passed' ? 'ناجح' : 'راسب') + (r.mark != null ? ' (' + r.mark + ')' : '') + '</span><small>' + X(r.date) + '</small></div>'; }).join('') + '</div>' : '');
                 $('rs-s').onchange = function () { RS.s = this.value; RS.k = 0; renderRes(); }; $('rs-k').onchange = function () { RS.k = +this.value; renderRes(); };
             }
             window.rsSet = function (i, status) {
                 if (!(window.quCan ? quCan('grades', 'edit') : staff())) { T('ليست لديك صلاحية رصد النتائج'); return; }
-                var x = appData.students[i], c = x && courseOf(x.className); if (!x || !c || c.subject !== RS.s || c.levelIdx !== RS.k) { T('الطالب غير مسجّل بهذه المرتبة'); return; }
+                var x = appData.students[i], c = x && assignedClasses(x).map(courseOf).filter(function (q) { return q && q.subject === RS.s && q.levelIdx === RS.k; })[0]; if (!x || !c || c.subject !== RS.s || c.levelIdx !== RS.k) { T('الطالب غير مسجّل بهذه المرتبة'); return; }
                 var m = $('rs-m' + i).value; quPlanSet(x, c, status, m); saveData();
                 try { notify([x.email], { type: 'grade', title: status === 'passed' ? 'نجحت في «' + c.name + '» 🎉' : 'نتيجتك في «' + c.name + '»', text: status === 'passed' ? 'تم فتح المرتبة التالية لك.' : 'لم تجتز هذه المرتبة، ويمكنك إعادة التسجيل فيها من خطتك الدراسية.' }); } catch (e) { }
                 T(status === 'passed' ? 'تم تسجيل النجاح' : 'تم تسجيل الرسوب'); renderRes();
@@ -13102,7 +13226,7 @@
             function today() { return new Date().toLocaleDateString('en-CA'); }
             function kind(c) { return window.kindOf ? window.kindOf(c) : (c.end ? 'course' : 'class'); }
             function status(c) { var t = today(); if (c.end && t > c.end) return ['انتهت', '#64748b']; if (c.start && t < c.start) return ['لم تبدأ', '#b45309']; return ['جارية', '#15803d']; }
-            function count(c) { return (appData.students || []).filter(function (s) { return s.className === c.name && isStudentX(s); }).length; }
+            function count(c) { return (appData.students || []).filter(function (s) { return isAssignedToClass(s, c.name) && isStudentX(s); }).length; }
             function coordNames(sub) { return (sub.coordinators || []).map(function (e) { var p = (appData.students || []).concat(appData.users || []).find(function (x) { return lc(x.email) === lc(e); }); return p ? p.name : (lc(e) === lc(appData.adminEmail) ? 'المؤسس' : e); }).join('، ') || 'غير معيَّن'; }
             function subjectsBlock() {
                 var subs = appData.subjects || [], cls = appData.classes || [];
@@ -13137,7 +13261,7 @@
                     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" style="display:block"><defs><marker id="' + id + '" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8z" fill="#b8903a"/></marker></defs>';
                     for (var k = 0; k < lv.length - 1; k++) { var xa = xOf(k), xb = xOf(k + 1) + NW; svg += '<line x1="' + xa + '" y1="' + mid + '" x2="' + (xb + 4) + '" y2="' + mid + '" stroke="#b8903a" stroke-width="3" marker-end="url(#' + id + ')"/>'; }
                     lv.forEach(function (l, k) {
-                        var cs = cls.filter(function (c) { return c.subject === sub.id && c.levelIdx === k; }), studs = (appData.students || []).filter(function (s) { return isStudentX(s) && cs.some(function (c) { return c.name === s.className; }); }).length;
+                        var cs = cls.filter(function (c) { return c.subject === sub.id && c.levelIdx === k; }), studs = (appData.students || []).filter(function (s) { return isStudentX(s) && cs.some(function (c) { return isAssignedToClass(s, c.name); }); }).length;
                         var open = cs.some(function (c) { return !c.end || T <= c.end; }), st = !cs.length ? 'empty' : (open ? 'live' : 'done');
                         var fill = st === 'live' ? '#0f6b4f' : (st === 'done' ? '#64748b' : '#f8fafc'), ink = st === 'empty' ? '#334155' : '#fff', sub1 = !cs.length ? 'لا دورة بعد' : (cs.length + ' دورة · ' + studs + ' طالب'), first = cs[0] ? (cs[0].teacher || cs[0].name) : '';
                         var x = xOf(k), y = PAD + 30, cx = x + NW / 2, tn = function (v, n) { v = String(v || ''); return v.length > n ? v.slice(0, n - 1) + '…' : v; };
@@ -13163,7 +13287,7 @@
                         var open = cs.some(function (c) { return !c.end || T <= c.end; });
                         var deps = k > 0 ? ['L|' + s.id + '|' + (k - 1)] : [];
                         (l.req || []).forEach(function (q) { var p = q.split('|'); if (p.length === 2) deps.push('L|' + p[0] + '|' + p[1]); });
-                        add('L|' + s.id + '|' + k, { kind: 'level', sub: s.name, label: l.name, st: !cs.length ? 'empty' : (open ? 'live' : 'done'), n: cs.length, studs: (appData.students || []).filter(function (x) { return isStudentX(x) && cs.some(function (c) { return c.name === x.className; }); }).length, who: cs[0] ? (cs[0].teacher || '') : '', deps: deps });
+                        add('L|' + s.id + '|' + k, { kind: 'level', sub: s.name, label: l.name, st: !cs.length ? 'empty' : (open ? 'live' : 'done'), n: cs.length, studs: (appData.students || []).filter(function (x) { return isStudentX(x) && cs.some(function (c) { return isAssignedToClass(x, c.name); }); }).length, who: cs[0] ? (cs[0].teacher || '') : '', deps: deps });
                     });
                 });
                 cls.forEach(function (c) {
@@ -13991,7 +14115,7 @@
             /* ٣: كشف الطالب (طباعة) */
             window.quReport = function (i) {
                 var s = allStudents()[i]; if (!s) return;
-                var cw = (appData.classwork || []).filter(function (w) { return w.className === s.className && w.examId; });
+                var cw = (appData.classwork || []).filter(function (w) { return isAssignedToClass(s, w.className) && w.examId; });
                 var rows = cw.map(function (w) { var v = (s.marks || {})[w.id]; return '<tr><td>' + X(w.title) + '</td><td>' + (+w.weight || 0) + '%</td><td>' + (v == null || v === '' ? '—' : X(v)) + '</td></tr>'; }).join('') || '<tr><td colspan="3">لا توجد اختبارات مسجّلة</td></tr>';
                 var g = gpaOf ? gpaOf(s) : null, mk = markOf ? markOf(s) : null;
                 var w = window.open('', '_blank'); if (!w) { T('اسمح بالنوافذ المنبثقة للطباعة'); return; }
@@ -14009,8 +14133,8 @@
                 var head = ['الاسم', 'المعرّف', 'الصف', 'الجنس'].concat(titles);
                 var lines = [head.map(csv).join(',')];
                 allStudents().forEach(function (s) {
-                    var row = [s.name || '', s.id || '', s.className || '', s.gender === 'm' ? 'ذكر' : (s.gender === 'f' ? 'أنثى' : '')];
-                    titles.forEach(function (t) { var w = cw.find(function (x) { return (x.title + ' (' + x.className + ')') === t && x.className === s.className; }); row.push(w && s.marks && s.marks[w.id] != null ? s.marks[w.id] : ''); });
+                    var row = [s.name || '', s.id || '', assignedClasses(s).join('، ') || 'غير معين', s.gender === 'm' ? 'ذكر' : (s.gender === 'f' ? 'أنثى' : '')];
+                    titles.forEach(function (t) { var w = cw.find(function (x) { return (x.title + ' (' + x.className + ')') === t && isAssignedToClass(s, x.className); }); row.push(w && s.marks && s.marks[w.id] != null ? s.marks[w.id] : ''); });
                     lines.push(row.map(csv).join(','));
                 });
                 var blob = new Blob(['\uFEFF' + lines.join(' ')], { type: 'text/csv;charset=utf-8' });
@@ -14111,7 +14235,7 @@
                 if (!owner()) return; var ch = false, tm = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
                 (appData.classwork || []).forEach(function (w) {
                     if (!w.examId || !w.due || w.due !== tm) return; var seen = obj('remindSeen'); var key = 'x|' + w.id; if (seen[key]) return; seen[key] = 1; ch = true;
-                    studs().filter(function (s) { return s.className === w.className && s.email && !s.noQr; }).forEach(function (s) { try { notify([s.email], { type: 'exam', title: 'تذكير: امتحان غداً', text: '«' + w.title + '» في ' + window.quShamiDateText(w.due) + ' — ' + w.className, ref: { type: 'room', className: w.className, tab: 'work' } }); } catch (e) { } });
+                    studs().filter(function (s) { return isAssignedToClass(s, w.className) && s.email && !s.noQr; }).forEach(function (s) { try { notify([s.email], { type: 'exam', title: 'تذكير: امتحان غداً', text: '«' + w.title + '» في ' + window.quShamiDateText(w.due) + ' — ' + w.className, ref: { type: 'room', className: w.className, tab: 'work' } }); } catch (e) { } });
                 });
                 if (ch) saveData();
             }
@@ -14173,7 +14297,7 @@
                 var h = '<div class="pv-card"><h3>📝 الواجبات</h3>';
                 if (!isS) h += '<div class="qu-grid"><label>عنوان الواجب<input id="hw-t"></label><label>الصف<select id="hw-c">' + cls().filter(function (c) { return c.kind !== 'class' || true; }).map(function (c) { return '<option>' + X(c.name) + '</option>'; }).join('') + '</select></label><label>موعد التسليم<input type="date" id="hw-d"></label></div><label style="display:block;margin-top:8px">التفاصيل<textarea id="hw-x" rows="3" style="width:100%;border:1px solid #ccc;border-radius:10px;padding:8px"></textarea></label><button class="btn-primary" style="margin-top:8px" id="hw-add">+ إضافة واجب</button>';
                 h += '</div>';
-                var mine = isS ? hw.filter(function (x) { return x.className === (me() || {}).className; }) : hw;
+                var mine = isS ? hw.filter(function (x) { return isAssignedToClass(me() || {}, x.className); }) : hw;
                 h += mine.map(function (x) { var sub = (x.subs || {})[lc((me() || {}).email)] || (isS ? null : null); return '<div class="pv-card"><b>' + X(x.title) + '</b> · ' + X(x.className) + ' · موعد: ' + X(x.due ? window.quShamiDateText(x.due) : '—') + '<p class="muted-small">' + X(x.text || '') + '</p>' + (isS ? (sub ? '<div class="qa-ok">✔ سُلّم في ' + window.quShamiMonthText(new Date(sub.t).toLocaleString('ar')) + '</div><small>' + X(sub.text) + '</small>' : '<textarea id="hs-' + x.id + '" rows="2" style="width:100%;border:1px solid #ccc;border-radius:10px;padding:8px" placeholder="اكتب تسليمك"></textarea><button class="btn-action" onclick="hwSubmit(\'' + x.id + '\')">تسليم</button>') : '<small class="muted-small">التسليمات: ' + Object.keys(x.subs || {}).length + '</small>') + '</div>'; }).join('') || '<p class="muted-small">لا توجد واجبات.</p>';
                 b.innerHTML = h;
                 var add = document.getElementById('hw-add'); if (add) add.onclick = function () { var t = document.getElementById('hw-t').value.trim(); if (!t) { T('اكتب عنوان الواجب'); return; } list('homework').push({ id: 'H' + Date.now().toString(36), title: t, className: document.getElementById('hw-c').value, due: document.getElementById('hw-d').value, text: document.getElementById('hw-x').value, subs: {}, by: lc(currentUser.email) }); saveData(); T('تم إضافة الواجب'); try { pvShow('homework'); } catch (e) { } };
@@ -14182,7 +14306,7 @@
 
             /* ===== 7) ملاحظات على العلامات ===== */
             addPage('marknotes', '🗒️ ملاحظات العلامات', function (b) {
-                var ss = studs().filter(function (s) { return s.className; }); var notes = obj('markNotes');
+                var ss = studs().filter(function (s) { return assignedClasses(s).length; }); var notes = obj('markNotes');
                 b.innerHTML = '<div class="pv-card"><h3>🗒️ ملاحظة على علامة</h3><div class="qu-grid"><label>الطالب<select id="mn-s">' + ss.map(function (s) { return '<option value="' + X(s.id) + '">' + X(s.name) + '</option>'; }).join('') + '</select></label><label>الاختبار<select id="mn-w">' + (appData.classwork || []).filter(function (w) { return w.examId; }).map(function (w) { return '<option value="' + X(w.id) + '">' + X(w.title) + ' — ' + X(w.className) + '</option>'; }).join('') + '</select></label></div><textarea id="mn-t" rows="3" style="width:100%;margin-top:8px;border:1px solid #ccc;border-radius:10px;padding:8px" placeholder="ملاحظة المعلم"></textarea><button class="btn-primary" style="margin-top:8px" id="mn-save">حفظ الملاحظة</button></div><div class="pv-card">' + Object.keys(notes).map(function (k) { var p = k.split('|'); var s = studs().find(function (x) { return x.id === p[0]; }); var w = (appData.classwork || []).find(function (x) { return x.id === p[1]; }); return '<div style="padding:6px 0;border-bottom:1px solid #eee"><b>' + X(s ? s.name : p[0]) + '</b> — ' + X(w ? w.title : p[1]) + '<div class="muted-small">' + X(notes[k].text) + '</div></div>'; }).join('') + '</div>';
                 document.getElementById('mn-save').onclick = function () { var k = document.getElementById('mn-s').value + '|' + document.getElementById('mn-w').value; obj('markNotes')[k] = { text: document.getElementById('mn-t').value.trim(), by: who(), t: Date.now() }; saveData(); T('تم حفظ الملاحظة'); try { pvShow('marknotes'); } catch (e) { } };
             }, 'staff');
@@ -14492,7 +14616,7 @@
                 if (staffNow() && (isOwner())) return list;
                 var me = meP(); if (!me) return [];
                 if (staffNow()) return list.filter(function (c) { return lc(c.teacherEmail) === lc(me.email); });
-                return list.filter(function (c) { return c.name === me.className || (me.plan && false); });
+                return list.filter(function (c) { return isAssignedToClass(me, c.name); });
             }
             function renderTT() {
                 var b = document.getElementById('pv-timetable'); if (!b) return;
@@ -14578,13 +14702,7 @@
             }, 1200);
 
             /* ---------------- ٥) صفوف متعددة مستقلة لكل طالب ---------------- */
-            function classesOf(s) {
-                var seen = {}, out = [];
-                (s && s.classNames || []).concat(s && s.className ? [s.className] : []).forEach(function (n) {
-                    if (n && n !== 'غير معين' && !seen[n]) { seen[n] = 1; out.push(n); }
-                });
-                return out;
-            }
+            function classesOf(s) { return assignedClasses(s); }
             window.quClassesOf = classesOf;
             function activeClassesOf(s) {
                 return classesOf(s).filter(function (name) {
@@ -14629,51 +14747,7 @@
                 var c = classes()[parseInt((document.getElementById('cm-class-index') || {}).value)];
                 if (c && !c.gender) { var tp = byEmail(c.teacherEmail) || byName(c.teacher); if (tp && tp.gender) c.gender = tp.gender; }
                 appData.students.forEach(sync);
-                var beforeSet = appData.students.map(function (x) { return classesOf(x); }), beforePrim = appData.students.map(function (x) { return x.className; });
-                var sel = null; try { sel = new Set(_cmSel); } catch (e) { }
-                var closed = false, _cl = window.closeModal;
-                window.closeModal = function (id) { if (id === 'class-members-modal') closed = true; return _cl.apply(this, arguments); };
-                var r;
-                try { r = _sm.apply(this, arguments); } finally { window.closeModal = _cl; }
-                try {
-                    if (closed && c && sel) {
-                        appData.students.forEach(function (x, k) {
-                            var others = beforeSet[k].filter(function (n) { return n !== c.name; }), prim = beforePrim[k], hasPrim = prim && prim !== 'غير معين' && prim !== c.name;
-                            if (sel.has(k)) { x.classNames = others.concat([c.name]); x.className = hasPrim ? prim : c.name; }
-                            else { x.classNames = others; x.className = hasPrim ? prim : (others.length ? others[0] : (x.className === c.name ? 'غير معين' : x.className)); }
-                        });
-                        saveData(); try { renderClassesList(); renderStudentsTable(); } catch (e) { }
-                    }
-                } catch (e) { console.error(e); }
-                return r;
-            };
-            /* التسجيل الذاتي من «خطتي الدراسية»: لا يمنع كونه في صف آخر */
-            var _pe = window.planEnroll;
-            if (typeof _pe === 'function') window.planEnroll = function () {
-                var s = me(); if (!s || staffMe()) return _pe.apply(this, arguments);
-                sync(s);
-                var courseId = arguments[2];
-                var target = courseId && classes().find(function (c) { return c && c.id === courseId; });
-                var activeClasses = activeClassesOf(s);
-                if (activeClasses.length >= MAX_CLASS_ENROLLMENTS && (!target || activeClasses.indexOf(target.name) < 0)) {
-                    T('وصلت إلى الحد الأقصى المسموح: 5 دورات وصفوف إجمالاً. أزل تسجيلاً قبل إضافة تسجيل آخر.');
-                    return;
-                }
-                var prev = s.classNames.slice(), prim = s.className;
-                s.className = 'غير معين';
-                var r;
-                try { r = _pe.apply(this, arguments); } finally {
-                    if (s.className && s.className !== 'غير معين') {
-                        var selected = clsByName(s.className);
-                        s.classNames = prev.filter(function (n) {
-                            var old = clsByName(n);
-                            return n !== s.className && !(selected && selected.subject && selected.levelIdx != null && old && old.subject === selected.subject && old.levelIdx === selected.levelIdx);
-                        }).concat([s.className]);
-                    }
-                    else { s.className = prim; s.classNames = prev; }
-                    try { saveData(); } catch (e) { }
-                }
-                return r;
+                return _sm.apply(this, arguments);
             };
             window.planWithdraw = function (sid, k) {
                 var s = me(); if (!s || staffMe()) { T('هذه الميزة للطلاب'); return; }
@@ -14681,9 +14755,7 @@
                 var c = classes().find(function (x) { return x && x.subject === sid && x.levelIdx === k && (s.className === x.name || (s.extraClasses || []).indexOf(x.name) >= 0 || (s.classNames || []).indexOf(x.name) >= 0); });
                 if (!c) { T('أنت لست مسجّلاً في هذه المرتبة'); return; }
                 if (!confirm('هل تريد الانسحاب من «' + c.name + '»؟ يمكنك التسجيل فيها لاحقاً إن كانت الدورة ما زالت مفتوحة للتسجيل.')) return;
-                s.classNames = (s.classNames || []).filter(function (n) { return n !== c.name; });
-                s.extraClasses = (s.extraClasses || []).filter(function (n) { return n !== c.name; });
-                if (s.className === c.name) s.className = (s.extraClasses.length ? s.extraClasses.shift() : 'غير معين');
+                setStudentClasses(s, classesOf(s).filter(function (n) { return n !== c.name; }));
                 saveData(); T('تم انسحابك من «' + c.name + '»'); try { pvShow(document.body.dataset.view || 'plan'); } catch (e) { }
             };
             var _qps = window.quPlanStatus;
@@ -16752,7 +16824,7 @@ html:has(#qu-connection-state:not([hidden])) main { overflow: hidden !important;
                 function countStudents(list) {
                     if (!staff || typeof isStudentX !== 'function') return 0;
                     return (appData.students || []).filter(function (s) {
-                        return isStudentX(s) && list.some(function (c) { return c.name === s.className; });
+                        return isStudentX(s) && list.some(function (c) { return isAssignedToClass(s, c.name); });
                     }).length;
                 }
 

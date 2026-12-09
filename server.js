@@ -12,6 +12,8 @@ const fetchFn =
     : (...args) => import('node-fetch').then(({ default: f }) => f(...args));
 
 const app = express();
+// خلف وكيل الاستضافة (Render/Railway/Heroku/Nginx) يجب الوثوق بالوكيل ليعمل تحديد المحاولات لكل عنوان IP وليس للوكيل كله
+app.set('trust proxy', process.env.TRUST_PROXY === '0' ? false : (Number(process.env.TRUST_PROXY) || 1));
 const PORT = process.env.PORT || 3000;
 const webPush = require('web-push');
 const pbkdf2 = promisify(crypto.pbkdf2);
@@ -44,8 +46,22 @@ const WAAPI_URL = `https://waapi.app/api/v1/instances/${WAAPI_INSTANCE_ID}/clien
 app.use(express.json({ limit: '32kb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// لا تُقدَّم ملفات الخادم أو الإعدادات أو بيانات الاشتراكات للعامة (كان express.static يكشف server.js وpackage.json وغيرها)
+const BLOCKED_STATIC = /^\/(server\.js|package(-lock)?\.json|_?\.gitignore|\.env.*|\.git(\/|$).*|readme\.md|push_setup\.md|node_modules(\/|$).*|data(\/|$).*|subscriptions\.json)$/i;
+app.use((req, res, next) => {
+  let requested;
+  try { requested = decodeURIComponent(req.path); } catch (error) { return res.status(400).end(); }
+  if (BLOCKED_STATIC.test(requested) || /(^|\/)\.(?!well-known)/.test(requested)) return res.status(404).end();
+  next();
+});
+
 // تقديم ملفات الواجهة الأمامية (مثل index.html) إذا كانت في المجلد الرئيسي
-app.use(express.static(path.join(__dirname)));
+app.use(express.static(path.join(__dirname), {
+  setHeaders(res, filePath) {
+    // يجب ألّا يُخزَّن sw.js مؤقتاً حتى تصل تحديثات الإشعارات للأجهزة فوراً
+    if (/[\\/]sw\.js$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+  },
+}));
 
 function loadPushState() {
   try {
@@ -484,9 +500,16 @@ app.post('/api/notify', async (req, res) => {
 app.listen(PORT, () => {
   console.log(`السيرفر يعمل على المنفذ ${PORT}`);
   if (!PUSH_READY) {
-    console.warn('إشعارات Web Push غير مفعّلة: اضبط مفاتيح VAPID وPUSH_AUTH_SECRET (32 حرفاً عشوائياً على الأقل).');
+    const missing = [
+      !VAPID_PUBLIC_KEY && 'VAPID_PUBLIC_KEY',
+      !VAPID_PRIVATE_KEY && 'VAPID_PRIVATE_KEY',
+      !VAPID_SUBJECT && 'VAPID_SUBJECT (مثل mailto:admin@example.com)',
+      PUSH_AUTH_SECRET.length < 32 && 'PUSH_AUTH_SECRET (32 حرفاً عشوائياً على الأقل)',
+    ].filter(Boolean);
+    console.warn('إشعارات Web Push غير مفعّلة. المتغيرات الناقصة أو غير الصالحة: ' + (missing.join('، ') || 'تحقق من صحة مفاتيح VAPID أعلاه') + '. راجع PUSH_SETUP.md.');
     return;
   }
+  console.log('Web Push جاهز: فحص صندوق الإشعارات كل 15 ثانية. مجلد الحفظ: ' + PUSH_DATA_DIR);
   pollNotificationInbox();
   const timer = setInterval(pollNotificationInbox, 15000);
   if (typeof timer.unref === 'function') timer.unref();
