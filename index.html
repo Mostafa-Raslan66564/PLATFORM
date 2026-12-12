@@ -11281,7 +11281,7 @@
             };
             window.qcComplete = function () {
                 var c = cls()[cE.i]; if (!c || kindOf(c) !== 'course') return; var n = 0;
-                appData.students.forEach(function (s) { if (classesOf(s).indexOf(c.name) < 0 || !isStudentX(s)) return; var m = markOf(s, c.name); if (m != null && m >= PASS && !barredAbs(s, c.name)) { s.completed = s.completed || {}; if (!s.completed[c.id]) { s.completed[c.id] = { mark: Math.round(m * 10) / 10, date: today() }; n++; if (s.email) notify([s.email], { type: 'class', title: 'أتممت دورة «' + c.name + '»', text: 'مبارك! علامتك ' + (Math.round(m * 10) / 10) + '%' }); } } });
+                appData.students.forEach(function (s) { if (assignedClasses(s).indexOf(c.name) < 0 || !isStudentX(s)) return; var m = markOf(s, c.name); if (m != null && m >= PASS && !barredAbs(s, c.name)) { s.completed = s.completed || {}; if (!s.completed[c.id]) { s.completed[c.id] = { mark: Math.round(m * 10) / 10, date: today() }; n++; if (s.email) notify([s.email], { type: 'class', title: 'أتممت دورة «' + c.name + '»', text: 'مبارك! علامتك ' + (Math.round(m * 10) / 10) + '%' }); } } });
                 saveData(); T(n ? 'سُجّل إتمام الدورة لـ ' + n + ' طالب' : 'لا يوجد طلاب جدد ينطبق عليهم الشرط');
                 var nx = cls().filter(function (k) { return kindOf(k) === 'course' && (k.prereq || []).indexOf(c.id) >= 0; });
                 if (nx.length === 1 && appData.students.some(function (s) { return isAssignedToClass(s, c.name) && s.completed && s.completed[c.id]; }) && confirm('نقل الناجحين إلى المرحلة التالية: «' + nx[0].name + '»؟')) {
@@ -11307,7 +11307,7 @@
                 return sw ? sum / sw : null;
             };
             var _sm = window.saveMembers;
-            function passing(x, cn) { var m = markOf(x, cn); return classesOf(x).indexOf(cn) >= 0 && m != null && m >= PASS && !barredAbs(x, cn); }
+            function passing(x, cn) { var m = markOf(x, cn); return assignedClasses(x).indexOf(cn) >= 0 && m != null && m >= PASS && !barredAbs(x, cn); }
             window.saveMembers = function () {
                 var c = cls()[parseInt($('cm-class-index').value)], promo = [];
                 if (c) {
