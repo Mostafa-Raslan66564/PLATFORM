@@ -7185,6 +7185,19 @@
  body.in-portal #admin-dashboard .table-container td:nth-child(2){position:static;z-index:1}
 }
 @media print{#classes-list-container .class-card{break-inside:avoid}}
+/* ===== ضبط شاشة التليفون (CSS فقط) ===== */
+@media (max-width:700px){
+ body.in-portal .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ body.in-portal .stats-grid .stat-card{padding:12px 10px!important;gap:8px!important;min-height:0!important;flex-direction:row-reverse;align-items:center}
+ body.in-portal .stats-grid .stat-card .stat-info h4{font-size:.78rem!important;line-height:1.3;margin:0 0 2px}
+ body.in-portal .stats-grid .stat-card .stat-info *:not(h4){font-size:1.25rem!important}
+ body.in-portal .stats-grid .stat-card>*:not(.stat-info){width:38px!important;height:38px!important;min-width:38px!important;flex:0 0 38px}
+ body.in-portal #admin-dashboard .avatar-img{width:56px!important;height:56px!important}
+ body.in-portal #admin-dashboard .search-box select,body.in-portal #admin-dashboard .search-box input{width:100%!important;box-sizing:border-box}
+ #classes-list-container{grid-template-columns:1fr!important}
+ #classes-list-container .class-card>div[style*="justify-content"]>button{font-size:.78rem!important;min-height:40px}
+}
+
 </style>
 </head>
 
@@ -10731,7 +10744,7 @@
             const isAdm = () => !!currentUser && (isOwner() || hasStaffAccess(currentUser));
             const myRec = () => currentUser && appData.students.find(s => lc(s.email) === lc(currentUser.email));
             /* ---------- المعدل GPA ---------- */
-            const BANDS = [[90, 4], [85, 3.7], [80, 3.3], [75, 3], [70, 2.7], [0, 0]];
+            const BANDS = [[90, 4], [85, 3.7], [80, 3.3], [75, 3], [70, 2.7], [65, 2.3], [60, 2], [55, 1.7], [50, 1.3], [45, 1], [40, 0.7], [0, 0]];
             function barredAbs(st) { const c = (appData.classes || []).find(x => x.name === st.className), a = c && attStats(c)[st.id]; return !!(a && a.mx >= 10); } window.barredAbs = barredAbs;
             window.gpaOf = function (st) { if (barredAbs(st)) return null; const m = markOf(st); if (m == null || isNaN(m)) return null; for (const b of BANDS) if (m >= b[0]) return b[1]; return 0; };
             function attRate(st) { let abs = 0, total = 0; assignedClasses(st).forEach(n => { const c = (appData.classes || []).find(x => x.name === n), a = c && attStats(c)[st.id]; if (a && a.total) { abs += a.abs; total += a.total; } }); return total ? 100 - 100 * abs / total : null; }
