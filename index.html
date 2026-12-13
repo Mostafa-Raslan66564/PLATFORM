@@ -7185,6 +7185,30 @@
  body.in-portal #admin-dashboard .table-container td:nth-child(2){position:static;z-index:1}
 }
 @media print{#classes-list-container .class-card{break-inside:avoid}}
+/* ===== بطاقة الطالب المضغوطة على التليفون ===== */
+@media (max-width:700px){
+ body.in-portal #admin-dashboard [data-v=students] tbody tr{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 8px;padding:10px 12px!important;margin-bottom:12px!important;align-items:center}
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td{padding:7px 0!important;margin:0!important;min-height:0!important;border-bottom:1px dashed rgba(0,0,0,.08)!important;flex-wrap:wrap;gap:4px;font-size:.84rem}
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=avatar]{grid-column:1/2;grid-row:1;border:0!important;justify-content:center}
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=name]{grid-column:2/7;grid-row:1;border:0!important;text-align:right;align-items:flex-start}
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=class],
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=memo]{grid-column:1/7}
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=pay],
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=state]{grid-column:span 3}
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=contact]{grid-column:1/7}
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=actions]{grid-column:1/7;border:0!important;flex-wrap:nowrap!important;justify-content:center;gap:8px!important}
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=actions]>*{flex:0 0 auto}
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=actions]>button:last-child,body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=actions]>a:last-child{flex:1 1 auto}
+ body.in-portal #admin-dashboard [data-v=students] tbody tr>td[data-c=avatar] .avatar-img{width:46px!important;height:46px!important}
+}
+
+/* ===== إصلاح الفراغ أسفل الصفحات على التليفون ===== */
+@media (max-width:860px){
+ body.in-portal.qu-hasnav #admin-dashboard,body.in-portal.qu-hasnav #student-dashboard{min-height:0!important}
+ body.in-portal.qu-hasnav main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important;min-height:0!important}
+ body.in-portal #admin-dashboard .table-container{max-height:none!important}
+}
+
 /* ===== ضبط شاشة التليفون (CSS فقط) ===== */
 @media (max-width:700px){
  body.in-portal .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
@@ -14470,13 +14494,7 @@
                 };
             }, 5000);
 
-            /* ===== 20) نسخة طباعة للجدول ===== */
-            setInterval(function () {
-                var bar = document.getElementById('qu-stbar'); if (!bar || !staff() || document.getElementById('qu-tprint')) return;
-                var bt = document.createElement('button'); bt.id = 'qu-tprint'; bt.type = 'button'; bt.className = 'btn-action'; bt.textContent = '🖨️ طباعة الجدول الكامل';
-                bt.onclick = function () { window.quPrintStudentsTable(); };
-                bar.insertBefore(bt, document.getElementById('qu-stcount'));
-            }, 1200);
+            /* (تم حذف زر طباعة مكرر: يكفي زر «طباعة الجدول») */
         })();
 
     </script>
