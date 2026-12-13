@@ -7162,6 +7162,30 @@
             }
         }
     </style>
+<style id="qu-polish">
+/* ===== ترتيب شكل الصفوف والجداول (CSS فقط: لا يغيّر البيانات ولا المزامنة) ===== */
+#classes-list-container{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))!important;gap:18px!important;align-items:stretch}
+#classes-list-container .class-card{gap:7px!important;height:100%}
+#classes-list-container .class-card>div[style*="justify-content"]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;margin-top:auto!important;padding-top:12px;border-top:1px dashed var(--border-color)}
+#classes-list-container .class-card>div[style*="justify-content"]>button{display:flex!important;align-items:center;justify-content:center;gap:6px;min-height:38px;min-width:0;padding:8px 6px!important;border-radius:9px!important;font-size:.8rem!important;font-weight:700;white-space:normal;text-align:center;margin:0!important;line-height:1.2;cursor:pointer}
+#classes-list-container .class-card>div[style*="justify-content"]>button[onclick^="deleteClass"]{background:transparent!important;border:1px solid var(--danger-color)!important;color:var(--danger-color)!important}
+#classes-list-container .class-card>div[style*="justify-content"]>button[onclick^="deleteClass"]:hover{background:var(--danger-color)!important;color:#fff!important}
+@media (min-width:861px){
+ #classes-list-container .class-card>div[style*="justify-content"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ /* جدول الطلاب: عمودا المعرّف والاسم ثابتان، وتنزلق الصورة وباقي الأعمدة تحتهما */
+ body.in-portal #admin-dashboard .table-container th:nth-child(1),
+ body.in-portal #admin-dashboard .table-container td:nth-child(1){display:table-cell!important;position:sticky!important;right:0;z-index:3;width:96px;min-width:96px;max-width:96px;background:var(--card-bg)}
+ body.in-portal #admin-dashboard .table-container th:nth-child(3),
+ body.in-portal #admin-dashboard .table-container td:nth-child(3){position:sticky!important;right:96px;z-index:3;min-width:210px;background:var(--card-bg);box-shadow:-6px 0 10px -6px rgba(0,0,0,.3)}
+ body.in-portal #admin-dashboard .table-container tbody tr:nth-child(even) td:nth-child(1),
+ body.in-portal #admin-dashboard .table-container tbody tr:nth-child(even) td:nth-child(3){background:#f8fafc}
+ body.in-portal #admin-dashboard .table-container th:nth-child(1),
+ body.in-portal #admin-dashboard .table-container th:nth-child(3){background:#0b3d2e!important;color:#fff;z-index:5}
+ body.in-portal #admin-dashboard .table-container th:nth-child(2),
+ body.in-portal #admin-dashboard .table-container td:nth-child(2){position:static;z-index:1}
+}
+@media print{#classes-list-container .class-card{break-inside:avoid}}
+</style>
 </head>
 
 <body data-theme="light">
@@ -8769,7 +8793,7 @@
                 <button onclick="filterByClass(${i})" class="badge badge-class" style="cursor:pointer;border:0">${cnt[c.name] || 0} طلاب - عرض</button>
                 <button onclick="openClassroom(${i})" class="badge badge-class" style="cursor:pointer;border:0;background:#2d6a4f;color:#fff"><i class="fa-solid fa-door-open"></i> فتح الصف</button>
                 <button onclick="openMembers(${i})" class="badge badge-class" style="cursor:pointer;border:0;background:var(--secondary-color);color:#fff"><i class="fa-solid fa-user-check"></i> تحديد الطلاب</button>
-                <button onclick="qcOpen(${i})" class="badge badge-class" style="cursor:pointer;border:0;background:#0ea5e9;color:#fff"><i class="fa-solid fa-pen"></i> تعديل الدورة</button>
+                <button onclick="qcOpen(${i})" class="badge badge-class" style="cursor:pointer;border:0;background:#0ea5e9;color:#fff"><i class="fa-solid fa-pen"></i> تعديل الدورة</button>${c.subject && c.levelIdx != null && window.quRegBtn ? window.quRegBtn(c, i) : ''}
                 <button onclick="deleteClass(${i})" style="background:none; border:none; color:var(--danger-color); cursor:pointer; font-size:0.8rem;"><i class="fa-solid fa-trash"></i> حذف</button>
             </div></div>`;
             }).join('') : `<p style="color:var(--text-muted); font-size:0.9rem;">لا توجد صفوف مضافة بعد.</p>`;
@@ -11281,7 +11305,7 @@
             };
             window.qcComplete = function () {
                 var c = cls()[cE.i]; if (!c || kindOf(c) !== 'course') return; var n = 0;
-                appData.students.forEach(function (s) { if (assignedClasses(s).indexOf(c.name) < 0 || !isStudentX(s)) return; var m = markOf(s, c.name); if (m != null && m >= PASS && !barredAbs(s, c.name)) { s.completed = s.completed || {}; if (!s.completed[c.id]) { s.completed[c.id] = { mark: Math.round(m * 10) / 10, date: today() }; n++; if (s.email) notify([s.email], { type: 'class', title: 'أتممت دورة «' + c.name + '»', text: 'مبارك! علامتك ' + (Math.round(m * 10) / 10) + '%' }); } } });
+                appData.students.forEach(function (s) { if (assignedClasses(s).indexOf(c.name) < 0 || !isStudentX(s)) return; var m = markOf(s, c.name); if (m != null && m >= (window.QU_PASS || 70) && !barredAbs(s, c.name)) { s.completed = s.completed || {}; if (!s.completed[c.id]) { s.completed[c.id] = { mark: Math.round(m * 10) / 10, date: today() }; n++; if (s.email) notify([s.email], { type: 'class', title: 'أتممت دورة «' + c.name + '»', text: 'مبارك! علامتك ' + (Math.round(m * 10) / 10) + '%' }); } } });
                 saveData(); T(n ? 'سُجّل إتمام الدورة لـ ' + n + ' طالب' : 'لا يوجد طلاب جدد ينطبق عليهم الشرط');
                 var nx = cls().filter(function (k) { return kindOf(k) === 'course' && (k.prereq || []).indexOf(c.id) >= 0; });
                 if (nx.length === 1 && appData.students.some(function (s) { return isAssignedToClass(s, c.name) && s.completed && s.completed[c.id]; }) && confirm('نقل الناجحين إلى المرحلة التالية: «' + nx[0].name + '»؟')) {
@@ -11307,7 +11331,7 @@
                 return sw ? sum / sw : null;
             };
             var _sm = window.saveMembers;
-            function passing(x, cn) { var m = markOf(x, cn); return assignedClasses(x).indexOf(cn) >= 0 && m != null && m >= PASS && !barredAbs(x, cn); }
+            function passing(x, cn) { var m = markOf(x, cn); return assignedClasses(x).indexOf(cn) >= 0 && m != null && m >= (window.QU_PASS || 70) && !barredAbs(x, cn); }
             window.saveMembers = function () {
                 var c = cls()[parseInt($('cm-class-index').value)], promo = [];
                 if (c) {
@@ -13137,7 +13161,7 @@
                 if (status === 'passed') st.completed[c.id] = { mark: m, date: today() }; else delete st.completed[c.id];
                 setStudentClasses(st, assignedClasses(st).filter(function (name) { return name !== c.name; }));
             };
-            function openCourses(sid, k) { var t = today(); return cls().filter(function (c) { if (c.subject !== sid || c.levelIdx !== k) return false; if (c.end && c.end < t) return false; if (c.start) { var d = new Date(c.start); d.setDate(d.getDate() + 7); if (t > d.toLocaleDateString('en-CA')) return false; } return true; }); }
+            function openCourses(sid, k) { var t = today(); return cls().filter(function (c) { if (c.subject !== sid || c.levelIdx !== k) return false; if (c.end && c.end < t) return false; if (c.regOpen === true) return true; if (c.regOpen === false) return false; if (c.start) { var d = new Date(c.start); d.setDate(d.getDate() + 7); if (t > d.toLocaleDateString('en-CA')) return false; } return true; }); }
             function busy() { return null; } /* تسجيل الطالب في صف لا يمنع تسجيله في غيره؛ الحد الأقصى 5 */
             window.planEnroll = function (sid, k, courseId) {
                 var st = me(); if (!st) { T('هذه الميزة للطلاب'); return; } var s = subs().find(function (x) { return x.id === sid; });
@@ -15022,7 +15046,7 @@
                 var now = new Date(), td = now.getDay(), shown = s.mode === 'today' ? rows.filter(function (x) { return +x.sl.d === td; }) : rows;
                 var title = staff ? 'برنامجي الأسبوعي (الصفوف التي أُعلّمها)' : 'برنامجي الأسبوعي';
                 function line(x, plain) {
-                    var p = palette(cm['c|' + x.c.name] || 0);
+                    var p = window.quSubjPalette(x.c);
                     var cn = plain ? '<span class="t" style="background:' + p.bg + ';border-color:' + p.bd + '">' + X(x.c.name) + '</span>' : tag(x.c.name, p);
                     return '<tr' + (!plain && +x.sl.d === td ? ' class="qx-today"' : '') + '><td>' + DAYS[x.sl.d] + '</td><td dir="ltr">' + X(x.sl.f || '') + '</td><td dir="ltr">' + X(x.sl.t || '') + '</td><td>' + cn + '</td><td>' + X(x.c.teacher || '') + '</td><td>' + X(x.sl.n || '') + '</td></tr>';
                 }
@@ -15034,7 +15058,7 @@
                 wireBar(b, 'timetable', renderWeek);
                 document.getElementById('qx-pr-week').onclick = function () {
                     if (!rows.length) { T('لا يوجد برنامج للطباعة'); return; }
-                    printDoc('البرنامج الأسبوعي', who(), '<table>' + head + rows.map(function (x) { return line(x, true); }).join('') + '</table>');
+                    printDoc('البرنامج الأسبوعي', who(), '<table>' + head + rows.map(function (x) { return line(x, true); }).join('') + '</table>' + window.quSubjLegend(rows.map(function (x) { return x.c; })));
                 };
             }
 
@@ -15045,7 +15069,7 @@
                     (c.exams || []).forEach(function (e) {
                         if (!(e.tpl || e.src)) return; /* التسميع والمشاركة والأنشطة الإضافية ليست اختبارات رسمية */
                         var sc = (c.examSched || {})[e.id] || {};
-                        out.push({ c: c, e: e, date: sc.date || '', from: sc.from || '', to: sc.to || '', place: sc.place || '', p: palette(cm['e|' + c.name + '|' + e.id] || 0) });
+                        out.push({ c: c, e: e, date: sc.date || '', from: sc.from || '', to: sc.to || '', place: sc.place || '', p: window.quSubjPalette(c) });
                     });
                 });
                 return out;
@@ -15144,7 +15168,7 @@
                 var save = b.querySelector('[data-save]'); if (save) save.onclick = function () { saveExam(STATE.edit, page); };
                 document.getElementById('qx-pr-ex').onclick = function () {
                     if (!shown.length) { T('لا توجد اختبارات في العرض الحالي للطباعة'); return; }
-                    printDoc('جدول الاختبارات', who(), '<table>' + head.replace('<th></th>', '<th>المعلم</th>') + shown.map(function (x) { return line(x, true); }).join('') + '</table>');
+                    printDoc('جدول الاختبارات', who(), '<table>' + head.replace('<th></th>', '<th>المعلم</th>') + shown.map(function (x) { return line(x, true); }).join('') + '</table>' + window.quSubjLegend(shown.map(function (x) { return x.c; })));
                 };
             }
             function saveExam(k, page) {
@@ -15548,7 +15572,7 @@
                 var minM = Math.min.apply(null, list.map(function (x) { return x.s; })), maxM = Math.max.apply(null, list.map(function (x) { return x.e; }));
                 minM = Math.floor(minM / 60) * 60; maxM = Math.ceil(maxM / 60) * 60; if (maxM - minM < 360) maxM = minM + 360;
                 var PXMIN = 1.6, totalH = (maxM - minM) * PXMIN, pal = {}, n = 0;
-                function colorOf(c) { if (pal[c.name] == null) pal[c.name] = palette(n++); return pal[c.name]; }
+                function colorOf(c) { if (pal[c.name] == null) pal[c.name] = window.quSubjPalette(c); return pal[c.name]; }
 
                 /* الهاتف: قائمة مرتبة حسب اليوم بدل الشبكة العريضة (لا تداخل ولا تمرير أفقي) */
                 if (narrowMQ.matches && !MOBILE_GRID) {
@@ -15628,13 +15652,13 @@
                     });
                     items.forEach(function (x, idx) {
                         var di = dayList.indexOf(x.d); if (di < 0) return;
-                        var p = palette(idx), room = x.l || x.c.room || x.c.location || '';
+                        var p = window.quSubjPalette(x.c), room = x.l || x.c.room || x.c.location || '';
                         var top = (x.s - hS * 60) / 60 * PXH, hgt = Math.max(26, (x.e - x.s) / 60 * PXH);
                         blocks += '<div class="pg-b" style="top:' + top + 'px;height:' + hgt + 'px;right:' + (di * cw) + '%;width:' + cw + '%;background:' + p.bg + ';border-color:' + p.bd + '"><b>' + X(x.c.name) + '</b><span>' + hhmm(x.s) + ' – ' + hhmm(x.e) + '</span>' + (x.c.teacher ? '<span>' + X(x.c.teacher) + '</span>' : '') + (room ? '<span>' + X(room) + '</span>' : '') + '</div>';
                     });
                     var gridHtml = '<style>.pg{font-family:Tahoma,Arial,sans-serif;direction:rtl;color:#0f172a}.pg-grid{display:flex;border:1px solid #94a3b8;border-radius:6px;overflow:hidden}.pg-times{position:relative;width:64px;flex:0 0 64px;background:#f8fafc;border-left:1px solid #94a3b8}.pg-hr{position:absolute;left:0;right:0;border-top:1px solid #cbd5e1;font-size:11px;color:#475569;padding:2px 4px}.pg-main{flex:1;min-width:0}.pg-days{position:relative;height:28px;background:#1e3a5f;color:#fff;font-weight:700}.pg-dh{position:absolute;top:0;height:28px;line-height:28px;text-align:center;border-left:1px solid rgba(255,255,255,.25);font-size:13px}.pg-body{position:relative;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 55px,#e2e8f0 55px,#e2e8f0 56px)}.pg-col{position:absolute;top:0;bottom:0;border-left:1px solid #e2e8f0}.pg-b{position:absolute;box-sizing:border-box;border:1px solid;border-right:4px solid;border-radius:6px;padding:3px 5px;font-size:11px;line-height:1.35;overflow:hidden}.pg-b b{display:block;font-size:12px}.pg-b span{display:block;color:#1e293b}</style>'
                         + '<div class="pg"><div class="pg-grid"><div class="pg-times" style="height:' + GH + 'px">' + labels + '</div><div class="pg-main"><div class="pg-days">' + heads + '</div><div class="pg-body" style="height:' + GH + 'px">' + cols + blocks + '</div></div></div></div>';
-                    if (window.quPrintDoc) window.quPrintDoc('البرنامج الأسبوعي' + (WEEK_MODE === 'today' ? ' — اليوم' : ''), currentUser.name || '', gridHtml);
+                    if (window.quPrintDoc) window.quPrintDoc('البرنامج الأسبوعي' + (WEEK_MODE === 'today' ? ' — اليوم' : ''), currentUser.name || '', gridHtml + window.quSubjLegend(items.map(function (x) { return x.c; })));
                 };
                 box.querySelectorAll('.qt-blk[data-slot], .qt-card[data-slot]').forEach(function (block) {
                     block.onclick = function () {
@@ -17044,6 +17068,51 @@ body.in-portal header { background: color-mix(in srgb, var(--primary-color) 9%, 
 body[data-theme="dark"].in-portal header { background: color-mix(in srgb, var(--primary-color) 55%, #07130f) !important; }
 body.in-portal #pv-side .pv-it.on { background: color-mix(in srgb, var(--secondary-color) 35%, transparent) !important; }
 </style>
+<script id="qu-subjcolors">
+/* لون ثابت لكل مادة + دليل الألوان في الطباعة (لا يغيّر البيانات المخزّنة) */
+(function () {
+    function subjOf(c) { var id = c && c.subject; return id ? (appData.subjects || []).find(function (x) { return x && x.id === id; }) : null; }
+    function keyOf(c) { var sb = subjOf(c); return sb ? 'S|' + sb.id : 'C|' + String((c && c.name) || ''); }
+    function labelOf(c) { var sb = subjOf(c); return sb ? sb.name : String((c && c.name) || ''); }
+    function hue(k) { var h = 7; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return (h * 137) % 360; }
+    window.quSubjPalette = function (c) { var h = hue(keyOf(c)); return { bg: 'hsl(' + h + ',75%,88%)', bd: 'hsl(' + h + ',60%,36%)', fg: '#0f172a' }; };
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
+    window.quSubjLegend = function (list) {
+        var seen = {}, items = [];
+        (list || []).forEach(function (c) { if (!c) return; var k = keyOf(c); if (seen[k]) return; seen[k] = 1; items.push({ p: window.quSubjPalette(c), t: labelOf(c) }); });
+        if (!items.length) return '';
+        return '<div style="margin-top:14px;padding:8px 10px;border:1px solid #94a3b8;border-radius:8px;break-inside:avoid"><b style="font-size:13px">دليل الألوان (المواد):</b><div style="display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:6px">'
+            + items.map(function (i) { return '<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px"><i style="display:inline-block;width:16px;height:16px;border-radius:4px;background:' + i.p.bg + ';border:2px solid ' + i.p.bd + '"></i>' + esc(i.t) + '</span>'; }).join('') + '</div></div>';
+    };
+})();
+</script>
+<script id="qu-regtoggle">
+/* فتح/إغلاق باب تسجيل الطلاب بأنفسهم في الدورة (regOpen: true=مفتوح، false=مغلق، غير محدد=القاعدة التلقائية القديمة) */
+(function () {
+    function lc(v) { return String(v || '').toLowerCase(); }
+    function today() { return new Date().toLocaleDateString('en-CA'); }
+    window.quRegIsOpen = function (c) {
+        var t = today(); if (!c) return false; if (c.end && c.end < t) return false;
+        if (c.regOpen === true) return true; if (c.regOpen === false) return false;
+        if (c.start) { var d = new Date(c.start); d.setDate(d.getDate() + 7); if (t > d.toLocaleDateString('en-CA')) return false; }
+        return true;
+    };
+    function canToggle(c) { try { return (typeof isOwner === 'function' && isOwner()) || (!!currentUser && lc(c.teacherEmail) === lc(currentUser.email)); } catch (e) { return false; } }
+    window.quRegBtn = function (c, i) {
+        if (!canToggle(c)) return '';
+        var open = window.quRegIsOpen(c);
+        return '<button onclick="quToggleReg(' + i + ')" class="badge badge-class" style="cursor:pointer;border:0;background:' + (open ? '#b45309' : '#15803d') + ';color:#fff">' + (open ? '🔒 إغلاق التسجيل' : '🔓 فتح التسجيل') + '</button>';
+    };
+    window.quToggleReg = function (i) {
+        var c = (appData.classes || [])[i]; if (!c || !canToggle(c)) { showToast('ليس لديك صلاحية لهذا الإجراء'); return; }
+        if (c.end && c.end < today()) { showToast('انتهت هذه الدورة؛ عدّل تاريخ النهاية أولاً لفتح التسجيل'); return; }
+        var open = !window.quRegIsOpen(c); c.regOpen = open;
+        saveData();
+        try { renderClassesList(); } catch (e) { }
+        showToast(open ? 'تم فتح التسجيل في «' + c.name + '»؛ يستطيع الطلاب التسجيل من حساباتهم (خطتي الدراسية).' : 'تم إغلاق التسجيل في «' + c.name + '».');
+    };
+})();
+</script>
 </body>
 
 </html>
