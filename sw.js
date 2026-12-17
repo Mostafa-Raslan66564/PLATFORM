@@ -86,6 +86,8 @@ self.addEventListener('push', e => {
     }));
     const matchingClients = activeClients.filter(Boolean);
     matchingClients.forEach(client => client.postMessage({ type: 'qu-push-received', id: d.id || '' }));
+    /* الموقع مفتوح ومرئي لنفس الحساب: الإشعار يظهر داخل الموقع فقط، فلا نعرض إشعار نظام مكرراً */
+    if (matchingClients.length) return;
     await self.registration.showNotification(d.title || 'بالقرآن نحيا', {
       body: d.body || '',
       dir: 'rtl',

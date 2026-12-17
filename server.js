@@ -4,6 +4,10 @@ const fs = require('fs');
 const crypto = require('crypto');
 const os = require('os');
 const { promisify } = require('util');
+const dns = require('dns');
+const net = require('net');
+const http = require('http');
+const https = require('https');
 
 // دعم fetch في بيئة Node.js (يعمل مباشرة في Node 18+، أو عبر node-fetch في النسخ الأقدم)
 const fetchFn =
@@ -459,8 +463,121 @@ async function sendWhatsAppMessage({ to, body }) {
   }
 }
 
+// ===== معاينة الروابط (عنوان + صورة الصفحة) مع حماية من SSRF =====
+function isPrivateAddress(ip) {
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+      || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  }
+  if (net.isIPv6(ip)) {
+    const x = ip.toLowerCase();
+    if (x === '::1' || x === '::' || /^f[cd]/.test(x) || /^fe[89ab]/.test(x)) return true;
+    const mapped = x.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    return mapped ? isPrivateAddress(mapped[1]) : false;
+  }
+  return true;
+}
+function safeLookup(hostname, options, callback) {
+  dns.lookup(hostname, options, (err, address, family) => {
+    if (err) return callback(err);
+    const list = Array.isArray(address) ? address : [{ address, family }];
+    if (!list.length || list.some(item => isPrivateAddress(item.address))) return callback(new Error('blocked address'));
+    callback(null, address, family);
+  });
+}
+function decodeEntities(v) {
+  return String(v || '').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (m, e) => {
+    const k = e.toLowerCase();
+    if (k === 'amp') return '&'; if (k === 'lt') return '<'; if (k === 'gt') return '>';
+    if (k === 'quot') return '"'; if (k === 'apos') return "'"; if (k === 'nbsp') return ' ';
+    const code = k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
+    try { return String.fromCodePoint(code); } catch (error) { return ''; }
+  }).replace(/\s+/g, ' ').trim();
+}
+function fetchPageHead(urlString, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    let u;
+    try { u = new URL(urlString); } catch (error) { return reject(new Error('bad url')); }
+    if (!/^https?:$/.test(u.protocol) || u.username || u.password) return reject(new Error('bad url'));
+    if (u.port && u.port !== '80' && u.port !== '443') return reject(new Error('bad port'));
+    const bare = u.hostname.replace(/^\[|\]$/g, '');
+    if (net.isIP(bare) && isPrivateAddress(bare)) return reject(new Error('blocked address'));
+    const lib = u.protocol === 'https:' ? https : http;
+    const req = lib.request(u, {
+      method: 'GET', timeout: 7000, lookup: safeLookup,
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; QuranPlatformPreview/1.0)', Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'ar,en;q=0.8' },
+    }, res => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        if (redirects >= 3) return reject(new Error('too many redirects'));
+        let next; try { next = new URL(res.headers.location, u).href; } catch (error) { return reject(error); }
+        return fetchPageHead(next, redirects + 1).then(resolve, reject);
+      }
+      if (res.statusCode !== 200 || !/html|xml/i.test(res.headers['content-type'] || '')) { res.resume(); return reject(new Error('not html')); }
+      const chunks = []; let size = 0;
+      res.on('data', chunk => { chunks.push(chunk); size += chunk.length; if (size > 400000) { res.destroy(); } });
+      const finish = () => {
+        const buffer = Buffer.concat(chunks);
+        const cs = /charset=([\w-]+)/i.exec(res.headers['content-type'] || '');
+        let html; try { html = new TextDecoder(cs ? cs[1] : 'utf-8').decode(buffer); } catch (error) { html = buffer.toString('utf8'); }
+        resolve({ html, finalUrl: u.href });
+      };
+      res.on('end', finish); res.on('close', finish);
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+    req.end();
+  });
+}
+function parsePreview(html, baseUrl) {
+  const meta = {};
+  (html.match(/<meta\s+[^>]*>/gi) || []).forEach(tag => {
+    const attrs = {};
+    tag.replace(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g, (m, k, a, b, c) => { attrs[k.toLowerCase()] = a !== undefined ? a : (b !== undefined ? b : c); return m; });
+    const key = String(attrs.property || attrs.name || '').toLowerCase();
+    if (key && attrs.content !== undefined && !(key in meta)) meta[key] = decodeEntities(attrs.content);
+  });
+  const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
+  let image = meta['og:image'] || meta['og:image:url'] || meta['twitter:image'] || meta['twitter:image:src'] || '';
+  if (image) {
+    try { const abs = new URL(image, baseUrl); if (abs.protocol === 'http:') abs.protocol = 'https:'; image = /^https:$/.test(abs.protocol) ? abs.href : ''; } catch (error) { image = ''; }
+  }
+  return {
+    title: (meta['og:title'] || meta['twitter:title'] || (titleTag ? decodeEntities(titleTag[1]) : '')).slice(0, 200),
+    description: (meta['og:description'] || meta['twitter:description'] || meta.description || '').slice(0, 300),
+    image,
+    site: (meta['og:site_name'] || '').slice(0, 80),
+  };
+}
+const previewCache = new Map();
+const previewHits = new Map();
+app.get('/api/link-preview', async (req, res) => {
+  const ip = req.ip || 'unknown', now = Date.now();
+  const hit = previewHits.get(ip);
+  if (hit && now - hit.started < 60000) { if (++hit.count > 30) return res.status(429).json({ success: false, message: 'طلبات كثيرة.' }); }
+  else previewHits.set(ip, { started: now, count: 1 });
+  if (previewHits.size > 5000) previewHits.clear();
+  const target = String(req.query.url || '').slice(0, 2000);
+  try { const u = new URL(target); if (!/^https?:$/.test(u.protocol)) throw new Error('x'); } catch (error) { return res.status(400).json({ success: false, message: 'رابط غير صالح.' }); }
+  const cached = previewCache.get(target);
+  if (cached && now - cached.at < 3600000) return res.json(cached.data);
+  try {
+    const { html, finalUrl } = await fetchPageHead(target);
+    const data = Object.assign({ success: true }, parsePreview(html, finalUrl));
+    if (previewCache.size > 500) previewCache.clear();
+    previewCache.set(target, { at: now, data });
+    return res.json(data);
+  } catch (error) {
+    return res.json({ success: false, message: 'تعذّر جلب معاينة الرابط.' });
+  }
+});
+
 // نقطة استقبال طلبات الدفع أو الإشعارات
-app.post('/api/notify', async (req, res) => {
+const NOTIFY_API_KEY = process.env.NOTIFY_API_KEY || '';
+app.post('/api/notify', authRateLimit, async (req, res) => {
+  // حماية: كانت هذه النقطة مفتوحة للجميع وتسمح لأي شخص بإرسال واتساب من رقمك. عيّن NOTIFY_API_KEY وأرسله في الترويسة x-api-key
+  if (NOTIFY_API_KEY && req.get('x-api-key') !== NOTIFY_API_KEY) return res.status(401).json({ success: false, message: 'غير مصرّح.' });
   const { to, chatId, body, message } = req.body || {};
   const targetRecipient = chatId || to || '96179369895@c.us';
   const messageText = body || message || 'Hello from the API';
@@ -499,6 +616,7 @@ app.post('/api/notify', async (req, res) => {
 // تشغيل السيرفر
 app.listen(PORT, () => {
   console.log(`السيرفر يعمل على المنفذ ${PORT}`);
+  if (!NOTIFY_API_KEY) console.warn('تنبيه: /api/notify (واتساب) بلا حماية. عيّن NOTIFY_API_KEY في المتغيرات.');
   if (!PUSH_READY) {
     const missing = [
       !VAPID_PUBLIC_KEY && 'VAPID_PUBLIC_KEY',
