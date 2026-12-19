@@ -10112,7 +10112,7 @@
             const badge = id => { const a = st[id]; if (!a || !a.total) return '<span class="muted-small">لا سجل</span>'; const p = Math.round(100 * a.abs / a.total); return (a.mx || 0) >= 10 ? `<span class="badge badge-blocked">غاب ${a.mx} مرات بالشهر — محروم من الامتحان النهائي ولا يظهر المعدل</span>` : ((a.mx || 0) >= 7 ? `<span class="badge badge-unpaid">غاب ${a.mx} مرات بالشهر — تنبيه</span>` : `<span class="badge badge-paid">غياب ${p}%</span>`); };
             return `<div class="cr-card"><h3 style="margin-top:0">المعلمون</h3><div class="cr-item"><div class="cr-ico"><i class="fa-solid fa-user-tie"></i></div><strong>${esc(c.teacher || '-')}</strong></div></div>
     <div class="cr-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">الطلاب (${rows.length})</h3><button type="button" class="btn-action" data-perm-edit="classes" onclick="openMembers(_roomIdx)"><i class="fa-solid fa-user-check"></i> تحديد الطلاب</button></div>`
-                + (rows.map(([x]) => { const ph = String(x.phone || '').replace(/[^0-9]/g, ''); return `<div class="cr-item" style="align-items:center"><div class="cr-ico" style="background:#6b7280"><i class="fa-solid fa-user"></i></div><div style="flex:1"><strong>${esc(x.name)}</strong><div>${badge(x.id)}</div></div><button type="button" class="btn-comm" style="background:#0f766e;color:#fff" onclick="quAttPrintStudent('${esc(x.id)}')" title="طباعة سجل حضور الطالب"><i class="fa-solid fa-print"></i></button>${x.email ? `<a class="btn-comm btn-email" href="mailto:${esc(x.email)}" title="رسالة"><i class="fa-solid fa-envelope"></i></a>` : ''}${ph ? `<a class="btn-comm btn-whatsapp" target="_blank" rel="noopener" href="https://wa.me/${ph}" title="واتساب"><i class="fa-brands fa-whatsapp"></i></a>` : ''}</div>`; }).join('') || '<p class="muted-small">لا يوجد طلاب في هذا الصف. اضغط «تحديد الطلاب».</p>') + `</div>`
+                + (rows.map(([x]) => { const ph = String(x.phone || '').replace(/[^0-9]/g, ''); return `<div class="cr-item" style="align-items:center"><div class="cr-ico" style="background:#6b7280"><i class="fa-solid fa-user"></i></div><div style="flex:1"><strong>${esc(x.name)}</strong><div>${badge(x.id)}</div></div><button type="button" class="btn-comm" style="background:#0f766e;color:#fff" onclick="quAttPrintStudent('${esc(x.id)}')" title="طباعة سجل حضور الطالب"><i class="fa-solid fa-print"></i></button><button type="button" class="btn-comm" style="background:#7c3aed;color:#fff" onclick="quHifzOpen('${esc(x.id)}')" title="المحفوظات والتسميع">📖</button>${x.email ? `<a class="btn-comm btn-email" href="mailto:${esc(x.email)}" title="رسالة"><i class="fa-solid fa-envelope"></i></a>` : ''}${ph ? `<a class="btn-comm btn-whatsapp" target="_blank" rel="noopener" href="https://wa.me/${ph}" title="واتساب"><i class="fa-brands fa-whatsapp"></i></a>` : ''}</div>`; }).join('') || '<p class="muted-small">لا يوجد طلاب في هذا الصف. اضغط «تحديد الطلاب».</p>') + `</div>`
                 + (rows.length ? window.quAttCard(c) : '')
                 + (rows.length ? `<div class="cr-card" data-perm-edit="classes"><h3 style="margin-top:0">تسجيل الحضور</h3><div class="inline-fields"><input type="date" id="att-date" value="${esc(date)}" style="width:auto" onchange="_attDate=this.value;renderClassroom()"><span class="muted-small">حدّد الغائبين فقط. الغياب 10% تنبيه، و20% حرمان من الامتحان النهائي.</span></div>
         <div class="mini-list" style="margin-top:8px">${rows.map(([x]) => `<label><input type="checkbox" class="att-cb" data-id="${esc(x.id)}" ${(rec.absent || []).includes(x.id) ? 'checked' : ''}><span>${esc(x.name)}</span><small class="muted-small">غائب</small></label>`).join('')}</div>
@@ -10818,7 +10818,7 @@
                 else h += `<div class="pv-grp">ACADEMICS</div>` + I('examtt', 'fa-file-signature', 'جدول الاختبارات', "pvShow('examtt')") + I('myclass', 'fa-chalkboard-user', 'صفّي', "pvMyClass()") + I('account', '🪪', 'حسابي', "pvShow('account')") + I('map', 'fa-diagram-project', 'خريطة الدورات', "pvShow('map')") + I('tickets', 'fa-ticket', 'طلباتي', "pvShow('tickets')");
                 h += `<div class="pv-grp">MY ACCOUNT</div>` + I('notif', 'fa-bell', 'الإشعارات', "openNotifCenter()") + I('editinfo', 'fa-user-pen', 'تعديل بياناتي', "openModal('edit-my-info-modal')") + I('chpass', 'fa-key', 'تغيير كلمة المرور', "openModal('cp-modal')") + I('set', '🎨', 'الإعدادات والمظهر', "pvShow('set')") + I('accounts', 'fa-people-arrows', 'تبديل الحساب', "pvShow('accounts')") + I('guide', 'fa-book', 'الدليل والأنظمة', "pvShow('guide')") + (isOwner() ? '' : I('bug', 'fa-bug', 'الإبلاغ عن خلل (يصل للإدارة)', "qBug()")) + I('out', 'fa-right-from-bracket', 'تسجيل الخروج', "logout()") + `<div class="pv-foot" id="pv-sync">التزامن: غير مفعّل</div>`; return h;
             }
-            const TT = { plan: 'خطتي الدراسية', results: 'رصد العلامات', subjects: 'المواد والمنسّقون', bulk: 'إضافة أسماء دفعة واحدة', scan: 'ماسح الحضور والرموز', accounts: 'تبديل الحساب', frame: 'إطار الصور', guide: 'الدليل والأنظمة', tickets: 'الطلبات والعرائض', admins: 'إدارة المسؤولين', roles: 'الأدوار والصلاحيات', trash: 'سلة المحذوفات', reset: 'إعادة تعيين كلمات المرور', qr: 'رموز QR', outbox: 'الرسائل الصادرة', course: 'الدورة', map: 'خريطة الدورات', home: 'الرئيسية', timetable: 'البرنامج الأسبوعي', examtt: 'جدول الاختبارات', classes: 'الصفوف والحلقات', students: 'الطلاب', intake: 'رفع الملفات', cert: 'الشهادات والوثائق', set: 'الإعدادات والمظهر', account: 'حسابي' };
+            const TT = { plan: 'خطتي الدراسية', results: 'رصد العلامات', subjects: 'المواد والمنسّقون', bulk: 'إضافة أسماء دفعة واحدة', scan: 'ماسح الحضور والرموز', accounts: 'تبديل الحساب', frame: 'إطار الصور', guide: 'الدليل والأنظمة', tickets: 'الطلبات والعرائض', admins: 'إدارة المسؤولين', roles: 'الأدوار والصلاحيات', trash: 'سلة المحذوفات', reset: 'إعادة تعيين كلمات المرور', qr: 'رموز QR', outbox: 'الرسائل الصادرة', course: 'الدورة', map: 'خريطة الدورات', home: 'الرئيسية', timetable: 'البرنامج الأسبوعي', examtt: 'جدول الاختبارات', hifz: 'المحفوظات والتسميع', classes: 'الصفوف والحلقات', students: 'الطلاب', intake: 'رفع الملفات', cert: 'الشهادات والوثائق', set: 'الإعدادات والمظهر', account: 'حسابي' };
             window.pvMyClass = function () { const me = myRec(); const i = (appData.classes || []).findIndex(c => me && c.name === me.className); if (i < 0) { showToast('أنت غير مسجّل في صف'); return; } pvSide(false); openMyClassroom(i); };
             window.pvSide = function (o) { const s = $('pv-side'); if (!s) return; s.classList.toggle('open', o === undefined ? !s.classList.contains('open') : o); $('pv-scrim').classList.toggle('open', s.classList.contains('open')); };
             window.pvShow = function (v) {
@@ -10934,13 +10934,13 @@
             const tkKey = t => t && (t.id + '@' + (t.created || 0));
             function dropDeletedTickets(list, tomb) { const T = tomb || {}; return (Array.isArray(list) ? list : []).filter(t => t && !T[tkKey(t)]); }
             window.quMergeTicketTombs = function (target, other) { target.ticketTomb = Object.assign({}, (other && other.ticketTomb) || {}, target.ticketTomb || {}); target.tickets = dropDeletedTickets(target.tickets, target.ticketTomb); return target; };
-            function norm(x) { ['users', 'classes', 'students', 'trash', 'classwork', 'stream', 'tickets', 'outbox'].forEach(k => { if (!Array.isArray(x[k])) x[k] = x[k] ? Object.values(x[k]) : []; });['inbox', 'creds', 'qr', 'ticketTomb'].forEach(k => { if (!x[k]) x[k] = {}; }); x.tickets = dropDeletedTickets(x.tickets, x.ticketTomb); return x; }
+            function norm(x) { ['users', 'classes', 'students', 'trash', 'classwork', 'stream', 'tickets', 'outbox', 'hifz'].forEach(k => { if (!Array.isArray(x[k])) x[k] = x[k] ? Object.values(x[k]) : []; });['inbox', 'creds', 'qr', 'ticketTomb'].forEach(k => { if (!x[k]) x[k] = {}; }); x.tickets = dropDeletedTickets(x.tickets, x.ticketTomb); return x; }
             async function chk(r) { if (r.ok) return; let m = 'خطأ ' + r.status; if (r.status === 401 || r.status === 403) m = 'القواعد (Rules) ترفض الوصول - انشر قواعد القراءة والكتابة'; else if (r.status === 404) m = 'القاعدة غير موجودة أو الرابط غير صحيح'; throw new Error(m); }
             function credMerge(a, b) { const o = Object.assign({}, a || {}); Object.keys(b || {}).forEach(k => { const x = o[k], y = b[k]; if (!x || (y && (y.t || 0) > (x.t || 0))) o[k] = y; }); return o; }
             function mergeData(loc, rem) {
                 const m = Object.assign({}, rem), goneIds = new Set((rem.trash || []).map(t => t && t.id).filter(Boolean)), goneMail = new Set((rem.deletedEmails || []).concat((rem.trash || []).map(t => t && t.email)).map(e => String(e || '').toLowerCase()).filter(Boolean));
                 const key = x => x && (x.id || (x.email && String(x.email).toLowerCase()) || x.name);
-                ['students', 'users', 'classes', 'classwork', 'stream'].forEach(k => {
+                ['students', 'users', 'classes', 'classwork', 'stream', 'hifz'].forEach(k => {
                     const R = Array.isArray(rem[k]) ? rem[k] : Object.values(rem[k] || {}), L = Array.isArray(loc[k]) ? loc[k] : [], mp = new Map(R.map(x => [key(x), x]));
                     L.forEach(x => { const kk = key(x); if (kk == null) return; if (mp.has(kk)) mp.set(kk, x); else if (!goneIds.has(x.id) && !goneMail.has(String(x.email || '').toLowerCase())) mp.set(kk, x); });
                     m[k] = Array.from(mp.values());
@@ -12135,7 +12135,36 @@
                 const oldTitle = document.title;
                 document.title = docTitle;
 
-                // 2. إطلاق أمر الطباعة/الحفظ المباشر في النظام
+                // 2. الطباعة من نافذة معزولة تحتوي صفحات الوثيقة فقط (بلا لوحة الإعدادات ولا قواعد الصفحة العامة)
+                const pages = Array.from(document.querySelectorAll('#qc-app .doc-page')).filter(p => !p.classList.contains('qfp-mini'));
+                if (!pages.length) { window.print(); document.title = oldTitle; return; }
+                const land = pages[0].classList.contains('landscape');
+                const frame = document.createElement('iframe');
+                frame.style.cssText = 'position:fixed;right:-9999px;bottom:0;width:0;height:0;border:0';
+                document.body.appendChild(frame);
+                const fd = frame.contentWindow.document;
+                const heads = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]')).filter(n => n.id !== 'printPageStyle').map(n => n.outerHTML).join('\n');
+                const bodyHtml = pages.map(p => {
+                    const c = p.cloneNode(true);
+                    c.querySelectorAll('.resize-handle, .img-mode-badge, .delete-btn, .shape-controls').forEach(n => n.remove());
+                    c.querySelectorAll('[contenteditable]').forEach(n => n.removeAttribute('contenteditable'));
+                    return c.outerHTML;
+                }).join('\n');
+                const htmlStyle = document.documentElement.getAttribute('style') || '';
+                fd.open();
+                fd.write('<!DOCTYPE html><html lang="ar" dir="rtl" style="' + htmlStyle.replace(/"/g, '&quot;') + '"><head><meta charset="utf-8"><title>' + docTitle + '</title>' + heads
+                    + '<style>@page{size:A4 ' + (land ? 'landscape' : 'portrait') + ';margin:0}html,body{margin:0 !important;padding:0 !important;width:auto !important;height:auto !important;background:#fff !important;overflow:visible !important}'
+                    + 'body::before,body::after{display:none !important}#qc-app{padding:0 !important;margin:0 !important;background:#fff !important;display:block !important}'
+                    + '#qc-app .doc-page{box-shadow:none !important;margin:0 !important;page-break-after:always !important;break-after:page !important;page-break-inside:avoid !important;position:relative !important;overflow:hidden !important;'
+                    + (land ? 'width:297mm !important;height:210mm !important;max-height:210mm !important' : 'width:210mm !important;height:297mm !important;max-height:297mm !important') + '}'
+                    + '#qc-app .doc-page:last-child{page-break-after:auto !important;break-after:auto !important}*{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}</style></head><body><div id="qc-app">' + bodyHtml + '</div></body></html>');
+                fd.close();
+                setTimeout(() => {
+                    try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.print(); }
+                    setTimeout(() => { frame.remove(); document.title = oldTitle; }, 4000);
+                }, 1500);
+                return;
+                // (الكود القديم أدناه لم يعد يُستخدم)
                 window.print();
 
                 // استعادة العنوان الأصلي بعد جزء من الثانية
@@ -17510,11 +17539,8 @@ body.in-portal #pv-side .pv-it.on { background: color-mix(in srgb, var(--seconda
     };
     var PAL = { none: ['#b8903a', '#064e3b'], gold: ['#b8903a', '#064e3b'], emerald: ['#064e3b', '#b8903a'], blue: ['#1e3a8a', '#b8903a'], royal: ['#7f1d1d', '#b8903a'], geo: ['#1e3a8a', '#b8903a'] };
     /* شهادة إتمام جديدة كلياً */
-    window.quCertPrint = function (cid) {
-        var c = (appData.classes || []).find(function (x) { return x.id === cid; }), s = null;
-        try { s = (typeof me === 'function') ? me() : null; } catch (e) { }
-        if (!s) { try { s = (appData.students || []).find(function (x) { return currentUser && String(x.email || '').toLowerCase() === String(currentUser.email || '').toLowerCase(); }); } catch (e) { } }
-        if (!c || !s) { try { showToast('تعذّر تجهيز الشهادة'); } catch (e) { } return; }
+    window.quCertRender = function (s, o) {
+        o = o || {};
         window.quAskOrient(true, function (land) {
             var k = window.__quSel.frame === 'none' ? 'gold' : window.__quSel.frame, pal = PAL[k] || PAL.gold, D = window.quCertDeco(pal[0], pal[1]);
             var abs = function (p) { try { return new URL(p, location.href).href; } catch (e) { return p; } };
@@ -17522,7 +17548,7 @@ body.in-portal #pv-side .pv-it.on { background: color-mix(in srgb, var(--seconda
             var no = 'QU-' + d0.getFullYear() + '-' + String(Math.floor(10000 + Math.random() * 89999));
             var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:-9999px;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
             var doc = f.contentWindow.document; doc.open();
-            doc.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة إتمام</title><link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Amiri:wght@400;700&display=swap" rel="stylesheet"><style>'
+            doc.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + X(o.title || 'شهادة إتمام') + '</title><link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Amiri:wght@400;700&display=swap" rel="stylesheet"><style>'
                 + '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 ' + (land ? 'landscape' : 'portrait') + ';margin:0}html,body{margin:0;height:100%}'
                 + 'body{font-family:Amiri,"Traditional Arabic",serif;color:' + pal[1] + ';text-align:center;background:#fffdf7}'
                 + '.pg{position:relative;height:100vh;margin:0;padding:0}.in{position:relative;height:calc(100vh - 10mm);margin:5mm;border:.5mm solid ' + pal[0] + ';outline:1.6mm double ' + pal[0] + ';outline-offset:-3mm;background:#fffdf7 ' + D.pattern + ';background-size:15mm 15mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1vh;padding:9mm 24mm}'
@@ -17533,13 +17559,20 @@ body.in-portal #pv-side .pv-it.on { background: color-mix(in srgb, var(--seconda
                 + '.sg{display:flex;justify-content:space-around;width:80%;margin-top:1vh;align-items:flex-end}.sg div{width:26%;border-top:.25vh solid ' + pal[1] + ';padding-top:.8vh;font-size:' + (land ? '2.4vh' : '1.8vh') + '}.seal{height:' + (land ? '12vh' : '8vh') + ';opacity:.92}'
                 + '.vs{font-size:' + (land ? '2.3vh' : '1.7vh') + ';color:' + pal[0] + '}.no{position:absolute;bottom:6mm;right:36mm;font-size:1.8vh;color:#64748b;direction:ltr}.dt{position:absolute;bottom:6mm;left:36mm;font-size:1.8vh;color:#64748b}'
                 + '</style></head><body><div class="pg"><div class="in">' + D.corners
-                + '<img class="lg" src="' + X(abs('شعار.png')) + '" alt=""><div class="bs">بسم الله الرحمن الرحيم</div><h1 class="t">شهادة إتمام</h1>' + D.divider
-                + '<p class="p">تشهد منصة «بالقرآن نحيا» بأن الطالب / الطالبة</p><h2 class="n">' + X(s.name) + '</h2><p class="p">قد أتمّ بنجاح</p><p class="cn">«' + X(c.name) + '»</p><p class="p">سائلين الله له التوفيق والسداد، وأن يجعل القرآن ربيع قلبه ونور صدره</p>'
+                + '<img class="lg" src="' + X(abs('شعار.png')) + '" alt=""><div class="bs">بسم الله الرحمن الرحيم</div><h1 class="t">' + X(o.title || 'شهادة إتمام') + '</h1>' + D.divider
+                + '<p class="p">تشهد منصة «بالقرآن نحيا» بأن الطالب / الطالبة</p><h2 class="n">' + X(s.name) + '</h2><p class="p">' + X(o.line1 || 'قد أتمّ بنجاح') + '</p><p class="cn">' + X(o.main || '') + '</p><p class="p">' + X(o.line2 || 'سائلين الله له التوفيق والسداد، وأن يجعل القرآن ربيع قلبه ونور صدره') + '</p>'
                 + '<div class="sg"><div>توقيع المشرف</div><img class="seal" src="' + X(abs('الختم.png')) + '" alt="" onerror="this.style.visibility=\'hidden\'"><div>إدارة المنصة</div></div>'
                 + '<div class="vs">﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ ﴾</div><div class="no">' + no + '</div><div class="dt">التاريخ: ' + dt + '</div></div></div></body></html>');
             doc.close();
             setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { } setTimeout(function () { f.remove(); }, 4000); }, 1600);
         }, { frame: 'gold' });
+    };
+    window.quCertPrint = function (cid) {
+        var c = (appData.classes || []).find(function (x) { return x.id === cid; }), s = null;
+        try { s = (typeof me === 'function') ? me() : null; } catch (e) { }
+        if (!s) { try { s = (appData.students || []).find(function (x) { return currentUser && String(x.email || '').toLowerCase() === String(currentUser.email || '').toLowerCase(); }); } catch (e) { } }
+        if (!c || !s) { try { showToast('تعذّر تجهيز الشهادة'); } catch (e) { } return; }
+        window.quCertRender(s, { title: 'شهادة إتمام', line1: 'قد أتمّ بنجاح', main: '«' + c.name + '»' });
     };
 })();
 </script>
@@ -17627,6 +17660,295 @@ body.in-portal #pv-side .pv-it.on { background: color-mix(in srgb, var(--seconda
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
     setTimeout(build, 1500);
 })();
+</script>
+<script id="qu-hifz">
+(function () {
+    'use strict';
+    var D = {"sa":[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6],"pages":[1,8,13,24,32,37,45,56,65,69,77,84,91,96,101,109,113,120,127,134,142,149,153,161,171,177,184,189,194,198,204,210,218,223,227,232,238,241,245,253,256,260,264,267,272,277,282,289,290,294,303,309,316,323,331,339,346,355,364,371,377,385,394,402,409,415,426,434,442,447,451,459,467,474,480,488,494,500,505,508,513,517,520,527,531,538,545,553,559,568,573,580,585,588,595,599,607,615,621,628,634,641,648,656,664,669,672,675,679,683,687,693,701,706,711,715,720,727,734,740,746,752,759,765,773,778,783,790,798,808,817,825,834,842,849,858,863,871,880,884,891,900,908,914,921,927,932,936,941,947,955,966,977,985,992,998,1006,1012,1022,1028,1036,1042,1050,1059,1075,1085,1092,1098,1104,1110,1114,1118,1125,1133,1142,1150,1161,1169,1177,1186,1194,1201,1206,1213,1222,1230,1236,1242,1249,1256,1262,1267,1272,1276,1283,1290,1297,1304,1308,1315,1322,1329,1335,1342,1347,1353,1358,1365,1371,1379,1385,1390,1398,1407,1418,1426,1435,1443,1453,1462,1471,1479,1486,1493,1502,1511,1519,1527,1536,1545,1555,1562,1571,1582,1591,1601,1611,1619,1627,1634,1640,1649,1660,1666,1675,1683,1692,1700,1708,1713,1721,1726,1736,1742,1750,1756,1761,1769,1775,1784,1793,1803,1818,1834,1854,1873,1893,1908,1916,1928,1936,1944,1956,1966,1974,1981,1989,1995,2004,2012,2020,2030,2037,2047,2057,2068,2079,2088,2096,2105,2116,2126,2134,2145,2156,2161,2168,2175,2186,2194,2202,2215,2224,2238,2251,2262,2276,2289,2302,2315,2327,2346,2361,2386,2400,2413,2425,2436,2447,2462,2474,2484,2494,2508,2519,2528,2541,2556,2565,2574,2585,2596,2601,2611,2619,2626,2634,2642,2651,2660,2668,2674,2691,2701,2716,2733,2748,2763,2778,2792,2802,2812,2819,2823,2828,2835,2845,2850,2853,2858,2867,2876,2888,2899,2911,2923,2933,2952,2972,2993,3016,3044,3069,3092,3116,3139,3160,3173,3182,3195,3204,3215,3223,3236,3248,3258,3266,3274,3281,3288,3296,3303,3312,3323,3330,3337,3347,3355,3364,3371,3379,3386,3393,3404,3415,3425,3434,3442,3451,3460,3470,3481,3489,3498,3504,3515,3524,3534,3540,3549,3556,3564,3569,3577,3584,3588,3596,3607,3614,3621,3629,3638,3646,3655,3664,3672,3679,3691,3699,3705,3718,3733,3746,3760,3776,3789,3813,3840,3865,3891,3915,3942,3971,3987,3997,4013,4032,4054,4064,4069,4080,4090,4099,4106,4115,4126,4133,4141,4150,4159,4167,4174,4183,4192,4200,4211,4219,4230,4239,4248,4257,4265,4273,4283,4288,4295,4304,4317,4324,4336,4348,4359,4373,4386,4399,4415,4433,4454,4474,4487,4496,4506,4516,4525,4531,4539,4546,4557,4565,4575,4584,4593,4599,4607,4612,4617,4624,4631,4646,4666,4682,4706,4727,4750,4767,4785,4811,4829,4853,4874,4896,4918,4942,4969,4996,5030,5056,5079,5087,5094,5100,5105,5111,5116,5126,5130,5136,5143,5151,5156,5162,5169,5178,5186,5193,5200,5209,5218,5223,5230,5237,5242,5254,5268,5287,5314,5332,5358,5386,5415,5430,5448,5461,5476,5495,5513,5543,5571,5597,5617,5642,5673,5703,5728,5759,5801,5830,5855,5883,5910,5932,5964,5994,6017,6044,6073,6099,6126,6138,6156,6177,6194,6208,6222],"juz":[1,149,260,386,517,641,751,900,1042,1201,1328,1479,1649,1803,2030,2215,2484,2674,2876,3215,3386,3564,3733,4090,4265,4511,4706,5105,5242,5673],"rub":[1,33,51,67,82,99,113,131,149,165,184,196,210,226,240,250,260,270,279,290,308,326,345,368,386,406,426,446,464,479,494,505,517,529,551,567,581,593,607,628,641,656,670,681,696,710,720,736,751,766,778,802,825,848,863,884,900,916,930,940,955,985,1001,1019,1042,1071,1096,1110,1125,1143,1161,1182,1201,1221,1236,1254,1269,1281,1295,1310,1328,1346,1357,1375,1390,1417,1435,1454,1479,1497,1514,1534,1557,1581,1603,1626,1649,1673,1697,1712,1726,1742,1760,1778,1803,1852,1902,1931,1952,1976,1991,2012,2030,2052,2079,2099,2128,2157,2172,2191,2215,2239,2272,2309,2349,2403,2431,2459,2484,2512,2534,2566,2596,2614,2633,2655,2674,2709,2748,2792,2812,2826,2844,2856,2876,2908,2933,2984,3043,3113,3160,3186,3215,3241,3264,3281,3303,3328,3341,3366,3386,3410,3440,3463,3491,3514,3534,3551,3564,3584,3593,3616,3630,3652,3675,3701,3733,3765,3810,3871,3933,3991,4022,4066,4090,4111,4134,4154,4174,4199,4227,4243,4265,4285,4299,4323,4349,4382,4431,4485,4511,4531,4555,4578,4601,4613,4626,4657,4706,4759,4810,4855,4902,4980,5054,5091,5105,5118,5137,5157,5178,5192,5218,5230,5242,5272,5324,5394,5448,5495,5552,5610,5673,5759,5830,5885,5949,6024,6091,6155],"names":[[],["الفَاتِحة","الفاتحة"],["البَقَرَة","البقرة"],["آل عِمران","آل عمران"],["النِّسَاء","النساء"],["المَائدة","المائدة"],["الأنعَام","الأنعام"],["الأعرَاف","الأعراف"],["الأنفَال","الأنفال"],["التوبَة","التوبة"],["يُونس","يونس"],["هُود","هود"],["يُوسُف","يوسف"],["الرَّعد","الرعد"],["إبراهِيم","إبراهيم"],["الحِجر","الحجر"],["النَّحل","النحل"],["الإسرَاء","الإسراء"],["الكَهف","الكهف"],["مَريَم","مريم"],["طه","طه"],["الأنبيَاء","الأنبياء"],["الحج","الحج"],["المؤمنُون","المؤمنون"],["النور","النور"],["الفُرقَان","الفرقان"],["الشعراء","الشعراء"],["النَّمل","النمل"],["القَصَص","القصص"],["العَنكبُوت","العنكبوت"],["الرُّوم","الروم"],["لُقمَان","لقمان"],["السَّجدة","السجدة"],["الأحزَاب","الأحزاب"],["سَبإ","سبإ"],["فَاطِر","فاطر"],["يسٓ","يس"],["الصَّافَات","الصافات"],["صٓ","ص"],["الزُّمَر","الزمر"],["غَافِر","غافر"],["فُصِّلَت","فصلت"],["الشُّورى","الشورى"],["الزُّخرُف","الزخرف"],["الدُّخان","الدخان"],["الجاثِية","الجاثية"],["الأحقَاف","الأحقاف"],["مُحمد","محمد"],["الفَتح","الفتح"],["الحُجُرَات","الحجرات"],["قٓ","ق"],["الذَّاريَات","الذاريات"],["الطُّور","الطور"],["النَّجم","النجم"],["القَمَر","القمر"],["الرَّحمٰن","الرحمن"],["الوَاقِعة","الواقعة"],["الحدِيد","الحديد"],["المُجَادلة","المجادلة"],["الحَشر","الحشر"],["المُمتَحنَة","الممتحنة"],["الصَّف","الصف"],["الجُمعَة","الجمعة"],["المُنَافِقُونَ","المنافقون"],["التغَابُن","التغابن"],["الطَّلَاق","الطلاق"],["التَّحرِيم","التحريم"],["المُلك","الملك"],["القَلَم","القلم"],["الحَاقة","الحاقة"],["المَعَارج","المعارج"],["نُوح","نوح"],["الجِن","الجن"],["المُزمل","المزمل"],["المُدثر","المدثر"],["القِيَامة","القيامة"],["الإنسَان","الإنسان"],["المُرسَلات","المرسلات"],["النَّبَإ","النبإ"],["النَّازعَات","النازعات"],["عَبَسَ","عبس"],["التَّكوير","التكوير"],["الانفِطَار","الانفطار"],["المُطَففين","المطففين"],["الانشِقَاق","الانشقاق"],["البُرُوج","البروج"],["الطَّارق","الطارق"],["الأعلى","الأعلى"],["الغَاشِية","الغاشية"],["الفَجر","الفجر"],["البَلَد","البلد"],["الشَّمس","الشمس"],["اللَّيل","الليل"],["الضُّحى","الضحى"],["الشَّرح","الشرح"],["التِّين","التين"],["العَلَق","العلق"],["القَدر","القدر"],["البَينَة","البينة"],["الزَّلزَلة","الزلزلة"],["العَاديَات","العاديات"],["القَارعَة","القارعة"],["التَّكاثُر","التكاثر"],["العَصر","العصر"],["الهُمَزة","الهمزة"],["الفِيل","الفيل"],["قُرَيش","قريش"],["المَاعُون","الماعون"],["الكَوثر","الكوثر"],["الكافِرون","الكافرون"],["النَّصر","النصر"],["المَسَد","المسد"],["الإخلَاص","الإخلاص"],["الفَلَق","الفلق"],["النَّاس","الناس"],[]]};
+    var N = 6236, SA = D.sa, PG = D.pages, JZ = D.juz, RB = D.rub;
+    var NM = []; for (var i = 1; i <= 114; i++) NM.push((D.names[i][1] || D.names[i][0] || '').replace(/[\u064B-\u0652\u0670]/g, ''));
+    var SS = [0, 1]; for (var s0 = 1; s0 < 114; s0++) SS[s0 + 1] = SS[s0] + SA[s0 - 1];
+    var JN = ['الم', 'سيقول', 'تلك الرسل', 'لن تنالوا', 'والمحصنات', 'لا يحب الله', 'وإذا سمعوا', 'ولو أننا', 'قال الملأ', 'واعلموا', 'يعتذرون', 'وما من دابة', 'وما أبرئ', 'ربما', 'سبحان الذي', 'قال ألم', 'اقترب', 'قد أفلح', 'وقال الذين', 'أمن خلق', 'اتل ما أوحي', 'ومن يقنت', 'وما لي', 'فمن أظلم', 'إليه يرد', 'حم', 'قال فما خطبكم', 'قد سمع', 'تبارك', 'عمّ'];
+    function X(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
+    function toast(m) { try { showToast(m); } catch (e) { } }
+    function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function aid(s, a) { return SS[s] + a - 1; }
+    function bs(arr, id) { var lo = 0, hi = arr.length - 1, r = 0; while (lo <= hi) { var m = (lo + hi) >> 1; if (arr[m] <= id) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+    function loc(id) { var s = bs(SS.slice(1, 115), id) + 1; return { s: s, a: id - SS[s] + 1 }; }
+    function fmt(id) { var l = loc(id); return NM[l.s - 1] + ' ' + l.a; }
+    function pageOf(id) { return bs(PG, id) + 1; }
+    function juzOf(id) { return bs(JZ, id) + 1; }
+    function juzTitle(j) { return j === 30 ? 'جزء عمّ' : j === 29 ? 'جزء تبارك' : 'الجزء ' + j + ' (' + JN[j - 1] + ')'; }
+    function juzR(j) { return [JZ[j - 1], (JZ[j] || N + 1) - 1]; }
+    function hizbR(h) { return [RB[(h - 1) * 4], (RB[h * 4] || N + 1) - 1]; }
+    function surahR(s) { return [SS[s], SS[s] + SA[s - 1] - 1]; }
+    function pageR(p) { return [PG[p - 1], (PG[p] || N + 1) - 1]; }
+    function pageInfo(p) { var r = pageR(p); return 'الصفحة ' + p + ': من ' + fmt(r[0]) + ' إلى ' + fmt(r[1]); }
+    function gradeLbl(g) { return g == null ? '' : g >= 90 ? 'ممتاز' : g >= 80 ? 'جيد جداً' : g >= 70 ? 'جيد' : g >= 60 ? 'مقبول' : 'يحتاج مراجعة'; }
+    /* ---------- بيانات ---------- */
+    function allH() { return appData.hifz || (appData.hifz = []); }
+    function ents(sid) { return allH().filter(function (e) { return e && e.sid === sid && !e.del; }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || (b.ts || 0) - (a.ts || 0); }); }
+    function calc(sid) {
+        var mem = new Uint8Array(N + 2), gS = new Float64Array(N + 2), gC = new Uint16Array(N + 2);
+        ents(sid).forEach(function (e) {
+            var hasG = e.grade !== null && e.grade !== undefined && e.grade !== '' && !isNaN(+e.grade);
+            for (var i = e.from; i <= e.to; i++) { if (e.kind !== 'مراجعة') mem[i] = 1; if (hasG) { gS[i] += +e.grade; gC[i]++; } }
+        });
+        var pm = new Uint32Array(N + 2), pS = new Float64Array(N + 2), pC = new Uint32Array(N + 2);
+        for (var k = 1; k <= N; k++) { pm[k] = pm[k - 1] + mem[k]; pS[k] = pS[k - 1] + gS[k]; pC[k] = pC[k - 1] + gC[k]; }
+        return {
+            unit: function (a, b) { var tot = b - a + 1, m = pm[b] - pm[a - 1], c = pC[b] - pC[a - 1]; return { tot: tot, mem: m, pct: Math.round(100 * m / tot), grade: c ? (pS[b] - pS[a - 1]) / c : null }; }
+        };
+    }
+    function doneJuz(C) { var o = []; for (var j = 1; j <= 30; j++) { var r = juzR(j), u = C.unit(r[0], r[1]); if (u.mem === u.tot) o.push(j); } return o; }
+    /* ---------- صلاحيات ---------- */
+    function isStaff() { try { return !!currentUser && (isOwner() || hasStaffAccess(currentUser)); } catch (e) { return false; } }
+    function myRec() { return currentUser && (appData.students || []).find(function (s) { return String(s.email || '').toLowerCase() === String(currentUser.email || '').toLowerCase(); }); }
+    function canRecord(st) {
+        try { if (isOwner()) return true; if (!isStaff()) return false; if (can('classes', 'edit')) return true; } catch (e) { }
+        var me = String(currentUser.email || '').toLowerCase();
+        return assignedClasses(st).some(function (n) { var c = (appData.classes || []).find(function (x) { return x.name === n; }); return c && String(c.teacherEmail || '').toLowerCase() === me; });
+    }
+    /* ---------- حالة الواجهة ---------- */
+    var S = { sid: '', cls: '', q: '', tab: 'juz', done: [], f: { kind: 'حفظ', mode: 'juz', juz: 30, hizb: 1, surah: 1, p1: 1, p2: '', s1: 1, a1: 1, s2: 1, a2: 1, grade: '', date: today(), note: '' } };
+    var box = function () { return document.getElementById('pv-hifz'); };
+    function students() {
+        var q = S.q.trim();
+        return (appData.students || []).filter(function (s) { return (!S.cls || assignedClasses(s).indexOf(S.cls) >= 0) && (!q || String(s.name).indexOf(q) >= 0); }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
+    }
+    function stud() { return (appData.students || []).find(function (s) { return s.id === S.sid; }); }
+    /* ---------- نموذج التسجيل ---------- */
+    function formRange() {
+        var f = S.f, r, label, err = '';
+        if (f.mode === 'juz') { r = juzR(+f.juz); label = juzTitle(+f.juz); }
+        else if (f.mode === 'hizb') { r = hizbR(+f.hizb); label = 'الحزب ' + f.hizb; }
+        else if (f.mode === 'surah') { r = surahR(+f.surah); label = 'سورة ' + NM[f.surah - 1]; }
+        else if (f.mode === 'page') {
+            var p1 = parseInt(f.p1, 10), p2 = f.p2 === '' ? p1 : parseInt(f.p2, 10);
+            if (!(p1 >= 1 && p1 <= 604) || !(p2 >= 1 && p2 <= 604)) return { err: 'رقم الصفحة بين 1 و 604' };
+            if (p2 < p1) return { err: 'صفحة النهاية قبل صفحة البداية' };
+            r = [pageR(p1)[0], pageR(p2)[1]]; label = p1 === p2 ? 'صفحة ' + p1 : 'الصفحات ' + p1 + '–' + p2;
+        } else {
+            var s1 = +f.s1, a1 = parseInt(f.a1, 10), s2 = +f.s2, a2 = parseInt(f.a2, 10);
+            if (!(a1 >= 1 && a1 <= SA[s1 - 1])) return { err: 'آية البداية غير صحيحة (سورة ' + NM[s1 - 1] + ' فيها ' + SA[s1 - 1] + ' آية)' };
+            if (!(a2 >= 1 && a2 <= SA[s2 - 1])) return { err: 'آية النهاية غير صحيحة (سورة ' + NM[s2 - 1] + ' فيها ' + SA[s2 - 1] + ' آية)' };
+            r = [aid(s1, a1), aid(s2, a2)]; if (r[1] < r[0]) return { err: 'النهاية قبل البداية' };
+            label = s1 === s2 ? (a1 === a2 ? 'سورة ' + NM[s1 - 1] + ' آية ' + a1 : 'سورة ' + NM[s1 - 1] + ' من آية ' + a1 + ' إلى ' + a2) : 'من ' + NM[s1 - 1] + ' ' + a1 + ' إلى ' + NM[s2 - 1] + ' ' + a2;
+        }
+        return { from: r[0], to: r[1], label: label };
+    }
+    function previewTxt() {
+        var r = formRange(); if (r.err) return '<span style="color:#b91c1c">' + X(r.err) + '</span>';
+        var p1 = pageOf(r.from), p2 = pageOf(r.to), j1 = juzOf(r.from), j2 = juzOf(r.to);
+        return 'سيُسجَّل: <b>' + X(r.label) + '</b> — ' + (r.to - r.from + 1) + ' آية — من ' + X(fmt(r.from)) + ' إلى ' + X(fmt(r.to)) + ' (ص ' + p1 + (p2 !== p1 ? '–' + p2 : '') + '، ' + (j1 === j2 ? 'ج ' + j1 : 'ج ' + j1 + '–' + j2) + ')';
+    }
+    function surahOpts(sel) { var h = ''; for (var s = 1; s <= 114; s++) h += '<option value="' + s + '"' + (s === +sel ? ' selected' : '') + '>' + s + '. ' + NM[s - 1] + '</option>'; return h; }
+    function formHtml() {
+        var f = S.f, h = '', i;
+        h += '<div class="hf-row"><label>نوع التسجيل<select data-f="kind">' + ['حفظ', 'تسميع', 'مراجعة'].map(function (k) { return '<option' + (f.kind === k ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></label>';
+        h += '<label>الوحدة<select data-f="mode">' + [['juz', 'جزء كامل'], ['hizb', 'حزب كامل'], ['surah', 'سورة كاملة'], ['page', 'صفحة / صفحات'], ['ayah', 'من آية إلى آية']].map(function (m) { return '<option value="' + m[0] + '"' + (f.mode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></label>';
+        if (f.mode === 'juz') { h += '<label>الجزء<select data-f="juz">'; for (i = 1; i <= 30; i++) h += '<option value="' + i + '"' + (i === +f.juz ? ' selected' : '') + '>' + juzTitle(i) + '</option>'; h += '</select></label>'; }
+        if (f.mode === 'hizb') { h += '<label>الحزب<select data-f="hizb">'; for (i = 1; i <= 60; i++) h += '<option value="' + i + '"' + (i === +f.hizb ? ' selected' : '') + '>الحزب ' + i + ' — ' + X(fmt(hizbR(i)[0])) + '</option>'; h += '</select></label>'; }
+        if (f.mode === 'surah') h += '<label>السورة<select data-f="surah">' + surahOpts(f.surah) + '</select></label>';
+        if (f.mode === 'page') h += '<label>من صفحة<input type="number" min="1" max="604" data-f="p1" value="' + X(f.p1) + '"></label><label>إلى صفحة (اختياري)<input type="number" min="1" max="604" data-f="p2" value="' + X(f.p2) + '"></label>';
+        if (f.mode === 'ayah') h += '<label>من سورة<select data-f="s1">' + surahOpts(f.s1) + '</select></label><label>آية<input type="number" min="1" data-f="a1" value="' + X(f.a1) + '"></label><label>إلى سورة<select data-f="s2">' + surahOpts(f.s2) + '</select></label><label>آية<input type="number" min="1" data-f="a2" value="' + X(f.a2) + '"></label>';
+        h += '</div>';
+        if (f.mode === 'page') { var pp = parseInt(f.p1, 10); if (pp >= 1 && pp <= 604) h += '<div class="hf-info">' + X(pageInfo(pp)) + '</div>'; }
+        h += '<div class="hf-row"><label>التقييم من 100 (اختياري)<input type="number" min="0" max="100" data-f="grade" value="' + X(f.grade) + '" placeholder="مثال 90"></label><label>التاريخ<input type="date" data-f="date" value="' + X(f.date) + '"></label><label style="flex:2">ملاحظة<input type="text" data-f="note" value="' + X(f.note) + '" placeholder="اختياري"></label></div>';
+        h += '<div class="hf-chips">' + [['ممتاز', 95], ['جيد جداً', 85], ['جيد', 75], ['مقبول', 60]].map(function (c) { return '<button type="button" data-act="grade" data-v="' + c[1] + '">' + c[0] + ' ' + c[1] + '</button>'; }).join('') + '</div>';
+        h += '<div class="hf-prev" id="hf-prev">' + previewTxt() + '</div><button type="button" class="btn-action" data-act="save">💾 تسجيل</button>';
+        return h;
+    }
+    /* ---------- التبويبات ---------- */
+    function pctClass(u) { return u.mem === 0 ? 'n' : (u.mem === u.tot ? 'f' : 'p'); }
+    function bar(u) { return '<div class="hf-bar"><i class="' + pctClass(u) + '" style="width:' + u.pct + '%"></i></div>'; }
+    function gTxt(u) { return u.grade == null ? '' : '<small>تقييم ' + Math.round(u.grade) + '%</small>'; }
+    function tabHtml(C) {
+        var h = '', i, u, r;
+        if (S.tab === 'juz') {
+            h += '<div class="hf-grid">';
+            for (i = 1; i <= 30; i++) { r = juzR(i); u = C.unit(r[0], r[1]); h += '<button type="button" class="hf-tile" data-act="pick" data-m="juz" data-n="' + i + '"><b>' + juzTitle(i) + '</b>' + bar(u) + '<span>' + u.pct + '% · ' + u.mem + '/' + u.tot + '</span>' + gTxt(u) + (u.mem === u.tot ? '<em>✓ مكتمل</em>' : '') + '</button>'; }
+            h += '</div>';
+        } else if (S.tab === 'hizb') {
+            h += '<div class="hf-grid sm">';
+            for (i = 1; i <= 60; i++) { r = hizbR(i); u = C.unit(r[0], r[1]); h += '<button type="button" class="hf-tile" data-act="pick" data-m="hizb" data-n="' + i + '"><b>الحزب ' + i + '</b>' + bar(u) + '<span>' + u.pct + '%</span>' + gTxt(u) + '</button>'; }
+            h += '</div>';
+        } else if (S.tab === 'surah') {
+            h += '<div class="hf-wrap"><table class="hf-tbl"><thead><tr><th>#</th><th class="n">السورة</th><th>محفوظ</th><th>النسبة</th><th>التقييم</th><th></th></tr></thead><tbody>';
+            for (i = 1; i <= 114; i++) { r = surahR(i); u = C.unit(r[0], r[1]); h += '<tr><td>' + i + '</td><td class="n">' + NM[i - 1] + '</td><td>' + u.mem + '/' + u.tot + '</td><td style="min-width:90px">' + bar(u) + u.pct + '%</td><td>' + (u.grade == null ? '—' : Math.round(u.grade) + '%') + '</td><td><button type="button" class="hf-mini" data-act="pick" data-m="surah" data-n="' + i + '">＋</button></td></tr>'; }
+            h += '</tbody></table></div>';
+        } else {
+            h += '<div class="hf-pages">';
+            for (i = 1; i <= 604; i++) { r = pageR(i); u = C.unit(r[0], r[1]); h += '<i class="' + pctClass(u) + '" data-act="pick" data-m="page" data-n="' + i + '" title="' + X(pageInfo(i)) + (u.mem ? ' — ' + u.pct + '%' : '') + '">' + i + '</i>'; }
+            h += '</div><div class="hf-info" id="hf-pinfo">اضغط على أي صفحة لتعرف أين تبدأ وأين تنتهي وتسجيلها.</div>';
+        }
+        return h;
+    }
+    function logHtml(st, canRec) {
+        var L = ents(st.id).slice(0, 60);
+        if (!L.length) return '<p class="muted-small">لا توجد تسجيلات بعد.</p>';
+        return '<div class="hf-wrap"><table class="hf-tbl"><thead><tr><th>التاريخ</th><th>النوع</th><th class="n">المقطع</th><th>آيات</th><th>التقييم</th><th>المسجِّل</th>' + (canRec ? '<th></th>' : '') + '</tr></thead><tbody>'
+            + L.map(function (e) { return '<tr><td>' + X(e.date) + '</td><td>' + X(e.kind) + '</td><td class="n">' + X(e.label) + '</td><td>' + (e.to - e.from + 1) + '</td><td>' + (e.grade === '' || e.grade == null ? '—' : X(e.grade) + '% ' + gradeLbl(+e.grade)) + '</td><td>' + X(e.by || '') + '</td>' + (canRec ? '<td><button type="button" class="hf-mini" data-act="del" data-id="' + X(e.id) + '" title="حذف">🗑️</button></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
+    }
+    function certHtml(st, C) {
+        var dj = doneJuz(C), all = C.unit(1, N); if (!dj.length) return '<p class="muted-small">تظهر هنا شهادة جاهزة تلقائياً عند إتمام حفظ أي جزء كاملاً.</p>';
+        var h = '<div class="hf-certs">';
+        if (all.mem === all.tot) h += '<button type="button" class="hf-cert gold" data-act="cert" data-n="0">🏆 شهادة ختم القرآن الكريم</button>';
+        dj.forEach(function (j) { var r = juzR(j), u = C.unit(r[0], r[1]); h += '<button type="button" class="hf-cert" data-act="cert" data-n="' + j + '">🎓 شهادة إتمام ' + juzTitle(j) + (u.grade != null ? ' · ' + Math.round(u.grade) + '%' : '') + '</button>'; });
+        return h + '</div>';
+    }
+    function classOverview() {
+        var L = students(); if (!L.length) return '';
+        var rows = L.map(function (s) { var C = calc(s.id), a = C.unit(1, N); return { s: s, a: a, dj: doneJuz(C).length }; });
+        return '<div class="pv-card"><div class="hf-head"><h3 style="margin:0">ملخص ' + (S.cls ? 'صف «' + X(S.cls) + '»' : 'كل الطلاب') + '</h3><div class="hf-act"><button type="button" class="btn-action" data-act="print-class">🖨️ طباعة</button><button type="button" class="btn-action" style="background:#15803d" data-act="csv-class">⬇️ Excel</button></div></div>'
+            + '<div class="hf-wrap"><table class="hf-tbl"><thead><tr><th>#</th><th class="n">الطالب</th><th>آيات محفوظة</th><th>من القرآن</th><th>أجزاء مكتملة</th><th>التقييم</th></tr></thead><tbody>'
+            + rows.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td><td class="n"><a href="#" data-act="sel" data-id="' + X(r.s.id) + '">' + X(r.s.name) + '</a></td><td>' + r.a.mem + '</td><td>' + (Math.round(1000 * r.a.mem / N) / 10) + '%</td><td>' + r.dj + '</td><td>' + (r.a.grade == null ? '—' : Math.round(r.a.grade) + '%') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    }
+    /* ---------- العرض الرئيسي ---------- */
+    function render() {
+        var b = box(); if (!b || !currentUser) return;
+        var staff = isStaff(), h = '';
+        if (!staff) { var m = myRec(); if (!m) { b.innerHTML = '<div class="pv-card"><p>هذه الصفحة للطلاب المسجّلين.</p></div>'; return; } S.sid = m.id; }
+        h += '<div class="pv-card"><h3 style="margin-top:0">📖 المحفوظات والتسميع</h3>';
+        if (staff) {
+            var cls = (appData.classes || []).map(function (c) { return c.name; });
+            h += '<div class="hf-row"><label>الصف<select data-s="cls"><option value="">كل الصفوف</option>' + cls.map(function (c) { return '<option' + (c === S.cls ? ' selected' : '') + '>' + X(c) + '</option>'; }).join('') + '</select></label>'
+                + '<label>بحث بالاسم<input type="text" data-s="q" value="' + X(S.q) + '" placeholder="اكتب جزءاً من الاسم"></label>'
+                + '<label style="flex:2">الطالب<select data-s="sid"><option value="">— اختر الطالب —</option>' + students().map(function (s) { return '<option value="' + X(s.id) + '"' + (s.id === S.sid ? ' selected' : '') + '>' + X(s.name) + '</option>'; }).join('') + '</select></label></div>';
+        }
+        h += '</div>';
+        var st = stud();
+        if (!st) { b.innerHTML = h + '<div class="pv-card"><p class="muted-small">اختر الصف ثم الطالب لعرض محفوظاته وتسجيل التسميع.</p></div>' + (staff ? classOverview() : ''); return; }
+        var C = calc(st.id), all = C.unit(1, N), dj = doneJuz(C), rec = staff && canRecord(st);
+        if (S.done.length) { h += '<div class="pv-card hf-celebrate">' + S.done.map(function (n) { return '🎉 ما شاء الله! أتمّ ' + X(st.name) + (n === 0 ? ' ختم القرآن الكريم كاملاً' : ' حفظ ' + X(juzTitle(n)) + ' كاملاً') + ' — <button type="button" class="btn-action" data-act="cert" data-n="' + n + '">🎓 طباعة الشهادة</button>'; }).join('<br>') + ' <button type="button" class="hf-mini" data-act="dismiss">✕</button></div>'; }
+        h += '<div class="pv-card"><div class="hf-head"><h3 style="margin:0">' + X(st.name) + '</h3><div class="hf-act"><button type="button" class="btn-action" data-act="print">🖨️ طباعة التقرير</button><button type="button" class="btn-action" style="background:#15803d" data-act="csv">⬇️ Excel</button></div></div>'
+            + '<div class="hf-sum"><div><b>' + (Math.round(1000 * all.mem / N) / 10) + '%</b><small>من القرآن</small></div><div><b>' + all.mem + '</b><small>آية محفوظة من ' + N + '</small></div><div><b>' + dj.length + '</b><small>أجزاء مكتملة</small></div><div><b>' + (all.grade == null ? '—' : Math.round(all.grade) + '%') + '</b><small>متوسط التقييم</small></div></div>' + bar(all) + '</div>';
+        if (rec) h += '<div class="pv-card"><h3 style="margin-top:0">تسجيل حفظ / تسميع</h3><div id="hf-form">' + formHtml() + '</div></div>';
+        h += '<div class="pv-card"><h3 style="margin-top:0">التقدّم</h3><div class="hf-tabs">' + [['juz', 'الأجزاء'], ['hizb', 'الأحزاب'], ['surah', 'السور'], ['page', 'الصفحات']].map(function (t) { return '<button type="button" class="' + (S.tab === t[0] ? 'on' : '') + '" data-act="tab" data-n="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + tabHtml(C) + '</div>';
+        h += '<div class="pv-card"><h3 style="margin-top:0">الشهادات الجاهزة</h3>' + certHtml(st, C) + '</div>';
+        h += '<div class="pv-card"><h3 style="margin-top:0">سجل التسميع</h3>' + logHtml(st, rec) + '</div>';
+        if (staff) h += classOverview();
+        b.innerHTML = h;
+    }
+    function keepScroll(fn) { var y = window.scrollY; fn(); window.scrollTo(0, y); }
+    /* ---------- أفعال ---------- */
+    function save() {
+        var st = stud(); if (!st || !canRecord(st)) { toast('لا تملك صلاحية التسجيل لهذا الطالب'); return; }
+        var r = formRange(); if (r.err) { toast(r.err); return; }
+        var f = S.f, g = f.grade === '' ? null : Math.max(0, Math.min(100, parseFloat(f.grade)));
+        if (f.grade !== '' && isNaN(g)) { toast('التقييم غير صحيح'); return; }
+        var before = doneJuz(calc(st.id)), beforeAll = calc(st.id).unit(1, N).mem === N;
+        allH().push({ id: 'H' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), sid: st.id, from: r.from, to: r.to, kind: f.kind, grade: g, date: f.date || today(), note: f.note || '', label: r.label, by: currentUser.name || '', ts: Date.now() });
+        saveData();
+        var C = calc(st.id), after = doneJuz(C), nw = after.filter(function (j) { return before.indexOf(j) < 0; });
+        if (!beforeAll && C.unit(1, N).mem === N) nw.unshift(0);
+        if (nw.length) S.done = S.done.concat(nw);
+        S.f.grade = ''; S.f.note = '';
+        toast('تم التسجيل ✅'); render();
+    }
+    function certFor(n) {
+        var st = stud(); if (!st) return; var C = calc(st.id), u, o;
+        if (n === 0) { u = C.unit(1, N); o = { title: 'شهادة ختم القرآن الكريم', line1: 'قد أتمّ بحمد الله وتوفيقه حفظ', main: 'القرآن الكريم كاملاً' }; }
+        else { var r = juzR(n); u = C.unit(r[0], r[1]); o = { title: 'شهادة ختم ' + juzTitle(n).replace(/ \(.*\)/, ''), line1: 'قد أتمّ بحمد الله وتوفيقه حفظ', main: juzTitle(n) + ' كاملاً' }; }
+        o.line2 = u.grade != null ? 'بتقدير: ' + gradeLbl(u.grade) + ' (' + Math.round(u.grade) + '%) — نسأل الله أن ينفع به ويثبّته' : 'سائلين الله له التوفيق والثبات، وأن يجعل القرآن ربيع قلبه';
+        if (typeof window.quCertRender === 'function') window.quCertRender(st, o); else toast('تعذّر تجهيز الشهادة');
+    }
+    function reportRows(st) {
+        var C = calc(st.id), rows = [];
+        for (var j = 1; j <= 30; j++) { var r = juzR(j), u = C.unit(r[0], r[1]); rows.push([j, juzTitle(j), u.mem, u.tot, u.pct, u.grade == null ? '' : Math.round(u.grade)]); }
+        return rows;
+    }
+    function printStudent() {
+        var st = stud(); if (!st) return; var C = calc(st.id), all = C.unit(1, N);
+        var body = '<div class="meta"><span><b>الطالب:</b> ' + X(st.name) + '</span><span><b>المحفوظ:</b> ' + all.mem + ' آية من ' + N + ' (' + (Math.round(1000 * all.mem / N) / 10) + '%)</span><span><b>متوسط التقييم:</b> ' + (all.grade == null ? '—' : Math.round(all.grade) + '%') + '</span></div>'
+            + '<h3 class="sec">تقدّم الأجزاء</h3><table><thead><tr><th>الجزء</th><th class="n">الاسم</th><th>آيات محفوظة</th><th>من</th><th>النسبة</th><th>التقييم</th></tr></thead><tbody>' + reportRows(st).map(function (r) { return '<tr><td>' + r[0] + '</td><td class="n">' + X(r[1]) + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + r[4] + '%</td><td>' + (r[5] === '' ? '—' : r[5] + '%') + '</td></tr>'; }).join('') + '</tbody></table>'
+            + '<h3 class="sec">سجل التسميع</h3><table><thead><tr><th>التاريخ</th><th>النوع</th><th class="n">المقطع</th><th>آيات</th><th>التقييم</th></tr></thead><tbody>' + ents(st.id).map(function (e) { return '<tr><td>' + X(e.date) + '</td><td>' + X(e.kind) + '</td><td class="n">' + X(e.label) + '</td><td>' + (e.to - e.from + 1) + '</td><td>' + (e.grade == null || e.grade === '' ? '—' : e.grade + '%') + '</td></tr>'; }).join('') + '</tbody></table>';
+        window.quPrintHtml('تقرير المحفوظات والتسميع', st.name, body, false);
+    }
+    function csvStudent() {
+        var st = stud(); if (!st) return;
+        var rows = [['التاريخ', 'النوع', 'المقطع', 'من', 'إلى', 'عدد الآيات', 'التقييم', 'ملاحظة', 'المسجِّل']];
+        ents(st.id).forEach(function (e) { rows.push([e.date, e.kind, e.label, fmt(e.from), fmt(e.to), e.to - e.from + 1, e.grade == null ? '' : e.grade, e.note || '', e.by || '']); });
+        rows.push([]); rows.push(['الجزء', 'الاسم', 'محفوظ', 'من', 'النسبة %', 'التقييم %']); reportRows(st).forEach(function (r) { rows.push(r); });
+        window.quDownloadCsv('محفوظات-' + String(st.name).replace(/[\\/:*?"<>|]/g, '_') + '.csv', rows);
+    }
+    function classRows() { return students().map(function (s) { var C = calc(s.id), a = C.unit(1, N); return [s.name, a.mem, (Math.round(1000 * a.mem / N) / 10), doneJuz(C).length, a.grade == null ? '' : Math.round(a.grade)]; }); }
+    function printClass() {
+        var rows = classRows(); if (!rows.length) return;
+        window.quPrintHtml('ملخص المحفوظات', S.cls || 'كل الطلاب', '<table><thead><tr><th>#</th><th class="n">الطالب</th><th>آيات محفوظة</th><th>من القرآن %</th><th>أجزاء مكتملة</th><th>التقييم %</th></tr></thead><tbody>' + rows.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td><td class="n">' + X(r[0]) + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + (r[4] === '' ? '—' : r[4]) + '</td></tr>'; }).join('') + '</tbody></table>', false);
+    }
+    function csvClass() { var rows = [['الطالب', 'آيات محفوظة', 'من القرآن %', 'أجزاء مكتملة', 'التقييم %']].concat(classRows()); window.quDownloadCsv('ملخص-المحفوظات.csv', rows); }
+    /* ---------- أحداث ---------- */
+    function onClick(e) {
+        var t = e.target.closest('[data-act]'); if (!t) return; var a = t.dataset.act, n = t.dataset.n;
+        if (a === 'sel') { e.preventDefault(); S.sid = t.dataset.id; render(); window.scrollTo(0, 0); }
+        else if (a === 'tab') { S.tab = n; keepScroll(render); }
+        else if (a === 'grade') { S.f.grade = t.dataset.v; var gi = box().querySelector('[data-f=grade]'); if (gi) gi.value = S.f.grade; }
+        else if (a === 'save') save();
+        else if (a === 'del') { var en = allH().find(function (x) { return x.id === t.dataset.id; }); if (en && confirm('حذف هذا التسجيل؟')) { en.del = true; en.delAt = Date.now(); saveData(); keepScroll(render); } }
+        else if (a === 'pick') {
+            var st = stud(); if (!st || !canRecord(st)) { if (t.dataset.m === 'page') { var inf = document.getElementById('hf-pinfo'); if (inf) inf.textContent = pageInfo(+n); } return; }
+            var m = t.dataset.m; S.f.mode = m; if (m === 'juz') S.f.juz = +n; if (m === 'hizb') S.f.hizb = +n; if (m === 'surah') S.f.surah = +n; if (m === 'page') { S.f.p1 = +n; S.f.p2 = ''; }
+            var fh = document.getElementById('hf-form'); if (fh) { fh.innerHTML = formHtml(); fh.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+            if (m === 'page') { var inf2 = document.getElementById('hf-pinfo'); if (inf2) inf2.textContent = pageInfo(+n); }
+        }
+        else if (a === 'cert') certFor(+n);
+        else if (a === 'dismiss') { S.done = []; render(); }
+        else if (a === 'print') printStudent();
+        else if (a === 'csv') csvStudent();
+        else if (a === 'print-class') printClass();
+        else if (a === 'csv-class') csvClass();
+    }
+    function onChange(e) {
+        var t = e.target;
+        if (t.dataset.s) { S[t.dataset.s] = t.value; if (t.dataset.s === 'cls') S.sid = ''; keepScroll(render); return; }
+        if (t.dataset.f) {
+            S.f[t.dataset.f] = t.value;
+            if (t.tagName === 'SELECT' && (t.dataset.f === 'mode' || t.dataset.f === 'kind' || /^(s1|s2)$/.test(t.dataset.f))) {
+                if (t.dataset.f === 's1') { S.f.a1 = 1; if (+S.f.s2 < +S.f.s1) S.f.s2 = S.f.s1; S.f.a2 = Math.min(S.f.a2, SA[S.f.s2 - 1]); }
+                var fh = document.getElementById('hf-form'); if (fh) fh.innerHTML = formHtml();
+            } else { var pv = document.getElementById('hf-prev'); if (pv) pv.innerHTML = previewTxt(); if (t.dataset.f === 'p1' && S.f.mode === 'page') { var fh2 = document.getElementById('hf-form'); } }
+        }
+    }
+    function onInput(e) {
+        var t = e.target;
+        if (t.dataset.s === 'q') { S.q = t.value; var sel = box().querySelector('[data-s=sid]'); if (sel) sel.innerHTML = '<option value="">— اختر الطالب —</option>' + students().map(function (s) { return '<option value="' + X(s.id) + '"' + (s.id === S.sid ? ' selected' : '') + '>' + X(s.name) + '</option>'; }).join(''); }
+        else if (t.dataset.f && t.tagName === 'INPUT') { S.f[t.dataset.f] = t.value; var pv = document.getElementById('hf-prev'); if (pv) pv.innerHTML = previewTxt(); }
+    }
+    /* ---------- التسجيل في البوابة ---------- */
+    var css = '.hf-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}.hf-row label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:700;flex:1;min-width:130px}'
+        + '.hf-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}.hf-act{display:flex;gap:6px;flex-wrap:wrap}'
+        + '.hf-info{padding:8px 10px;border-radius:10px;background:rgba(6,78,59,.08);font-size:.85rem;margin:6px 0}.hf-prev{padding:9px 10px;border:1px dashed #64748b;border-radius:10px;margin:8px 0;font-size:.88rem}'
+        + '.hf-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.hf-chips button,.hf-mini{border:1px solid #cbd5e1;background:#f8fafc;border-radius:999px;padding:4px 10px;cursor:pointer;font-family:inherit;font-size:.78rem;color:#0f172a}'
+        + '.hf-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:8px}.hf-sum div{text-align:center;padding:8px;border-radius:12px;background:rgba(6,78,59,.07)}.hf-sum b{display:block;font-size:1.3rem;color:#064e3b}.hf-sum small{font-size:.74rem}'
+        + '.hf-bar{height:8px;border-radius:6px;background:#e2e8f0;overflow:hidden;margin:5px 0}.hf-bar i{display:block;height:100%;border-radius:6px}.hf-bar i.f{background:#16a34a}.hf-bar i.p{background:#f59e0b}.hf-bar i.n{background:transparent}'
+        + '.hf-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.hf-tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-family:inherit;font-weight:700;color:#0f172a}.hf-tabs button.on{background:#064e3b;color:#fff;border-color:#064e3b}'
+        + '.hf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.hf-grid.sm{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}'
+        + '.hf-tile{text-align:right;border:1px solid #d9d2c0;background:#fff;border-radius:12px;padding:8px 10px;cursor:pointer;font-family:inherit;color:#0f172a;display:flex;flex-direction:column;gap:2px}.hf-tile b{font-size:.85rem}.hf-tile span,.hf-tile small{font-size:.74rem;opacity:.8}.hf-tile em{font-style:normal;color:#15803d;font-weight:800;font-size:.75rem}'
+        + '.hf-pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:3px}.hf-pages i{font-style:normal;font-size:.62rem;text-align:center;padding:5px 0;border-radius:5px;cursor:pointer;color:#0f172a}.hf-pages i.n{background:#e2e8f0}.hf-pages i.p{background:#fcd34d}.hf-pages i.f{background:#4ade80}'
+        + '.hf-wrap{overflow-x:auto}.hf-tbl{width:100%;border-collapse:collapse;font-size:.82rem}.hf-tbl th,.hf-tbl td{border:1px solid var(--border-color,#d9d2c0);padding:5px 7px;text-align:center}.hf-tbl td.n,.hf-tbl th.n{text-align:right}.hf-tbl thead th{background:var(--emerald-grad,#064e3b);color:#fbf7ea}'
+        + '.hf-certs{display:flex;gap:8px;flex-wrap:wrap}.hf-cert{border:2px solid #b8903a;background:#fffdf5;border-radius:12px;padding:10px 14px;cursor:pointer;font-family:inherit;font-weight:800;color:#7c5a14}.hf-cert.gold{background:linear-gradient(135deg,#fde68a,#f5c242)}'
+        + '.hf-celebrate{background:linear-gradient(135deg,#ecfdf5,#fef9c3);border:2px solid #16a34a}'
+        + 'body.in-portal[data-view=hifz] #admin-dashboard,body.in-portal[data-view=hifz] #student-dashboard{display:flex!important}body.in-portal[data-view=hifz] #pv-hifz{display:block!important}';
+    var st0 = document.createElement('style'); st0.id = 'qu-hifz-css'; st0.textContent = css; document.head.appendChild(st0);
+    var sec = document.createElement('section'); sec.id = 'pv-hifz'; sec.className = 'qu-pg';
+    var anchor = document.getElementById('pv-set'); if (anchor) anchor.parentNode.insertBefore(sec, anchor.nextSibling); else (document.querySelector('main') || document.body).appendChild(sec);
+    sec.addEventListener('click', onClick); sec.addEventListener('change', onChange); sec.addEventListener('input', onInput);
+    setInterval(function () {
+        if (!currentUser) return;
+        var base = document.querySelector('#pv-side .pv-it[data-id="guide"]');
+        if (!base || document.querySelector('#pv-side .pv-it[data-id="hifz"]')) return;
+        var c = base.cloneNode(true); c.dataset.id = 'hifz'; c.setAttribute('onclick', "pvShow('hifz')");
+        var ic = c.querySelector('i'); if (ic) { ic.className = 'pv-emo'; ic.textContent = '📖'; }
+        var tn = Array.prototype.filter.call(c.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0]; if (tn) tn.textContent = 'المحفوظات والتسميع';
+        base.parentNode.insertBefore(c, base);
+    }, 1200);
+    var _pv = window.pvShow;
+    window.pvShow = function (v) { var r = _pv.apply(this, arguments); try { if (v === 'hifz') render(); } catch (e) { console.error(e); } return r; };
+    window.quHifzOpen = function (sid) { S.sid = sid || ''; S.cls = ''; S.q = ''; window.pvShow('hifz'); };
+    window.quHifzRender = render;
+})();
+
 </script>
 </body>
 
