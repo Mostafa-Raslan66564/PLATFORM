@@ -7494,6 +7494,10 @@
                                         <option value="style-emerald">6. زمردي قرآني إسلامي (Islamic Emerald)</option>
                                         <option value="style-vintage">7. ورق حبر قديم (Vintage Parchment)</option>
                                         <option value="style-modern">8. عصري حديث (Modern Minimalist)</option>
+<option value="style-geo-blue">9. شريط هندسي ملوّن</option>
+<option value="style-gold-corners">10. زوايا ذهبية مزخرفة</option>
+<option value="style-green-arch">11. أخضر بحواف مقوّسة</option>
+<option value="style-royal-red">12. ملكي أحمر وذهبي</option>
                                     </select>
                                 </div>
 
@@ -11162,9 +11166,10 @@
             };
             window.qrRegen = function () { var em = $('qr-modal').getAttribute('data-email'); if (!em || !isOwnerNow()) return; if (!confirm('تجديد الرمز يُبطل الرمز القديم لهذا الشخص. متابعة؟')) return; appData.qr[em] = { k: newTok(), t: Date.now() }; saveData(); $('qr-box').innerHTML = qrSvg(payload(em), 260); toast('تم تجديد الرمز'); };
             function cardHtml(p) { return '<div class="c"><b>' + escH(p.name || '') + '</b><small>' + escH(p.id || p.email) + '</small>' + qrSvg(payload(p.email), 190) + '<small>بالقرآن نحيا — امسح الرمز من صفحة الدخول</small></div>'; }
-            function printWin(inner) {
+            function printWin(inner, _c) {
+                if (!_c) return window.quAskOrient(false, function () { printWin(inner, true); });
                 var w = window.open('', '_blank'); if (!w) { toast('اسمح بالنوافذ المنبثقة للطباعة'); return; }
-                w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رموز QR</title><style>.lg{height:50px;display:block;margin:0 auto 4px}.h{text-align:center;margin-bottom:8px}body{font-family:Tahoma,Arial,sans-serif;margin:12px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.c{border:1px solid #999;border-radius:10px;padding:10px;text-align:center;break-inside:avoid}.c b{display:block;font-size:15px}.c small{display:block;color:#444;font-size:11px;margin:3px 0}svg{max-width:100%;height:auto}@media print{body{margin:0}}</style></head><body>' + window.quPrintHead('رموز QR', '') + '<div class="g">' + inner + '</div></body' + '></html>');
+                w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>رموز QR</title><style>.lg{height:50px;display:block;margin:0 auto 4px}.h{text-align:center;margin-bottom:8px}body{font-family:Tahoma,Arial,sans-serif;margin:12px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.c{border:1px solid #999;border-radius:10px;padding:10px;text-align:center;break-inside:avoid}.c b{display:block;font-size:15px}.c small{display:block;color:#444;font-size:11px;margin:3px 0}svg{max-width:100%;height:auto}@media print{body{margin:0}}' + window.quPageCss() + '</style></head><body>' + window.quPrintHead('رموز QR', '') + '<div class="g">' + inner + '</div></body' + '></html>');
                 w.document.close();
                 setTimeout(function () { w.focus(); w.print(); }, 800);
             }
@@ -12728,7 +12733,12 @@
             function hide() { if (!sp) return; clearTimeout(timer); sp.className = 'off'; window.__splashUntil = Date.now(); setTimeout(function () { if (sp.className === 'off') sp.innerHTML = ''; }, 700); }
             function show() {
                 if (!sp || !window.quLogo) return; clearTimeout(timer);
-                sp.innerHTML = '<div class="qsp-logo">' + quLogo() + '</div><div class="qsp-t">منصة بالقرآن نحيا</div><div class="qsp-bar"><i></i></div>';
+                var last = 0; try { last = +localStorage.getItem('qu_splash_v') || 0; } catch (e) { }
+                var v; do { v = 1 + Math.floor(Math.random() * 7); } while (v === last); try { localStorage.setItem('qu_splash_v', v); } catch (e) { }
+                var orn = ['✦', '❖', '☪', '✺', '❂', '✧'], oh = '';
+                for (var k = 0; k < 5; k++) oh += '<span class="qsp-orn" style="left:' + Math.round(6 + Math.random() * 84) + '%;top:' + Math.round(6 + Math.random() * 84) + '%;animation-delay:' + (0.3 + Math.random() * 1.6).toFixed(2) + 's">' + orn[Math.floor(Math.random() * orn.length)] + '</span>';
+                sp.setAttribute('data-v', v);
+                sp.innerHTML = oh + '<div class="qsp-logo">' + quLogo() + '</div><div class="qsp-t">منصة بالقرآن نحيا</div><div class="qsp-bar"><i></i></div>';
                 sp.className = 'on'; window.__splashUntil = Date.now() + 3900; timer = setTimeout(hide, 3900);
             }
             if (sp) sp.onclick = hide; window.quSplash = show; show();
@@ -14180,13 +14190,14 @@
             }
             var a0 = document.getElementById('pv-set'); if (a0) a0.insertAdjacentHTML('afterend', '<section id="pv-changelog" class="qu-pg"></section>');
             /* ٣: كشف الطالب (طباعة) */
-            window.quReport = function (i) {
+            window.quReport = function (i, _c) {
+                if (!_c) return window.quAskOrient(false, function () { window.quReport(i, true); });
                 var s = allStudents()[i]; if (!s) return;
                 var cw = (appData.classwork || []).filter(function (w) { return isAssignedToClass(s, w.className) && w.examId; });
                 var rows = cw.map(function (w) { var v = (s.marks || {})[w.id]; return '<tr><td>' + X(w.title) + '</td><td>' + (+w.weight || 0) + '%</td><td>' + (v == null || v === '' ? '—' : X(v)) + '</td></tr>'; }).join('') || '<tr><td colspan="3">لا توجد اختبارات مسجّلة</td></tr>';
                 var g = gpaOf ? gpaOf(s) : null, mk = markOf ? markOf(s) : null;
                 var w = window.open('', '_blank'); if (!w) { T('اسمح بالنوافذ المنبثقة للطباعة'); return; }
-                w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف ' + X(s.name) + '</title><style>.lg{height:64px;display:block;margin:0 auto 4px}.h{text-align:center}body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#0f172a}h1{color:#064e3b;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{border:1px solid #cbd5e1;padding:8px;text-align:right}th{background:#ecfdf5}.m{color:#475569}@media print{button{display:none}}</style></head><body>' + window.quPrintHead('كشف علامات', X(s.name)) + '<hr><p><b>الاسم:</b> ' + X(s.name) + '<br><b>المعرّف:</b> ' + X(s.id || '—') + '<br><b>الصف:</b> ' + X(s.className || '—') + '<br><b>الجنس:</b> ' + (s.gender === 'm' ? 'ذكر' : (s.gender === 'f' ? 'أنثى' : '—')) + '</p><table><tr><th>الاختبار</th><th>النسبة</th><th>العلامة</th></tr>' + rows + '</table><p><b>المعدل (GPA):</b> ' + (g == null ? '—' : Number(g).toFixed(2)) + ' &nbsp; <b>المتوسط:</b> ' + (mk == null ? '—' : Number(mk).toFixed(1) + '%') + '</p><p><b>النتيجة (حد النجاح ' + (window.QU_PASS || 70) + '):</b> ' + (mk == null ? '—' : (mk >= (window.QU_PASS || 70) ? 'ناجح' : 'راسب')) + '</p><button onclick="window.print()">طباعة</button></body' + '></html>'); w.document.close();
+                w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف ' + X(s.name) + '</title><style>.lg{height:64px;display:block;margin:0 auto 4px}.h{text-align:center}body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#0f172a}h1{color:#064e3b;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{border:1px solid #cbd5e1;padding:8px;text-align:right}th{background:#ecfdf5}.m{color:#475569}@media print{button{display:none}}' + window.quPageCss() + '</style></head><body>' + window.quPrintHead('كشف علامات', s.name) + '<hr><p><b>الاسم:</b> ' + X(s.name) + '<br><b>المعرّف:</b> ' + X(s.id || '—') + '<br><b>الصف:</b> ' + X(s.className || '—') + '<br><b>الجنس:</b> ' + (s.gender === 'm' ? 'ذكر' : (s.gender === 'f' ? 'أنثى' : '—')) + '</p><table><tr><th>الاختبار</th><th>النسبة</th><th>العلامة</th></tr>' + rows + '</table><p><b>المعدل (GPA):</b> ' + (g == null ? '—' : Number(g).toFixed(2)) + ' &nbsp; <b>المتوسط:</b> ' + (mk == null ? '—' : Number(mk).toFixed(1) + '%') + '</p><p><b>النتيجة (حد النجاح ' + (window.QU_PASS || 70) + '):</b> ' + (mk == null ? '—' : (mk >= (window.QU_PASS || 70) ? 'ناجح' : 'راسب')) + '</p><button onclick="window.print()">طباعة</button></body' + '></html>'); w.document.close();
             };
             var _rh = window.rowHtml;
             if (typeof _rh === 'function') window.rowHtml = function (st) {
@@ -14380,11 +14391,6 @@
             function who() { return currentUser ? (currentUser.name || currentUser.email) : ''; }
 
             /* ===== 8) شهادة إتمام للطالب (طباعة) ===== */
-            window.quCertPrint = function (cid) {
-                var c = cls().find(function (x) { return x.id === cid; }); var s = me(); if (!c || !s) return;
-                var w = window.open('', '_blank'); if (!w) { T('اسمح بالنوافذ المنبثقة'); return; }
-                w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة إتمام</title><style>body{font-family:Amiri,Tahoma,serif;text-align:center;padding:60px;border:14px double #b8903a;margin:20px;color:#064e3b}h1{font-size:46px}h2{font-size:34px;margin:24px 0}p{font-size:22px}@media print{button{display:none}}</style></head><body><h1>شهادة إتمام</h1><p>منصة بالقرآن نحيا تشهد بأن</p><h2>' + X(s.name) + '</h2><p>قد أتمّ بنجاح «' + X(c.name) + '»</p><p>بتاريخ ' + today() + '</p><button onclick="window.print()">طباعة</button></body' + '></html>'); w.document.close();
-            };
             var _pvP = window.pvShow; window.pvShow = function (v) { var r = _pvP.apply(this, arguments); try { if (v === 'plan' && !staff()) { var s = me(); var box = document.getElementById('pv-plan'); if (s && box && s.completed) { var h = Object.keys(s.completed).map(function (cid) { var c = cls().find(function (x) { return x.id === cid; }); return c ? '<div class="pv-card"><b>' + X(c.name) + '</b> <button class="btn-primary" style="width:auto;padding:6px 14px;margin-inline-start:8px" onclick="quCertPrint(\'' + cid + '\')">🎓 طباعة شهادة الإتمام</button></div>' : ''; }).join(''); box.insertAdjacentHTML('afterbegin', h); } } } catch (e) { } return r; };
 
             /* ===== 9) بحث متقدم في الطلاب ===== */
@@ -15052,10 +15058,11 @@
                 var ch = root.querySelector('.qx-all'); if (ch) ch.onchange = function () { STATE[page].all = ch.checked; rerender(); };
             }
             function allBox(page) { return owner() ? '<label><input type="checkbox" class="qx-all"' + (STATE[page].all ? ' checked' : '') + '> عرض كل الصفوف</label>' : ''; }
-            function printDoc(title, sub, body) {
+            function printDoc(title, sub, body, _c) {
+                if (!_c) return window.quAskOrient(false, function () { printDoc(title, sub, body, true); });
                 var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:-9999px;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
                 var d = f.contentWindow.document; d.open();
-                d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + X(title) + '</title><style>@page{size:A4 portrait;margin:12mm}.lg{height:64px;display:block;margin:0 auto 4px}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Tahoma,Arial,sans-serif;color:#0f172a;margin:0}.h{text-align:center;border-bottom:3px double #064e3b;padding-bottom:8px;margin-bottom:12px}.h h1{margin:0;font-size:20px;color:#064e3b}.h h2{margin:4px 0 0;font-size:16px}.h small{color:#475569}table{width:100%;border-collapse:collapse}thead{display:table-header-group}td,th{border:1px solid #475569;padding:7px 9px;text-align:right;font-size:13px;overflow-wrap:anywhere}th{background:#e2e8f0}tr{break-inside:avoid;page-break-inside:avoid}.t{display:inline-block;padding:2px 9px;border-radius:999px;border:1.5px solid;font-weight:700}</style></head><body>' + window.quPrintHead(title, sub) + body + '</body' + '></html>');
+                d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + X(title) + '</title><style>@page{size:A4 portrait;margin:12mm}.lg{height:64px;display:block;margin:0 auto 4px}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Tahoma,Arial,sans-serif;color:#0f172a;margin:0}.h{text-align:center;border-bottom:3px double #064e3b;padding-bottom:8px;margin-bottom:12px}.h h1{margin:0;font-size:20px;color:#064e3b}.h h2{margin:4px 0 0;font-size:16px}.h small{color:#475569}table{width:100%;border-collapse:collapse}thead{display:table-header-group}td,th{border:1px solid #475569;padding:7px 9px;text-align:right;font-size:13px;overflow-wrap:anywhere}th{background:#e2e8f0}tr{break-inside:avoid;page-break-inside:avoid}.t{display:inline-block;padding:2px 9px;border-radius:999px;border:1.5px solid;font-weight:700}' + window.quPageCss() + '</style></head><body>' + window.quPrintHead(title, sub) + body + '</body' + '></html>');
                 d.close();
                 setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { T('تعذرت الطباعة'); } setTimeout(function () { f.remove(); }, 3000); }, 800);
             }
@@ -17033,7 +17040,8 @@ html:has(#qu-connection-state:not([hidden])) main { overflow: hidden !important;
                ==================================================================== */
             var PRINT_SKIP_HEADERS = ['الصورة', 'التواصل', 'الإدارة والعلامات'];
 
-            function printHtml(title, subtitle, bodyHtml, landscape) {
+            function printHtml(title, subtitle, bodyHtml, landscape, _c) {
+                if (!_c) return window.quAskOrient(!!landscape, function () { printHtml(title, subtitle, bodyHtml, landscape, true); });
                 var frame = document.createElement('iframe');
                 frame.style.cssText = 'position:fixed;right:-9999px;bottom:0;width:0;height:0;border:0';
                 document.body.appendChild(frame);
@@ -17050,7 +17058,7 @@ html:has(#qu-connection-state:not([hidden])) main { overflow: hidden !important;
                     + 'tr{break-inside:avoid;page-break-inside:avoid}'
                     + 'th,td{border:1px solid #64748b;padding:5px 7px;text-align:right;vertical-align:top;overflow-wrap:anywhere}'
                     + 'th{background:#e2e8f0;font-weight:800}tbody tr:nth-child(even){background:#f8fafc}'
-                    + '</style></head><body>' + window.quPrintHead(title, subtitle)
+                    + '' + window.quPageCss() + '</style></head><body>' + window.quPrintHead(title, subtitle)
                     + bodyHtml + '</body' + '></html>');
                 doc.close();
                 setTimeout(function () {
@@ -17194,10 +17202,11 @@ body.in-portal #pv-side .pv-it.on { background: color-mix(in srgb, var(--seconda
         + 'th,td{border:1px solid #475569;padding:5px 7px;text-align:center;vertical-align:middle}th{background:#e2e8f0;font-weight:800}td.n,th.n{text-align:right}'
         + 'td.p{color:#15803d;font-weight:800}td.a{color:#b91c1c;font-weight:800;background:#fee2e2}.meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 10px;font-size:12px}.meta b{color:#064e3b}'
         + '.sign{display:flex;justify-content:space-between;margin-top:34px;font-size:12px}.sign div{width:40%;border-top:1px solid #64748b;padding-top:4px;text-align:center}h3.sec{margin:16px 0 6px;font-size:14px;color:#064e3b}.note{color:#475569;font-size:11px;margin-top:8px}';
-    window.quPrintHtml = function (title, sub, body, landscape) {
+    window.quPrintHtml = function (title, sub, body, landscape, _c) {
+        if (!_c) return window.quAskOrient(!!landscape, function () { window.quPrintHtml(title, sub, body, landscape, true); });
         var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:-9999px;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
         var d = f.contentWindow.document; d.open();
-        d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + X(title) + '</title><style>@page{size:A4 ' + (landscape ? 'landscape' : 'portrait') + ';margin:10mm}' + PRINT_CSS + '</style></head><body>' + window.quPrintHead(title, sub) + body + '</body' + '></html>');
+        d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + X(title) + '</title><style>@page{size:A4 ' + (landscape ? 'landscape' : 'portrait') + ';margin:10mm}' + PRINT_CSS + '' + window.quPageCss() + '</style></head><body>' + window.quPrintHead(title, sub) + body + '</body' + '></html>');
         d.close();
         var done = false;
         function go() { if (done) return; done = true; try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('تعذّرت الطباعة'); } setTimeout(function () { try { f.remove(); } catch (e) { } }, 4000); }
@@ -17348,6 +17357,127 @@ body.in-portal #pv-side .pv-it.on { background: color-mix(in srgb, var(--seconda
             document.querySelectorAll('#pv-side .pv-it[data-id="examtt"]').forEach(function (b) { b.style.display = vis ? '' : 'none'; });
         } catch (e) { }
     }, 1500);
+})();
+</script>
+<style id="qu-ext-v3-css">
+#qu-orient{position:fixed;inset:0;z-index:100002;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+#qu-orient .box{background:#fff;color:#0f172a;border-radius:16px;max-width:440px;width:100%;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35);font-family:inherit}
+#qu-orient h3{margin:0 0 12px;font-size:1.05rem;color:#064e3b}
+#qu-orient .opts{display:flex;gap:10px;margin-bottom:12px}
+#qu-orient .opt{flex:1;border:2px solid #cbd5e1;border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer;background:#f8fafc;font-weight:700}
+#qu-orient .opt.on{border-color:#064e3b;background:#ecfdf5}
+#qu-orient .pg{margin:0 auto 6px;border:2px solid #475569;background:#fff}
+#qu-orient .pg.p{width:30px;height:42px}#qu-orient .pg.l{width:42px;height:30px}
+#qu-orient label{display:block;font-size:.85rem;font-weight:700;margin:6px 0 4px}
+#qu-orient select{width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font-family:inherit}
+#qu-orient .act{display:flex;gap:8px;margin-top:14px}
+#qu-orient .act button{flex:1;padding:10px;border:0;border-radius:10px;font-weight:800;cursor:pointer;font-family:inherit}
+#qu-orient .go{background:#064e3b;color:#fff}#qu-orient .no{background:#e2e8f0;color:#0f172a}
+/* ===== تنويع شاشة الفتح: شكل مختلف في كل مرة ===== */
+#qu-splash[data-v="1"]{background:radial-gradient(circle at 50% 38%,#fff 0%,#f8f1df 62%,#efe3c3 100%)}
+#qu-splash[data-v="2"]{background:linear-gradient(160deg,#064e3b 0%,#0b3a75 100%)}
+#qu-splash[data-v="2"] .qsp-t{color:#f7e7b4}#qu-splash[data-v="2"] .qsp-logo{background:#fff;border-radius:26px;padding:16px;box-shadow:0 0 60px rgba(247,231,180,.55)}
+#qu-splash[data-v="3"]{background:radial-gradient(circle at 50% 50%,#fff7e0 0%,#f3d98a 100%)}
+#qu-splash[data-v="4"]{background:linear-gradient(135deg,#e0f2fe 0%,#fff 50%,#fef3c7 100%)}
+#qu-splash[data-v="5"]{background:radial-gradient(circle at 50% 100%,#bbf7d0 0%,#f0fdf4 55%,#fff 100%)}
+#qu-splash[data-v="6"]{background:linear-gradient(200deg,#1e1b4b 0%,#312e81 55%,#0f172a 100%)}
+#qu-splash[data-v="6"] .qsp-t{color:#fde68a}#qu-splash[data-v="6"] .qsp-logo{background:#fff;border-radius:50% / 40%;padding:22px 26px}
+#qu-splash[data-v="7"]{background:repeating-linear-gradient(45deg,#fffbeb 0 14px,#fef3c7 14px 28px)}
+#qu-splash[data-v="1"] .qsp-logo{animation:qvA .9s ease both}
+#qu-splash[data-v="2"] .qsp-logo{animation:qvB 1s cubic-bezier(.2,.9,.3,1.2) both}
+#qu-splash[data-v="3"] .qsp-logo{animation:qvC 1s ease both}
+#qu-splash[data-v="4"] .qsp-logo{animation:qvD 1s ease both}
+#qu-splash[data-v="5"] .qsp-logo{animation:qvE 1s ease both}
+#qu-splash[data-v="6"] .qsp-logo{animation:qvF 1.1s ease both}
+#qu-splash[data-v="7"] .qsp-logo{animation:qvG 1s ease both}
+@keyframes qvA{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes qvB{from{opacity:0;transform:scale(.3) rotate(-14deg)}to{opacity:1;transform:none}}
+@keyframes qvC{from{opacity:0;filter:blur(18px);transform:scale(1.25)}to{opacity:1;filter:none;transform:none}}
+@keyframes qvD{from{opacity:0;transform:translateX(-120px)}to{opacity:1;transform:none}}
+@keyframes qvE{from{opacity:0;transform:perspective(600px) rotateY(90deg)}to{opacity:1;transform:none}}
+@keyframes qvF{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.07)}100%{transform:none}}
+@keyframes qvG{from{opacity:0;transform:translateX(120px) skewX(12deg)}to{opacity:1;transform:none}}
+#qu-splash .qsp-orn{position:absolute;pointer-events:none;font-size:clamp(28px,7vw,54px);opacity:0;animation:qvO 3.4s ease .4s both;color:#b8903a}
+@keyframes qvO{0%{opacity:0;transform:scale(.4) rotate(-30deg)}30%{opacity:.85}100%{opacity:.25;transform:scale(1) rotate(20deg)}}
+/* ===== إطارات شهادات جديدة في أداة المستندات ===== */
+#qc-app .doc-page.style-geo-blue{border:7mm solid transparent;border-image:repeating-linear-gradient(45deg,#1e3a8a 0 6px,#f8fafc 6px 12px,#b8903a 12px 18px,#f8fafc 18px 24px) 24;background:#fff;outline:2px solid #1e3a8a;outline-offset:-4px}
+#qc-app .doc-page.style-gold-corners{border:5px solid #b8903a;outline:2px solid #7c5a14;outline-offset:-12px;background:radial-gradient(circle at 0 0,#b8903a 0 22px,transparent 23px) top left/50% 50% no-repeat,radial-gradient(circle at 100% 0,#b8903a 0 22px,transparent 23px) top right/50% 50% no-repeat,radial-gradient(circle at 0 100%,#b8903a 0 22px,transparent 23px) bottom left/50% 50% no-repeat,radial-gradient(circle at 100% 100%,#b8903a 0 22px,transparent 23px) bottom right/50% 50% no-repeat,#fffdf5}
+#qc-app .doc-page.style-green-arch{border:9px double #065f46;outline:3px solid #b8903a;outline-offset:-14px;border-radius:26px;background:linear-gradient(180deg,#ecfdf5 0%,#fff 30%,#fff 70%,#ecfdf5 100%)}
+#qc-app .doc-page.style-royal-red{border:10px ridge #7f1d1d;outline:2px solid #b8903a;outline-offset:-6px;background:linear-gradient(135deg,#fff 0%,#fff7ed 100%)}
+</style>
+<script id="qu-ext-v3">
+(function () {
+    'use strict';
+    function X(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
+    var FRAMES = [['none', 'بدون زخرفة'], ['gold', 'إطار ذهبي إسلامي'], ['emerald', 'إطار زمردي'], ['blue', 'إطار أزرق مزدوج'], ['royal', 'إطار ملكي أحمر وذهبي'], ['geo', 'إطار هندسي ملوّن']];
+    var COL = { gold: ['#b8903a', '#7c5a14'], emerald: ['#064e3b', '#10b981'], blue: ['#1e3a8a', '#38bdf8'], royal: ['#7f1d1d', '#b8903a'] };
+    function pref() { try { return JSON.parse(localStorage.getItem('qu_print_pref') || '{}') || {}; } catch (e) { return {}; } }
+    window.__quSel = { land: false, frame: pref().frame || 'none' };
+    window.quFrameCss = function (k) {
+        k = k || window.__quSel.frame; if (!k || k === 'none') return '';
+        var css = 'body{padding:8mm !important}body::before{content:"";position:fixed;inset:1.5mm;pointer-events:none;z-index:-1;';
+        if (k === 'geo') css += 'border:4mm solid transparent;border-image:repeating-linear-gradient(45deg,#1e3a8a 0 2mm,#f8fafc 2mm 4mm,#b8903a 4mm 6mm,#f8fafc 6mm 8mm) 14}';
+        else {
+            var c = COL[k] || COL.gold;
+            css += 'border:2.4mm double ' + c[0] + ';outline:.4mm solid ' + c[1] + ';outline-offset:-4.6mm}'
+                + 'body::after{content:"";position:fixed;inset:1.5mm;pointer-events:none;z-index:-1;background:'
+                + 'radial-gradient(circle at 0 0,' + c[0] + ' 0 7mm,transparent 7.3mm) top left/50% 50% no-repeat,'
+                + 'radial-gradient(circle at 100% 0,' + c[0] + ' 0 7mm,transparent 7.3mm) top right/50% 50% no-repeat,'
+                + 'radial-gradient(circle at 0 100%,' + c[0] + ' 0 7mm,transparent 7.3mm) bottom left/50% 50% no-repeat,'
+                + 'radial-gradient(circle at 100% 100%,' + c[0] + ' 0 7mm,transparent 7.3mm) bottom right/50% 50% no-repeat}';
+        }
+        return css;
+    };
+    window.quPageCss = function () { return '@page{size:A4 ' + (window.__quSel.land ? 'landscape' : 'portrait') + '}' + window.quFrameCss(); };
+    /* نافذة اختيار اتجاه الورقة والزخرفة قبل كل طباعة */
+    window.quAskOrient = function (defLand, cb, opt) {
+        opt = opt || {}; var old = document.getElementById('qu-orient'); if (old) old.remove();
+        var land = !!defLand, frame = opt.frame || pref().frame || 'none';
+        var o = document.createElement('div'); o.id = 'qu-orient';
+        o.innerHTML = '<div class="box" dir="rtl" role="dialog" aria-modal="true"><h3>🖨️ إعدادات الطباعة</h3><div class="opts"><div class="opt" data-l="0"><div class="pg p"></div>بالطول (عمودي)</div><div class="opt" data-l="1"><div class="pg l"></div>بالعرض (أفقي)</div></div>'
+            + '<label>الزخرفة / الديكور</label><select id="qo-f">' + FRAMES.map(function (f) { return '<option value="' + f[0] + '"' + (f[0] === frame ? ' selected' : '') + '>' + f[1] + '</option>'; }).join('') + '</select>'
+            + '<div class="act"><button class="go" type="button">طباعة</button><button class="no" type="button">إلغاء</button></div></div>';
+        document.body.appendChild(o);
+        function paint() { o.querySelectorAll('.opt').forEach(function (b) { b.classList.toggle('on', (b.dataset.l === '1') === land); }); }
+        paint();
+        o.querySelectorAll('.opt').forEach(function (b) { b.onclick = function () { land = b.dataset.l === '1'; paint(); }; });
+        function close() { o.remove(); document.removeEventListener('keydown', esc); }
+        function esc(e) { if (e.key === 'Escape') close(); }
+        document.addEventListener('keydown', esc);
+        o.onclick = function (e) { if (e.target === o) close(); };
+        o.querySelector('.no').onclick = close;
+        o.querySelector('.go').onclick = function () {
+            frame = document.getElementById('qo-f').value; window.__quSel = { land: land, frame: frame };
+            try { localStorage.setItem('qu_print_pref', JSON.stringify({ frame: frame })); } catch (e) { }
+            close(); cb(land, frame);
+        };
+        o.querySelector('.go').focus();
+    };
+
+    /* شهادة إتمام مزخرفة (أفقية افتراضياً) */
+    window.quCertPrint = function (cid) {
+        var c = (appData.classes || []).find(function (x) { return x.id === cid; }); var s = null;
+        try { s = (typeof me === 'function') ? me() : null; } catch (e) { }
+        if (!s) { try { s = (appData.students || []).find(function (x) { return currentUser && String(x.email || '').toLowerCase() === String(currentUser.email || '').toLowerCase(); }); } catch (e) { } }
+        if (!c || !s) { try { showToast('تعذّر تجهيز الشهادة'); } catch (e) { } return; }
+        window.quAskOrient(true, function (land) {
+            var abs = function (p) { try { return new URL(p, location.href).href; } catch (e) { return p; } };
+            var d0 = new Date(), dt = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
+            var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:-9999px;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
+            var d = f.contentWindow.document; d.open();
+            d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة إتمام</title><link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Amiri:wght@400;700&display=swap" rel="stylesheet"><style>'
+                + '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{margin:0}html,body{margin:0;height:100%}'
+                + 'body{font-family:Amiri,"Traditional Arabic",serif;color:#064e3b;text-align:center;background:linear-gradient(135deg,#fffdf5,#fdf3d6)}'
+                + '.in{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:14mm 18mm}'
+                + '.lg{height:' + (land ? '24vh' : '16vh') + '}.t{font-family:"Aref Ruqaa",Amiri,serif;font-size:' + (land ? '11vh' : '8vh') + ';color:#b8903a;margin:0;line-height:1.2}'
+                + '.orn{font-size:4vh;color:#b8903a;letter-spacing:1.2vh}.p{font-size:' + (land ? '4.2vh' : '3vh') + ';margin:0}.n{font-family:"Aref Ruqaa",Amiri,serif;font-size:' + (land ? '9vh' : '6.5vh') + ';margin:0;border-bottom:.4vh solid #b8903a;padding:0 6vh}'
+                + '.sg{display:flex;justify-content:space-around;width:100%;margin-top:2vh;align-items:flex-end}.sg div{width:28%;border-top:1px solid #064e3b;padding-top:1vh;font-size:2.6vh}.seal{height:' + (land ? '16vh' : '11vh') + ';opacity:.9}'
+                + window.quFrameCss(window.__quSel.frame === 'none' ? 'gold' : window.__quSel.frame) + '@page{size:A4 ' + (land ? 'landscape' : 'portrait') + ';margin:0}'
+                + '</style></head><body><div class="in"><img class="lg" src="' + X(abs('شعار.png')) + '" alt=""><div class="orn">✦ ❖ ✦</div><h1 class="t">شهادة إتمام</h1><p class="p">تشهد منصة «بالقرآن نحيا» بأن</p><h2 class="n">' + X(s.name) + '</h2><p class="p">قد أتمّ بنجاح «' + X(c.name) + '»</p><p class="p">بتاريخ ' + dt + '</p><div class="orn">✦ ❖ ✦</div><div class="sg"><div>توقيع المشرف</div><img class="seal" src="' + X(abs('الختم.png')) + '" alt="" onerror="this.style.visibility=\'hidden\'"><div>إدارة المنصة</div></div></div></body></html>');
+            d.close();
+            setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { } setTimeout(function () { f.remove(); }, 4000); }, 1500);
+        }, { frame: 'gold' });
+    };
 })();
 </script>
 </body>

@@ -25,10 +25,32 @@ const SYNC_DB_URL = String(process.env.PUSH_SYNC_DB_URL || 'https://platform-ac6
 const SYNC_DB_TOKEN = process.env.PUSH_SYNC_DB_TOKEN || '';
 const PUSH_DATA_DIR = process.env.PUSH_DATA_DIR || path.join(os.homedir(), '.qu-push-data');
 const PUSH_STATE_FILE = path.join(PUSH_DATA_DIR, 'state.json');
-const PUSH_AUTH_SECRET = process.env.PUSH_AUTH_SECRET || '';
-const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || '';
+let PUSH_AUTH_SECRET = process.env.PUSH_AUTH_SECRET || '';
+let VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+let VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+let VAPID_SUBJECT = process.env.VAPID_SUBJECT || '';
+// ضبط تلقائي: إن لم تُضبط المتغيرات تُولَّد المفاتيح مرة واحدة وتُحفظ في مجلد البيانات فتعمل الإشعارات بلا إعداد يدوي.
+// (المتغيرات إن وُجدت لها الأولوية. إن كان مجلد البيانات غير دائم تتغيّر المفاتيح عند كل نشر وسيُعاد ربط الأجهزة تلقائياً عند فتح الموقع.)
+const KEYS_FILE = path.join(PUSH_DATA_DIR, 'keys.json');
+let autoKeys = null;
+try { autoKeys = JSON.parse(fs.readFileSync(KEYS_FILE, 'utf8')); } catch (error) { autoKeys = null; }
+if (!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) || PUSH_AUTH_SECRET.length < 32 || !VAPID_SUBJECT) {
+  let changed = false;
+  if (!autoKeys || typeof autoKeys !== 'object') autoKeys = {};
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+    if (!autoKeys.publicKey || !autoKeys.privateKey) { const k = webPush.generateVAPIDKeys(); autoKeys.publicKey = k.publicKey; autoKeys.privateKey = k.privateKey; changed = true; }
+    VAPID_PUBLIC_KEY = autoKeys.publicKey; VAPID_PRIVATE_KEY = autoKeys.privateKey;
+  }
+  if (PUSH_AUTH_SECRET.length < 32) {
+    if (!autoKeys.authSecret || autoKeys.authSecret.length < 32) { autoKeys.authSecret = crypto.randomBytes(48).toString('hex'); changed = true; }
+    PUSH_AUTH_SECRET = autoKeys.authSecret;
+  }
+  if (!VAPID_SUBJECT) VAPID_SUBJECT = 'mailto:admin@example.com';
+  if (changed) {
+    try { fs.mkdirSync(PUSH_DATA_DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(KEYS_FILE, JSON.stringify(autoKeys), { mode: 0o600 }); console.log('تم توليد مفاتيح Web Push تلقائياً وحفظها في ' + KEYS_FILE); }
+    catch (error) { console.error('تعذّر حفظ مفاتيح Web Push (ستتغيّر عند إعادة التشغيل):', error.message); }
+  }
+}
 let PUSH_READY = !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && VAPID_SUBJECT && PUSH_AUTH_SECRET.length >= 32);
 const TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 const authAttempts = new Map();

@@ -222,10 +222,31 @@
         }
     };
 
+    /* إعادة ربط الجهاز تلقائياً (دون إدخال كلمة المرور) إذا كان الإذن ممنوحاً والرمز صالحاً: يعالج ضياع الاشتراك بعد إعادة نشر الخادم أو تغيّر المفاتيح */
+    async function autoResync() {
+        try {
+            if (iosNeedsInstall() || !('Notification' in window) || Notification.permission !== 'granted' || !securePushContext() || !navigator.onLine) return;
+            var token = storedToken(); if (!token) return;
+            var config = await api('./api/push/public-key');
+            var reg = await registration();
+            var key = base64Bytes(config.publicKey);
+            var subscription = await reg.pushManager.getSubscription();
+            if (subscription) {
+                var sk = subscription.options && subscription.options.applicationServerKey;
+                var ek = sk ? new Uint8Array(sk) : new Uint8Array();
+                if (ek.length !== key.length || ek.some(function (v, i) { return v !== key[i]; })) { try { await subscription.unsubscribe(); } catch (e) { } subscription = null; }
+            }
+            if (!subscription) subscription = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+            await api('./api/push/subscribe', { subscription: subscription.toJSON(), prefs: localPrefs() }, token);
+            refreshStatus();
+        } catch (error) { /* صامت: يظهر السبب عند الضغط على زر التفعيل */ }
+    }
+    window.quPushAutoResync = autoResync;
+    function startup() { refreshStatus(); setTimeout(autoResync, 2500); }
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', refreshStatus);
+        document.addEventListener('DOMContentLoaded', startup);
     } else {
-        refreshStatus();
+        startup();
     }
     window.addEventListener('online', refreshStatus);
     window.addEventListener('offline', function () {
