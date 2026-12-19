@@ -8393,19 +8393,7 @@
                 <button type="button" class="btn-action" id="web-notify-btn" style="background:#0f766e"
                     onclick="enableWebNotify()"></button>
             </div>
-            <section class="pv-card" aria-label="إشعارات الجهاز" style="margin-top:12px">
-                <h4 style="margin:0 0 6px">إشعارات النظام خارج التطبيق</h4>
-                <p class="muted-small">فعّل Web Push على هذا الجهاز. يتطلب HTTPS أو localhost وكلمة مرور حسابك لربطه بأمان.</p>
-                <label for="qu-push-password" class="muted-small">كلمة مرور الحساب</label>
-                <input id="qu-push-password" type="password" autocomplete="current-password" style="display:block;width:100%;max-width:360px;margin:6px 0 10px;padding:10px;border:1px solid var(--border-color,#d1d5db);border-radius:8px">
-                <div class="row-actions">
-                    <button type="button" class="btn-action" onclick="quEnablePush()">تفعيل على هذا الجهاز</button>
-                    <button type="button" class="btn-action" onclick="quPushTest()">اختبار إشعار النظام</button>
-                    <button type="button" class="btn-action" style="background:#64748b" onclick="quDisablePush()">إيقاف على هذا الجهاز</button>
-                </div>
-                <p id="qu-push-status" class="muted-small" role="status" aria-live="polite"></p>
-                <p id="qu-push-msg" class="muted-small" role="status" aria-live="polite"></p>
-            </section>
+            
             <div id="notifications-list"
                 style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px; max-height:60vh; overflow:auto;">
             </div>
@@ -10598,7 +10586,8 @@
             });
         }
         function deliver(n) {
-            if (document.visibilityState !== 'visible' || !currentUser) return;
+            if (!currentUser) return;
+            if (document.visibilityState !== 'visible') { try { if (window.quSystemNotify) window.quSystemNotify(n); } catch (e) { } return; }
             try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { }
             beep();
             showToast('🔔 ' + n.title);
@@ -10654,8 +10643,8 @@
         function markAllRead() { myInbox().forEach(n => n.read = true); saveData(); renderNotifications(); }
         function clearInbox() { const e = currentUser && lc(currentUser.email); if (!e || !confirm('مسح كل إشعاراتك؟')) return; inboxAll()[e] = []; saveData(); renderNotifications(); }
         function enableWebNotify() {
-            if (typeof window.__quPushRequest === 'function') window.__quPushRequest();
-            else showToast('تعذّر تحميل مكوّن Web Push. أعد تحميل الصفحة.');
+            if (typeof window.quEnableLocalNotify === 'function') window.quEnableLocalNotify();
+            else showToast('أعد تحميل الصفحة ثم حاول مجدداً.');
         }
         function once(key) { const k = appData.notifiedKeys || (appData.notifiedKeys = []); if (k.includes(key)) return false; k.push(key); if (k.length > 400) k.splice(0, k.length - 400); return true; }
         function absenceAlerts(c) {
@@ -12428,14 +12417,18 @@
                         const extraNotes = document.getElementById('extraNotesInput').value;
 
                         bodyContentHTML = `
-                    <div style="text-align:center; margin: 15px 0;">
-                        <h1 class="doc-title">${l === 'en' ? 'CERTIFICATE OF APPRECIATION' : 'شهادة تفوق '}</h1>
+                    <div class="qcert" style="text-align:center; margin: 15px 0; position:relative; padding:26px 34px; --qc-pat:${window.quCertDeco ? window.quCertDeco().pattern : 'none'};">
+                        ${window.quCertDeco ? window.quCertDeco().corners : ''}
+                        <div class="cert-basmala">${l === 'en' ? 'In the name of Allah, the Most Gracious, the Most Merciful' : 'بسم الله الرحمن الرحيم'}</div>
+                        <h1 class="doc-title cert-title">${l === 'en' ? 'CERTIFICATE OF APPRECIATION' : 'شهادة تفوق '}</h1>
+                        ${window.quCertDeco ? window.quCertDeco().divider : ''}
                         <p style="font-size:14px; color:#475569; margin-top:10px;">${introText}</p>
                         <div class="student-name" style="margin: 10px 0;">${studentName || '....................'}</div>
                         <p style="font-size:14px; color:#475569;">${midText}</p>
                         <h3 style="font-size:20px; color:var(--accent); margin: 8px 0; font-family:'Amiri',serif;">${partTranslated}</h3>
                         ${gradeTranslated ? `<div class="grade-box grade-gold">${l === 'en' ? 'Grade' : 'التقدير'}: ${gradeTranslated}</div>` : ''}
                         <p style="font-size:12.5px; color:#334155; margin-top:12px; line-height:1.6;" contenteditable="true" onclick="showWordToolbar()">${extraNotes}</p>
+                        ${l === 'en' ? '' : '<div class="cert-verse">﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ ﴾</div>'}
                     </div>
                 `;
                     } else if (template === 'receipt') {
@@ -14553,7 +14546,7 @@
             var _pv = window.pvShow;
             window.pvShow = function (v) {
                 var r = _pv.apply(this, arguments);
-                if (v === 'devices') setTimeout(function () {
+                if (false) setTimeout(function () {
                     var box = document.getElementById('pv-devices'); if (!box || box.querySelector('#qu-push-device-card')) return;
                     box.insertAdjacentHTML('afterbegin', '<div class="pv-card" id="qu-push-device-card"><h3>🔔 إشعارات النظام خارج التطبيق</h3><p class="muted-small">فعّل الإشعارات على هذا الجهاز لتصلك عند إغلاق الموقع. يتطلب HTTPS (أو localhost) وموافقة المتصفح، ويجب تأكيد كلمة مرور حسابك لربط الجهاز بأمان.</p><label for="qu-push-device-password" class="muted-small">كلمة مرور الحساب</label><input id="qu-push-device-password" type="password" autocomplete="current-password" style="display:block;width:100%;max-width:360px;margin:6px 0 10px;padding:10px;border:1px solid var(--border-color,#d1d5db);border-radius:8px"><button class="btn-primary" style="width:auto;padding:10px 22px" onclick="quEnablePush()">تفعيل على هذا الجهاز</button> <button class="btn-action" style="width:auto" onclick="quPushTest()">اختبار إشعار النظام</button> <button class="btn-action" style="width:auto" onclick="quDisablePush()">إيقاف على هذا الجهاز</button><div id="qu-push-device-status" class="muted-small" role="status" style="margin-top:8px"></div><div id="qu-push-device-msg" class="muted-small" role="status" style="margin-top:8px"></div></div>');
                     if (window.quPushRefreshStatus) window.quPushRefreshStatus();
@@ -17478,6 +17471,110 @@ body.in-portal #pv-side .pv-it.on { background: color-mix(in srgb, var(--seconda
             setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { } setTimeout(function () { f.remove(); }, 4000); }, 1500);
         }, { frame: 'gold' });
     };
+})();
+</script>
+<style id="qu-ext-v4-css">
+.qcert{background-image:var(--qc-pat);background-size:60px 60px}
+.qcert .qc-corner{position:absolute;width:74px;height:74px;pointer-events:none}
+.qcert .qc-c1{top:0;right:0}.qcert .qc-c2{top:0;left:0;transform:scaleX(-1)}.qcert .qc-c3{bottom:0;right:0;transform:scaleY(-1)}.qcert .qc-c4{bottom:0;left:0;transform:scale(-1,-1)}
+.qcert .cert-basmala{font-family:'Aref Ruqaa','Amiri',serif;font-size:19px;color:#7c5a14;margin-bottom:2px}
+.qcert .cert-title{font-family:'Aref Ruqaa','Amiri',serif !important;font-size:44px !important;background:linear-gradient(180deg,#d4a83a,#8a6414);-webkit-background-clip:text;background-clip:text;color:transparent !important;-webkit-text-fill-color:transparent;margin:0 !important;line-height:1.3}
+.qcert .qc-div{display:block;margin:4px auto;width:62%;max-width:360px;height:18px}
+.qcert .student-name{font-family:'Aref Ruqaa','Amiri',serif;font-size:34px;color:#064e3b;border-bottom:2px solid #b8903a;display:inline-block;padding:0 26px}
+.qcert .cert-verse{font-family:'Amiri',serif;font-size:13px;color:#7c5a14;margin-top:10px}
+</style>
+<script id="qu-ext-v4">
+(function () {
+    'use strict';
+    function X(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
+    /* مكوّنات زخرفية مشتركة بين الشهادة المطبوعة وقالب الشهادات */
+    window.quCertDeco = function (c1, c2) {
+        c1 = c1 || '#b8903a'; c2 = c2 || '#064e3b';
+        var corner = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="' + c1 + '" stroke-width="2.2" stroke-linecap="round"><path d="M3 3H62M3 3V62"/><path d="M11 11H50M11 11V50" stroke-width="1.1"/><circle cx="27" cy="27" r="11" stroke="' + c2 + '"/><path d="M27 10L31.5 22.5 44 27 31.5 31.5 27 44 22.5 31.5 10 27 22.5 22.5Z" fill="' + c1 + '" stroke="none"/><circle cx="27" cy="27" r="3" fill="#fff" stroke="none"/><path d="M3 74Q22 74 22 93M74 3Q74 22 93 22" stroke="' + c2 + '"/><circle cx="66" cy="66" r="2.4" fill="' + c1 + '" stroke="none"/><circle cx="80" cy="52" r="1.8" fill="' + c1 + '" stroke="none"/><circle cx="52" cy="80" r="1.8" fill="' + c1 + '" stroke="none"/></svg>';
+        var div = '<svg class="qc-div" viewBox="0 0 360 18" xmlns="http://www.w3.org/2000/svg"><path d="M0 9H150M210 9H360" stroke="' + c1 + '" stroke-width="1.6"/><path d="M180 1L188 9 180 17 172 9Z" fill="' + c1 + '"/><path d="M158 9L164 5 170 9 164 13ZM190 9L196 5 202 9 196 13Z" fill="' + c2 + '"/></svg>';
+        var star = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><path d='M30 5L35.5 24.5 55 30 35.5 35.5 30 55 24.5 35.5 5 30 24.5 24.5Z' fill='none' stroke='" + c1.replace('#', '%23') + "' stroke-opacity='.16' stroke-width='1.2'/></svg>";
+        return {
+            corners: ['c1', 'c2', 'c3', 'c4'].map(function (k) { return '<div class="qc-corner qc-' + k + '">' + corner + '</div>'; }).join(''),
+            divider: div,
+            pattern: 'url("data:image/svg+xml;utf8,' + encodeURIComponent(star) + '")'
+        };
+    };
+    var PAL = { none: ['#b8903a', '#064e3b'], gold: ['#b8903a', '#064e3b'], emerald: ['#064e3b', '#b8903a'], blue: ['#1e3a8a', '#b8903a'], royal: ['#7f1d1d', '#b8903a'], geo: ['#1e3a8a', '#b8903a'] };
+    /* شهادة إتمام جديدة كلياً */
+    window.quCertPrint = function (cid) {
+        var c = (appData.classes || []).find(function (x) { return x.id === cid; }), s = null;
+        try { s = (typeof me === 'function') ? me() : null; } catch (e) { }
+        if (!s) { try { s = (appData.students || []).find(function (x) { return currentUser && String(x.email || '').toLowerCase() === String(currentUser.email || '').toLowerCase(); }); } catch (e) { } }
+        if (!c || !s) { try { showToast('تعذّر تجهيز الشهادة'); } catch (e) { } return; }
+        window.quAskOrient(true, function (land) {
+            var k = window.__quSel.frame === 'none' ? 'gold' : window.__quSel.frame, pal = PAL[k] || PAL.gold, D = window.quCertDeco(pal[0], pal[1]);
+            var abs = function (p) { try { return new URL(p, location.href).href; } catch (e) { return p; } };
+            var d0 = new Date(), dt = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
+            var no = 'QU-' + d0.getFullYear() + '-' + String(Math.floor(10000 + Math.random() * 89999));
+            var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:-9999px;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
+            var doc = f.contentWindow.document; doc.open();
+            doc.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة إتمام</title><link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Amiri:wght@400;700&display=swap" rel="stylesheet"><style>'
+                + '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 ' + (land ? 'landscape' : 'portrait') + ';margin:0}html,body{margin:0;height:100%}'
+                + 'body{font-family:Amiri,"Traditional Arabic",serif;color:' + pal[1] + ';text-align:center;background:#fffdf7}'
+                + '.pg{position:relative;height:100vh;margin:0;padding:0}.in{position:relative;height:calc(100vh - 10mm);margin:5mm;border:.5mm solid ' + pal[0] + ';outline:1.6mm double ' + pal[0] + ';outline-offset:-3mm;background:#fffdf7 ' + D.pattern + ';background-size:15mm 15mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1vh;padding:9mm 24mm}'
+                + '.qc-corner{position:absolute;width:' + (land ? '24mm' : '22mm') + ';height:' + (land ? '24mm' : '22mm') + '}.qc-c1{top:2mm;right:2mm}.qc-c2{top:2mm;left:2mm;transform:scaleX(-1)}.qc-c3{bottom:2mm;right:2mm;transform:scaleY(-1)}.qc-c4{bottom:2mm;left:2mm;transform:scale(-1,-1)}'
+                + '.lg{height:' + (land ? '13vh' : '9vh') + '}.bs{font-family:"Aref Ruqaa",Amiri,serif;font-size:' + (land ? '3.4vh' : '2.4vh') + ';color:' + pal[0] + '}'
+                + '.t{font-family:"Aref Ruqaa",Amiri,serif;font-size:' + (land ? '9vh' : '6.5vh') + ';margin:0;line-height:1.15;color:' + pal[0] + '}.qc-div{flex:none;width:44%;height:3vh}'
+                + '.p{font-size:' + (land ? '3.3vh' : '2.4vh') + ';margin:0}.n{font-family:"Aref Ruqaa",Amiri,serif;font-size:' + (land ? '7.4vh' : '5.2vh') + ';margin:.2vh 0;border-bottom:.35vh solid ' + pal[0] + ';padding:0 7vh;line-height:1.35}.cn{font-weight:700;font-size:' + (land ? '4.2vh' : '3vh') + ';margin:0}'
+                + '.sg{display:flex;justify-content:space-around;width:80%;margin-top:1vh;align-items:flex-end}.sg div{width:26%;border-top:.25vh solid ' + pal[1] + ';padding-top:.8vh;font-size:' + (land ? '2.4vh' : '1.8vh') + '}.seal{height:' + (land ? '12vh' : '8vh') + ';opacity:.92}'
+                + '.vs{font-size:' + (land ? '2.3vh' : '1.7vh') + ';color:' + pal[0] + '}.no{position:absolute;bottom:6mm;right:36mm;font-size:1.8vh;color:#64748b;direction:ltr}.dt{position:absolute;bottom:6mm;left:36mm;font-size:1.8vh;color:#64748b}'
+                + '</style></head><body><div class="pg"><div class="in">' + D.corners
+                + '<img class="lg" src="' + X(abs('شعار.png')) + '" alt=""><div class="bs">بسم الله الرحمن الرحيم</div><h1 class="t">شهادة إتمام</h1>' + D.divider
+                + '<p class="p">تشهد منصة «بالقرآن نحيا» بأن الطالب / الطالبة</p><h2 class="n">' + X(s.name) + '</h2><p class="p">قد أتمّ بنجاح</p><p class="cn">«' + X(c.name) + '»</p><p class="p">سائلين الله له التوفيق والسداد، وأن يجعل القرآن ربيع قلبه ونور صدره</p>'
+                + '<div class="sg"><div>توقيع المشرف</div><img class="seal" src="' + X(abs('الختم.png')) + '" alt="" onerror="this.style.visibility=\'hidden\'"><div>إدارة المنصة</div></div>'
+                + '<div class="vs">﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ ﴾</div><div class="no">' + no + '</div><div class="dt">التاريخ: ' + dt + '</div></div></div></body></html>');
+            doc.close();
+            setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { } setTimeout(function () { f.remove(); }, 4000); }, 1600);
+        }, { frame: 'gold' });
+    };
+})();
+</script>
+<script id="qu-ext-v5">
+/* ===== إشعارات النظام بإذن المتصفح — بلا خادم =====
+   صفحة مفتوحة: إشعار داخل الموقع. صفحة في الخلفية أو الشاشة مقفلة (والمتصفح حيّ): إشعار في شريط إشعارات الجهاز. */
+(function () {
+    'use strict';
+    function toast(m) { try { showToast(m); } catch (e) { } }
+    function prefs() { try { var p = JSON.parse(localStorage.getItem('qu_notif_prefs') || '{}'); return { hideBody: !!p.hideBody, silent: !!p.silent }; } catch (e) { return { hideBody: false, silent: false }; } }
+    window.quSystemNotify = async function (n) {
+        if (!('Notification' in window) || Notification.permission !== 'granted' || !n) return;
+        var p = prefs(), title = n.title || 'بالقرآن نحيا';
+        var o = { body: p.hideBody ? '' : (n.text || n.body || ''), dir: 'rtl', lang: 'ar', icon: './شعار.png', badge: './شعار.png', tag: String(n.id || ''), renotify: false, silent: !!p.silent, vibrate: p.silent ? [] : [200, 100, 200], data: { url: './?quNotification=' + encodeURIComponent(n.id || ''), id: n.id || '' } };
+        if (!o.tag) delete o.tag;
+        try {
+            if ('serviceWorker' in navigator) {
+                var reg = await navigator.serviceWorker.getRegistration('./');
+                if (reg && reg.showNotification) { await reg.showNotification(title, o); return; }
+            }
+        } catch (e) { }
+        try { var x = new Notification(title, o); x.onclick = function () { try { window.focus(); } catch (e) { } x.close(); }; } catch (e) { }
+    };
+    window.quEnableLocalNotify = async function () {
+        if (!('Notification' in window)) { toast('هذا المتصفح لا يدعم إشعارات النظام'); return; }
+        if (!window.isSecureContext) { toast('يلزم فتح الموقع عبر https لتفعيل الإشعارات'); return; }
+        var perm = Notification.permission;
+        if (perm === 'denied') { toast('الإشعارات محظورة: فعّلها من إعدادات المتصفح للموقع'); return; }
+        try { if ('serviceWorker' in navigator) await navigator.serviceWorker.register('./sw.js'); } catch (e) { }
+        if (perm !== 'granted') perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+            toast('تم تفعيل إشعارات النظام ✅');
+            try { await window.quSystemNotify({ id: 'on' + Date.now(), title: '✅ تم تفعيل الإشعارات', text: 'ستصلك إشعارات المنصة في شريط إشعارات هذا الجهاز.' }); } catch (e) { }
+        } else toast('لم يُمنح إذن الإشعارات');
+        try { if (typeof renderNotifications === 'function') renderNotifications(); } catch (e) { }
+    };
+    /* طلب الإذن تلقائياً مرة واحدة عند أول نقرة بعد تسجيل الدخول */
+    document.addEventListener('click', function () {
+        try {
+            if (typeof currentUser === 'undefined' || !currentUser || !('Notification' in window) || Notification.permission !== 'default') return;
+            if (localStorage.getItem('qu_ntf_asked')) return; localStorage.setItem('qu_ntf_asked', '1');
+            window.quEnableLocalNotify();
+        } catch (e) { }
+    }, true);
 })();
 </script>
 </body>
